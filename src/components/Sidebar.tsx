@@ -249,7 +249,7 @@ function Sidebar() {
         "fixed top-0 bottom-0 left-0 w-72 transform shadow-2xl md:transform-none md:shadow-none",
         mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         "flex"
-      )}
+      )}>
       {/* Glossy Overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none" />
       
