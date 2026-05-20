@@ -178,7 +178,7 @@ export default function Header() {
           >
             <button 
               onClick={() => setIsReportsOpen(!isReportsOpen)}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 hover:border-indigo-500/30 dark:hover:border-indigo-500/40 hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] dark:hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
             >
               <PieChart className="w-4 h-4 text-indigo-500 shrink-0" />
               <span className="hidden sm:inline">Raporlar</span>
@@ -187,7 +187,7 @@ export default function Header() {
             
             {isReportsOpen && (
               <div 
-                className="absolute top-12 left-0 w-56 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+                className="absolute top-12 left-0 w-56 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
               >
                 <ul>
                   {reportsItems.map((item, idx) => (
@@ -195,7 +195,7 @@ export default function Header() {
                       <Link
                         href={item.href}
                         onClick={() => setIsReportsOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all"
+                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
                       >
                         <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
                         <span>{item.name}</span>
@@ -218,7 +218,7 @@ export default function Header() {
           >
             <button 
               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 hover:border-indigo-500/30 dark:hover:border-indigo-500/40 hover:shadow-[0_0_20px_rgba(99,102,241,0.15)] dark:hover:shadow-[0_0_20px_rgba(99,102,241,0.1)] text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
             >
               <Settings className="w-4 h-4 text-indigo-500 shrink-0" />
               <span className="hidden sm:inline">Ayarlar</span>
@@ -227,7 +227,7 @@ export default function Header() {
             
             {isSettingsOpen && (
               <div 
-                className="absolute top-12 left-0 w-60 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+                className="absolute top-12 left-0 w-60 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
               >
                 <ul>
                   {settingsItems.map((item, idx) => (
@@ -235,7 +235,7 @@ export default function Header() {
                       <Link
                         href={item.href}
                         onClick={() => setIsSettingsOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all"
+                        className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
                       >
                         <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
                         <span>{item.name}</span>
