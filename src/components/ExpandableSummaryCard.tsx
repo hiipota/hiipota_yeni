@@ -22,12 +22,17 @@ export default function ExpandableSummaryCard({
   details,
 }: ExpandableSummaryCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const numericValue = typeof value === 'number' ? value : parseFloat(String(value).replace(/[^0-9.-]/g, ''));
+  const isExpandable = numericValue > 0 || isNaN(numericValue);
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden transition-all duration-300">
       <div 
-        className="p-5 cursor-pointer hover:bg-gray-50 flex items-start justify-between group"
-        onClick={() => setExpanded(!expanded)}
+        className={clsx(
+          "p-5 flex items-start justify-between group",
+          isExpandable ? "cursor-pointer hover:bg-gray-50" : "cursor-default opacity-80"
+        )}
+        onClick={() => isExpandable && setExpanded(!expanded)}
       >
         <div className="flex items-center gap-4">
           <div className={clsx("w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-inner", colorClass)}>
@@ -41,9 +46,11 @@ export default function ExpandableSummaryCard({
             </div>
           </div>
         </div>
-        <div className="mt-2 text-gray-400 group-hover:text-blue-500 transition-colors">
-          <ChevronDown className={clsx("w-5 h-5 transition-transform duration-300", expanded && "rotate-180")} />
-        </div>
+        {isExpandable && (
+          <div className="mt-2 text-gray-400 group-hover:text-blue-500 transition-colors">
+            <ChevronDown className={clsx("w-5 h-5 transition-transform duration-300", expanded && "rotate-180")} />
+          </div>
+        )}
       </div>
       
       {/* Expanded Content with Animation */}

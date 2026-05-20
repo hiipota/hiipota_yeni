@@ -169,26 +169,26 @@ export default function Header() {
         </button>
 
         {/* Reports Dropdown */}
-        <div 
-          className="relative" 
-          ref={reportsMenuRef}
-          onMouseEnter={() => { if (window.innerWidth >= 768) setIsReportsOpen(true); }}
-          onMouseLeave={() => { if (window.innerWidth >= 768) setIsReportsOpen(false); }}
-        >
-          <button 
-            onClick={() => setIsReportsOpen(!isReportsOpen)}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
+        {reportsItems.length > 0 && (
+          <div 
+            className="relative" 
+            ref={reportsMenuRef}
+            onMouseEnter={() => { if (window.innerWidth >= 768) setIsReportsOpen(true); }}
+            onMouseLeave={() => { if (window.innerWidth >= 768) setIsReportsOpen(false); }}
           >
-            <PieChart className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span className="hidden sm:inline">Raporlar</span>
-            <ChevronDown className={clsx("w-3.5 h-3.5 opacity-60 transition-transform duration-300 shrink-0", isReportsOpen && "rotate-180")} />
-          </button>
-          
-          {isReportsOpen && (
-            <div 
-              className="absolute top-12 left-0 w-56 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+            <button 
+              onClick={() => setIsReportsOpen(!isReportsOpen)}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
             >
-              {reportsItems.length > 0 ? (
+              <PieChart className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span className="hidden sm:inline">Raporlar</span>
+              <ChevronDown className={clsx("w-3.5 h-3.5 opacity-60 transition-transform duration-300 shrink-0", isReportsOpen && "rotate-180")} />
+            </button>
+            
+            {isReportsOpen && (
+              <div 
+                className="absolute top-12 left-0 w-56 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+              >
                 <ul>
                   {reportsItems.map((item, idx) => (
                     <li key={idx}>
@@ -203,34 +203,32 @@ export default function Header() {
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className="text-xs text-slate-400 p-4 italic text-center">Erişilebilir rapor bulunmuyor.</p>
-              )}
-            </div>
-          )}
-        </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Settings Dropdown */}
-        <div 
-          className="relative" 
-          ref={settingsMenuRef}
-          onMouseEnter={() => { if (window.innerWidth >= 768) setIsSettingsOpen(true); }}
-          onMouseLeave={() => { if (window.innerWidth >= 768) setIsSettingsOpen(false); }}
-        >
-          <button 
-            onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
+        {settingsItems.length > 0 && (
+          <div 
+            className="relative" 
+            ref={settingsMenuRef}
+            onMouseEnter={() => { if (window.innerWidth >= 768) setIsSettingsOpen(true); }}
+            onMouseLeave={() => { if (window.innerWidth >= 768) setIsSettingsOpen(false); }}
           >
-            <Settings className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span className="hidden sm:inline">Ayarlar</span>
-            <ChevronDown className={clsx("w-3.5 h-3.5 opacity-60 transition-transform duration-300 shrink-0", isSettingsOpen && "rotate-180")} />
-          </button>
-          
-          {isSettingsOpen && (
-            <div 
-              className="absolute top-12 left-0 w-60 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+            <button 
+              onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-[1.25rem] bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-100 dark:border-white/5 text-slate-700 dark:text-slate-200 transition-all font-black text-xs md:text-sm select-none"
             >
-              {settingsItems.length > 0 ? (
+              <Settings className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span className="hidden sm:inline">Ayarlar</span>
+              <ChevronDown className={clsx("w-3.5 h-3.5 opacity-60 transition-transform duration-300 shrink-0", isSettingsOpen && "rotate-180")} />
+            </button>
+            
+            {isSettingsOpen && (
+              <div 
+                className="absolute top-12 left-0 w-60 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/10 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+              >
                 <ul>
                   {settingsItems.map((item, idx) => (
                     <li key={idx}>
@@ -245,12 +243,10 @@ export default function Header() {
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className="text-xs text-slate-400 p-4 italic text-center">Erişilebilir ayar bulunmuyor.</p>
-              )}
-            </div>
-          )}
-        </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Global Search */}
         <div className="relative flex-1 max-w-xl group" ref={searchRef}>

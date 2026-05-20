@@ -4,87 +4,272 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
+}
+
+model GlobalSetting {
+  id                String   @id @default("current")
+  appVersion        String   @default("v2.4.0-Premium")
+  globalAiEnabled   Boolean  @default(false)
+  globalAiProvider  String?
+  globalAiApiKey    String?
+  globalAiModel     String?
+  heartbeatInterval Int      @default(30)
+  updatedAt         DateTime @updatedAt
 }
 
 model Tenant {
-  id                     String   @id @default(cuid())
-  slug                   String   @unique
-  name                   String
-  logoUrl                String?
-  settingsJson           String   @default("{}")
-  licenseStart           DateTime?
-  licenseEnd             DateTime?
-  maxEmployees           Int      @default(50)
-  activeModules          String   @default("[]")
-  // Güvenlik Ayarları
-  lockoutDurationMinutes Int      @default(60)
-  passwordExpiryDays     Int      @default(365)
-  maxFailedAttempts      Int      @default(5)
-  // 2FA Ayarları: NONE | EMAIL | SMS | BOTH
-  twoFactorMode          String   @default("NONE")
-  // SMS Gateway Ayarları (JSON)
-  smsSettings            String   @default("{}")
-  // SMTP Mail Ayarları (JSON)
-  smtpSettings           String   @default("{}")
-  // Menü Sırası (JSON array of menu keys)
-  menuOrder              String   @default("[]")
-  // Modül Sorumluları (JSON: { "assets": "userId", "performance": "userId" })
-  moduleManagers         String   @default("{}")
-  // Şirkete Özel Zimmet Kategorileri (JSON array)
-  customAssetCategories  String   @default("[]")
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-
-
-  users              User[]
-  employees          Employee[]
-  assets             Asset[]
-  announcements      Announcement[]
-  customFieldDefs    CustomFieldDefinition[]
-  performanceReviews PerformanceReview[]
-  expenses           Expense[]
-  bankAccounts       BankAccount[]
-  corporateCards     CorporateCard[]
-  performanceGoals   PerformanceGoal[]
-  activities         Activity[]
+  id                         String                      @id @default(cuid())
+  slug                       String                      @unique
+  name                       String
+  logoUrl                    String?
+  settingsJson               String                      @default("{}")
+  themeColor                 String                      @default("#4f46e5")
+  isActive                   Boolean                     @default(true)
+  licenseStart               DateTime?
+  licenseEnd                 DateTime?
+  maxEmployees               Int                         @default(50)
+  activeModules              String                      @default("[]")
+  lockoutDurationMinutes     Int                         @default(60)
+  passwordExpiryDays         Int                         @default(365)
+  maxFailedAttempts          Int                         @default(5)
+  twoFactorMode              String                      @default("NONE")
+  idleTimeoutMinutes         Int                         @default(15)
+  idleTimeoutChangedBy       String?
+  idleTimeoutChangedAt       DateTime?
+  smsSettings                String                      @default("{}")
+  smtpSettings               String                      @default("{}")
+  menuOrder                  String                      @default("[]")
+  employeeFieldsConfig       String                      @default("[]")
+  customAssetCategories      String                      @default("[]")
+  moduleManagers             String                      @default("{}")
+  birthdayNotifySettings     String                      @default("{}")
+  aiAssistantEnabled         Boolean                     @default(false)
+  aiApiKey                   String?
+  allowGlobalAi              Boolean                     @default(false)
+  useCompanyAi               Boolean                     @default(false)
+  companyAiProvider          String?
+  companyAiApiKey            String?
+  companyAiModel             String?
+  heartbeatIntervalSeconds   Int                         @default(30)
+  logRetentionDays           Int                         @default(365)
+  createdAt                  DateTime                    @default(now())
+  updatedAt                  DateTime                    @updatedAt
+  criticalStockLevels        String?                     @default("{}")
+  announcementConfirmationCc String?
+  accessMatrices             AccessMatrix[]
+  activities                 Activity[]
+  announcements              Announcement[]
+  announcementMailTemplates  AnnouncementMailTemplate[]
+  anomalies                  Anomaly[]
+  assets                     Asset[]                     @relation("TenantAssets")
+  assetMailTemplates         AssetMailTemplate[]
+  auditReports               AuditReport[]
+  bankAccounts               BankAccount[]
+  bulkEvaluationHistory      BulkEvaluationHistory[]
+  companyPolicies            CompanyPolicy[]
+  complianceAuditLogs        ComplianceAuditLog[]
+  complianceMailTemplates    ComplianceMailTemplates[]
+  complianceSettings         ComplianceSettings?
+  consentDocuments           ConsentDocument[]
+  corporateCards             CorporateCard[]
+  crmActivities              CrmActivity[]
+  crmLeads                   CrmLead[]
+  crmReminders               CrmReminder[]
+  crmOffers                  CrmOffer[]
+  crmPipelineStages          CrmPipelineStage[]
+  crmMailTemplates           CrmMailTemplate[]
+  customFieldDefs            CustomFieldDefinition[]
+  customOnboardingDocs       CustomOnboardingDocument[]
+  dataDestructionRecords     DataDestructionRecord[]
+  departments                Department[]
+  disciplinaryActions        DisciplinaryAction[]
+  documentRequests           DocumentRequest[]
+  emailQueues                EmailQueue[]
+  employees                  Employee[]
+  employeeDocuments          EmployeeDocument[]
+  anonymousFeedback          EvalAnonymousFeedback[]
+  evaluationAttachments      EvalAttachment[]
+  evaluationLogs             EvalAuditLog[]
+  categoryScores             EvalCategoryScore[]
+  developmentPlans           EvalDevelopmentPlan[]
+  evaluationDrafts           EvalDraft[]
+  evalNotificationQueue      EvalNotificationQueue[]
+  evalNotificationSettings   EvalNotificationSettings?
+  evalNotificationTemplates  EvalNotificationTemplate[]
+  evaluationParticipants     EvalParticipant[]
+  evaluationPeriods          EvalPeriod[]
+  portalNotifications        EvalPortalNotification[]
+  questionTemplates          EvalQuestionTemplate[]
+  evaluationResponses        EvalResponse[]
+  evaluationResults          EvalResult[]
+  evaluationResultArchive    EvalResultArchive[]
+  smsCreditHistory           EvalSmsCreditHistory[]
+  evalSmsSettings            EvalSmsSetting[]
+  evaluationTemplates        EvalTemplate[]
+  evaluationSettings         EvaluationSettings?
+  expenses                   Expense[]
+  expenseLimits              ExpenseLimit[]
+  expenseMailTemplates       ExpenseMailTemplate[]
+  externalReviewers          ExternalReviewer[]
+  gorev_durumlari            GorevDurumu[]
+  HipotaInteraction          HipotaInteraction[]
+  leaveApprovalFlows         LeaveApprovalFlow[]
+  leaveAuditLogs             LeaveAuditLog[]
+  leaveBalances              LeaveBalance[]
+  leaveBalanceHistory        LeaveBalanceHistory[]
+  leaveConfigs               LeaveConfig?
+  leaveEntitlementRules      LeaveEntitlementRule[]
+  leaveMailLogs              LeaveMailLog[]
+  leaveMailSettings          LeaveMailSettings?
+  leaveMailTemplates         LeaveMailTemplate[]
+  leaveReminderRules         LeaveReminderRule[]
+  leaveRequests              LeaveRequest[]
+  leaveTypes                 LeaveType[]
+  leaveVersions              LeaveVersion[]
+  ndaDocuments               NdaDocument[]
+  offboardingRecords         OffboardingRecord[]
+  onboardingSettings         OnboardingDocumentSetting[]
+  onboardingGeneralSetting   OnboardingGeneralSetting?
+  onboardingTasks            OnboardingTask[]
+  orgChartFile               OrgChartFile?
+  oshCertificates            OshCertificate[]
+  overtimeAuditLogs          OvertimeAuditLog[]
+  overtimeBudgets            OvertimeBudget[]
+  overtimeConfig             OvertimeConfig?
+  OvertimeConsent            OvertimeConsent[]
+  overtimePreApprovals       OvertimePreApproval[]
+  performanceGoals           PerformanceGoal[]
+  performanceReviews         PerformanceReview[]
+  personnelMailTemplates     PersonnelMailTemplate[]
+  positions                  Position[]
+  projeler                   Proje[]
+  publicHolidays             PublicHoliday[]
+  sessionLogs                SessionLog[]
+  successionPlans            SuccessionPlan[]
+  surveys                    Survey[]
+  systemLogs                 SystemLog[]
+  templatePermissions        TemplatePermission[]
+  tickets                    Ticket[]
+  ticketTemplates            TicketTemplate[]
+  users                      User[]
+  visitors                   Visitor[]
+  visitorConfig              VisitorConfig?
+  visitorBlacklist           VisitorBlacklist[]
+  visitorAppointments        VisitorAppointment[]
+  visitorMailTemplates       VisitorMailTemplate[]
+  workflowPermissions        WorkflowDefaultAssignee[]
+  workflowEmailTemplates     WorkflowEmailTemplate[]
+  workflowInstances          WorkflowInstance[]
+  workflowTemplates          WorkflowTemplate[]
+  cmaAnketleri               CmaAnket[]
+  cmaSettings                CmaSirketAyar?
+  approvalDelegations        ApprovalDelegation[]
+  standardRejectionReasons   StandardRejectionReason[]
+  approvalMailTemplates      ApprovalMailTemplate[]
+  projeSablonlari            ProjeSablonu[]
+  projeMailAyarlari          ProjeMailAyari?
+  surveyMailTemplates        SurveyMailTemplate[]
+  fleetSettings              FleetSettings?
+  fleetMailTemplates         FleetMailTemplate[]
+  fuelIntegrationLogs        FuelIntegrationLog[]
 
   @@index([slug])
 }
 
 model User {
-  id                  String   @id @default(cuid())
-  tenantId            String?
-  username            String   @unique
-  email               String?
-  passwordHash        String
-  role                String   @default("EMPLOYEE") // SUPER_ADMIN, COMPANY_ADMIN, HR_ADMIN, EMPLOYEE
-  passwordVerifiedAt  DateTime?
-  lastPasswordChange  DateTime @default(now())
-  failedLoginAttempts Int      @default(0)
-  lockedUntil         DateTime?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
-
-  tenant          Tenant?              @relation(fields: [tenantId], references: [id])
-  otps            TwoFactorOtp[]
-  passwordResets  PasswordResetToken[]
-  passwordHistory PasswordHistory[]
-  activities      Activity[]
+  id                       String                    @id @default(cuid())
+  tenantId                 String?
+  username                 String                    @unique
+  email                    String?                   @unique
+  passwordHash             String
+  firstName                String?
+  lastName                 String?
+  role                     String                    @default("EMPLOYEE")
+  lastLocationStatus       String?
+  lastLocationAt           DateTime?
+  passwordVerifiedAt       DateTime?
+  lastPasswordChange       DateTime                  @default(now())
+  failedLoginAttempts      Int                       @default(0)
+  lockedUntil              DateTime?
+  debugEnabled             Boolean                   @default(true)
+  uiPreferences            String                    @default("{}")
+  permissions              String                    @default("[]")
+  isAlsoEmployee           Boolean                   @default(false)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  photoUrl                 String?
+  currentPath              String?
+  lastLogoutAt             DateTime?
+  lastSeenAt               DateTime?
+  logoutReason             String?
+  lastLoginAt              DateTime?
+  activities               Activity[]
+  alt_gorevler_atanan      AltGorev[]
+  announcementComments     AnnouncementComment[]
+  announcementLikes        AnnouncementLike[]
+  announcementLogs         AnnouncementLog[]
+  crmActivities            CrmActivity[]
+  crmLeadsAssigned         CrmLead[]                 @relation("CrmLeadAssignedTo")
+  crmReminders             CrmReminder[]
+  emailQueues              EmailQueue[]
+  employee                 Employee?
+  jobHistoryChanges        EmployeeJobHistory[]      @relation("JobHistoryChanger")
+  gorevler_olusturan       Gorev[]                   @relation("GorevOlusturan")
+  gorev_atamalari          GorevAtama[]
+  gorev_yorumlari          GorevYorum[]
+  cancelledLeaveRequests   LeaveRequest[]
+  notifications            Notification[]
+  passwordHistory          PasswordHistory[]
+  passwordResets           PasswordResetToken[]
+  proje_olusturucu         Proje[]
+  sessionLogs              SessionLog[]
+  stepAssignments          StepAssignee[]
+  systemLogs               SystemLog[]
+  templatePermissions      TemplatePermission[]
+  ticketsRequested         Ticket[]                  @relation("TicketRequester")
+  ticketsAssigned          Ticket[]                  @relation("TicketAssignee")
+  ticketsToApprove         Ticket[]                  @relation("TicketApprover")
+  ticketMessages           TicketMessage[]
+  ticketStatusChanges      TicketStatusHistory[]
+  otps                     TwoFactorOtp[]
+  tenant                   Tenant?                   @relation(fields: [tenantId], references: [id])
+  workflowDefaultAssignees WorkflowDefaultAssignee[]
+  stepApprovals            WorkflowStepInstance[]    @relation("StepApprover")
+  stepExecutions           WorkflowStepInstance[]    @relation("StepExecutor")
+  workflowTokens           WorkflowToken[]
+  zaman_kayitlari          ZamanKaydi[]
 
   @@index([tenantId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  content   String
+  type      String   @default("INFO")
+  link      String?
+  isRead    Boolean  @default(false)
+  hasAction Boolean  @default(false)
+  category  String?
+  targetId  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
 }
 
 model TwoFactorOtp {
   id        String   @id @default(cuid())
   userId    String
   code      String
-  method    String   @default("EMAIL") // EMAIL | SMS
+  method    String   @default("EMAIL")
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 model PasswordResetToken {
@@ -94,8 +279,7 @@ model PasswordResetToken {
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
 }
 
 model PasswordHistory {
@@ -103,118 +287,377 @@ model PasswordHistory {
   userId       String
   passwordHash String
   createdAt    DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id])
+  user         User     @relation(fields: [userId], references: [id])
 }
 
 model Employee {
-  id                 String  @id @default(cuid())
-  tenantId           String
-  firstName          String
-  lastName           String
-  email              String  @unique
-  phone              String?
-  nationalId         String?
-  department         String?
-  title              String?
-  employmentStatus   String  @default("ACTIVE")
-  photoUrl           String?
-  firstManagerId     String?
-  reportingManagerId String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-
-  tenant           Tenant    @relation(fields: [tenantId], references: [id])
-  firstManager     Employee? @relation("FirstManager", fields: [firstManagerId], references: [id])
-  subordinates1    Employee[] @relation("FirstManager")
-  reportingManager Employee?  @relation("ReportingManager", fields: [reportingManagerId], references: [id])
-  subordinates2    Employee[] @relation("ReportingManager")
-
-  customFieldValues  CustomFieldValue[]
-  userConsents       UserConsent[]
-  assets             Asset[]
-  reviewsAsEmployee  PerformanceReview[] @relation("ReviewSubject")
-  reviewsAsReviewer  PerformanceReview[] @relation("ReviewReviewer")
-  expenses           Expense[]
-  bankAccounts       BankAccount[]
-  performanceGoals   PerformanceGoal[]
-  assetAssignments   AssetAssignment[]
+  id                     String                   @id @default(cuid())
+  systemCode             Int?                     @unique
+  tenantId               String
+  firstName              String
+  lastName               String
+  email                  String                   @unique
+  phone                  String?
+  nationalId             String?
+  department             String?
+  title                  String?
+  employmentStatus       String                   @default("ACTIVE")
+  photoUrl               String?
+  gender                 String?
+  birthDate              DateTime?
+  address                String?
+  bloodType              String?
+  emergencyName          String?
+  emergencyPhone         String?
+  educationLevel         String?
+  hireDate               DateTime?
+  seniorityDate          DateTime?
+  terminationDate        DateTime?
+  contractType           String?
+  salary                 Float?
+  salaryType             String?                  @default("NET")
+  iban                   String?
+  leaveApprover1Id       String?
+  leaveApprover2Id       String?
+  firstManagerId         String?
+  reportingManagerId     String?
+  userId                 String?                  @unique
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  extensionPhone         String?
+  qrDataConfigJson       String                   @default("{}")
+  qrCodeData             String?
+  jobDescription         String?
+  offboardingChecklist   String                   @default("[]")
+  accessMatrices         AccessMatrix[]
+  assets                 Asset[]
+  assetAssignments       AssetAssignment[]
+  bankAccounts           BankAccount[]
+  customFieldValues      CustomFieldValue[]
+  disciplinaryActions    DisciplinaryAction[]
+  tenant                 Tenant                   @relation(fields: [tenantId], references: [id])
+  user                   User?                    @relation(fields: [userId], references: [id])
+  firstManager           Employee?                @relation("FirstManager", fields: [firstManagerId], references: [id])
+  subordinates1          Employee[]               @relation("FirstManager")
+  reportingManager       Employee?                @relation("ReportingManager", fields: [reportingManagerId], references: [id])
+  subordinates2          Employee[]               @relation("ReportingManager")
+  leaveApprover1         Employee?                @relation("LeaveApprover1", fields: [leaveApprover1Id], references: [id])
+  leaveApprovals1        Employee[]               @relation("LeaveApprover1")
+  leaveApprover2         Employee?                @relation("LeaveApprover2", fields: [leaveApprover2Id], references: [id])
+  leaveApprovals2        Employee[]               @relation("LeaveApprover2")
+  documents              EmployeeDocument[]
+  jobHistory             EmployeeJobHistory[]
+  onboardingFiles        EmployeeOnboardingFile[]
+  evaluationsAsEvaluatee EvalParticipant[]        @relation("Evaluatee")
+  evaluationsAsEvaluator EvalParticipant[]        @relation("Evaluator")
+  evalResults            EvalResult[]
+  expenses               Expense[]
+  leaveApprovals         LeaveApproval[]          @relation("LeaveApproverEmployee")
+  leaveBackupsFor        LeaveBackup[]            @relation("BackupFor")
+  leaveBackupsAssigned   LeaveBackup[]            @relation("BackupEmployee")
+  leaveBalances          LeaveBalance[]
+  leaveRequestsMade      LeaveRequest[]           @relation("LeaveRequester")
+  offboardingRecord      OffboardingRecord?
+  onboardingTasks        OnboardingTask[]
+  oshCertificates        OshCertificate[]
+  overtimeAuditLogs      OvertimeAuditLog[]
+  OvertimeConsent        OvertimeConsent[]
+  overtimePreApprovals   OvertimePreApproval[]
+  performanceGoals       PerformanceGoal[]
+  reviewsAsEmployee      PerformanceReview[]      @relation("ReviewSubject")
+  reviewsAsReviewer      PerformanceReview[]      @relation("ReviewReviewer")
+  successionPlans        SuccessionPlan[]
+  userConsents           UserConsent[]
+  workflowInstances      WorkflowInstance[]
+  delegatedFrom          ApprovalDelegation[]     @relation("DelegatedFrom")
+  delegatedTo            ApprovalDelegation[]     @relation("DelegatedTo")
+  surveyResponses        SurveyResponse[]
 
   @@index([tenantId])
   @@index([email])
   @@index([department])
 }
 
+model EmployeeJobHistory {
+  id                String    @id @default(cuid())
+  employeeId        String
+  changeType        String
+  oldValue          String?
+  newValue          String?
+  effectiveDate     DateTime  @default(now())
+  changedById       String?
+  notes             String?
+  isTemporary       Boolean   @default(false)
+  returnDate        DateTime?
+  jobDescriptionOld String?
+  jobDescriptionNew String?
+  createdAt         DateTime  @default(now())
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  changedBy         User?     @relation("JobHistoryChanger", fields: [changedById], references: [id])
+
+  @@index([employeeId])
+  @@index([changeType])
+}
+
 model CustomFieldDefinition {
-  id         String  @id @default(cuid())
+  id         String             @id @default(cuid())
   tenantId   String
   name       String
-  type       String  @default("TEXT")
-  isRequired Boolean @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  type       String             @default("TEXT")
+  isRequired Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  tenant     Tenant             @relation(fields: [tenantId], references: [id])
+  values     CustomFieldValue[]
 
-  tenant Tenant             @relation(fields: [tenantId], references: [id])
-  values CustomFieldValue[]
+  @@index([tenantId])
 }
 
 model CustomFieldValue {
-  id           String @id @default(cuid())
+  id           String                @id @default(cuid())
   employeeId   String
   definitionId String
   value        String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  employee   Employee              @relation(fields: [employeeId], references: [id])
-  definition CustomFieldDefinition @relation(fields: [definitionId], references: [id])
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  employee     Employee              @relation(fields: [employeeId], references: [id])
+  definition   CustomFieldDefinition @relation(fields: [definitionId], references: [id])
 }
 
 model ConsentDocument {
-  id         String  @id @default(cuid())
-  title      String
-  content    String
-  version    String
-  isRequired Boolean @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
+  id           String                   @id @default(cuid())
+  tenantId     String?
+  title        String
+  content      String
+  version      String
+  isRequired   Boolean                  @default(true)
+  isArchived   Boolean                  @default(false)
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  tenant       Tenant?                  @relation(fields: [tenantId], references: [id])
+  history      ConsentDocumentHistory[]
   userConsents UserConsent[]
+
+  @@index([tenantId])
+}
+
+model ConsentDocumentHistory {
+  id                String          @id @default(cuid())
+  consentDocumentId String
+  content           String
+  version           String
+  createdAt         DateTime        @default(now())
+  consentDocument   ConsentDocument @relation(fields: [consentDocumentId], references: [id], onDelete: Cascade)
 }
 
 model UserConsent {
-  id                String   @id @default(cuid())
+  id                String          @id @default(cuid())
+  tenantId          String
   employeeId        String
   consentDocumentId String
-  isAccepted        Boolean  @default(false)
+  isAccepted        Boolean         @default(false)
   acceptedAt        DateTime?
   ipAddress         String?
+  userAgent         String?
+  employee          Employee        @relation(fields: [employeeId], references: [id])
+  consentDocument   ConsentDocument @relation(fields: [consentDocumentId], references: [id])
 
-  employee        Employee        @relation(fields: [employeeId], references: [id])
-  consentDocument ConsentDocument @relation(fields: [consentDocumentId], references: [id])
+  @@unique([employeeId, consentDocumentId])
+  @@index([tenantId])
 }
 
-model Asset {
-  id           String   @id @default(cuid())
-  tenantId     String
-  employeeId   String?  // Mevcut zimmetli kişi
-  name         String
-  category     String
-  serialNumber String?
-  status       String   @default("AVAILABLE") // AVAILABLE, ASSIGNED, PERT, REPAIR
-  condition    String?  // Cihazın durumu (free text)
-  images       String   @default("[]") // JSON array of URLs (max 3)
-  pertReason   String?
-  assignedAt   DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+model ComplianceSettings {
+  id                     String   @id @default(cuid())
+  tenantId               String   @unique
+  dataRetentionYears     Int      @default(10)
+  autoDestructionEnabled Boolean  @default(false)
+  notificationEmails     String?
+  aiComplianceCheck      Boolean  @default(true)
+  remindersEnabled       Boolean  @default(false)
+  reminderIntervalDays   Int      @default(7)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id])
 
-  tenant      Tenant            @relation(fields: [tenantId], references: [id])
-  employee    Employee?         @relation(fields: [employeeId], references: [id])
-  assignments AssetAssignment[]
+  @@index([tenantId])
+}
+
+model ComplianceMailTemplates {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model CompanyPolicy {
+  id                String    @id @default(cuid())
+  tenantId          String
+  title             String
+  content           String
+  version           String    @default("1.0")
+  category          String    @default("GENERAL")
+  targetType        String    @default("ALL")
+  targetDepartments String?
+  isActive          Boolean   @default(true)
+  publishedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model DisciplinaryAction {
+  id               String   @id @default(cuid())
+  tenantId         String
+  employeeId       String
+  incidentDate     DateTime
+  incidentType     String
+  description      String
+  defenseRequested Boolean  @default(false)
+  defenseContent   String?
+  decision         String?
+  status           String   @default("OPEN")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
+  employee         Employee @relation(fields: [employeeId], references: [id])
 
   @@index([tenantId])
   @@index([employeeId])
+}
+
+model OshCertificate {
+  id             String    @id @default(cuid())
+  tenantId       String
+  employeeId     String
+  name           String
+  provider       String?
+  issueDate      DateTime
+  expiryDate     DateTime?
+  certificateUrl String?
+  status         String    @default("ACTIVE")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  employee       Employee  @relation(fields: [employeeId], references: [id])
+
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model DataDestructionRecord {
+  id              String   @id @default(cuid())
+  tenantId        String
+  entityType      String
+  entityId        String
+  destructionDate DateTime @default(now())
+  reason          String
+  performedBy     String
+  createdAt       DateTime @default(now())
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model ComplianceAuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String
+  action      String
+  details     String?
+  performedBy String
+  ipAddress   String?
+  timestamp   DateTime @default(now())
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([timestamp])
+}
+
+model NdaDocument {
+  id          String    @id @default(cuid())
+  tenantId    String
+  partyName   String
+  documentUrl String?
+  startDate   DateTime
+  endDate     DateTime?
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model AuditReport {
+  id        String   @id @default(cuid())
+  tenantId  String
+  title     String
+  reportUrl String?
+  auditDate DateTime
+  auditor   String?
+  summary   String?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model AccessMatrix {
+  id           String   @id @default(cuid())
+  tenantId     String
+  employeeId   String
+  resourceName String
+  accessLevel  String
+  grantedBy    String
+  grantedAt    DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  employee     Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model Asset {
+  id              String            @id @default(cuid())
+  tenantId        String
+  employeeId      String?
+  departmentId    String?
+  name            String
+  brand           String?
+  model           String?
+  category        String
+  serialNumber    String?
+  status          String            @default("AVAILABLE")
+  condition       String?
+  specifications  String            @default("{}")
+  images          String            @default("[]")
+  pertReason      String?
+  assignedAt      DateTime?
+  warrantyExpiry  DateTime?
+  nextMaintenance DateTime?
+  costCenter      String?
+  purchasePrice   Float?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  tenant          Tenant            @relation("TenantAssets", fields: [tenantId], references: [id])
+  department      Department?       @relation(fields: [departmentId], references: [id])
+  employee        Employee?         @relation(fields: [employeeId], references: [id])
+  assignments     AssetAssignment[]
+  serviceLogs     AssetServiceLog[]
+  vehicleDetail   VehicleDetail?
+
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([departmentId])
 }
 
 model AssetAssignment {
@@ -222,71 +665,316 @@ model AssetAssignment {
   assetId    String
   employeeId String
   assignedAt DateTime  @default(now())
-  returnedAt DateTime? // Boş ise zimmet devam ediyor
+  returnedAt DateTime?
   notes      String?
+  formUrl    String?
+  asset      Asset     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
 
-  asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+model AssetServiceLog {
+  id          String   @id @default(cuid())
+  assetId     String
+  type        String   @default("REPAIR")
+  description String
+  cost        Float?
+  serviceDate DateTime @default(now())
+  status      String   @default("COMPLETED")
+  createdAt   DateTime @default(now())
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+model AssetMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model VehicleDetail {
+  id                  String             @id @default(cuid())
+  assetId             String             @unique
+  plate               String             @unique
+  primaryStatus       String             @default("BİLİNMİYOR")
+  legalStatus         String             @default("UYUMLU")
+  vehicleType         String             @default("BİLİNMİYOR")
+  ownershipType       String             @default("BİLİNMİYOR")
+  chassisNumber       String             @default("BİLİNMİYOR")
+  motorNumber         String             @default("BİLİNMİYOR")
+  modelYear           String             @default("BİLİNMİYOR")
+  insuranceStart      DateTime?
+  insuranceEnd        DateTime?
+  insuranceDueDate    DateTime?
+  insuranceStatus     String             @default("BİLİNMİYOR")
+  kaskoStart          DateTime?
+  kaskoEnd            DateTime?
+  kaskoDueDate        DateTime?
+  kaskoStatus         String             @default("BİLİNMİYOR")
+  inspectionDate      DateTime?
+  inspectionEnd       DateTime?
+  inspectionStatus    String             @default("BİLİNMİYOR")
+  taxDueDate          DateTime?
+  taxStatus           String             @default("BİLİNMİYOR")
+  leaseStart          DateTime?
+  leaseEnd            DateTime?
+  leaseStatus         String             @default("BİLİNMİYOR")
+  totalDebt           Float              @default(0)
+  delayedAmount       Float              @default(0)
+  penaltyAmount       Float              @default(0)
+  upcomingPayment     Float              @default(0)
+  upcomingDate        DateTime?
+  lawsuitStatus       String             @default("YOK")
+  smartRecommendation String?            @default("BİLİNMİYOR")
+  riskLevel           String             @default("LOW")
+  riskScore           Float              @default(0)
+  annualCost          Float              @default(0)
+  lastServiceDate     DateTime?
+  nextServiceDate     DateTime?
+  currentKm           Int?
+  documents           String             @default("[]")
+  asset               Asset              @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  fuelLogs            VehicleFuelLog[]
+  tollLogs            VehicleTollLog[]
+  damageLogs          VehicleDamageLog[]
+  fineLogs            VehicleFineLog[]
+  tireLogs            VehicleTireLog[]
+  fuelCards           VehicleFuelCard[]
+}
+
+model VehicleFuelCard {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  provider        String // Shell, Opet, Petrol Ofisi
+  cardNumber      String        @unique
+  isActive        Boolean       @default(true)
+  expiryDate      DateTime?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model FuelIntegrationLog {
+  id              String   @id @default(cuid())
+  tenantId        String
+  provider        String
+  status          String // SUCCESS, FAILED
+  recordsImported Int      @default(0)
+  errorMessage    String?
+  executedAt      DateTime @default(now())
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model VehicleFuelLog {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  date            DateTime      @default(now())
+  kmReading       Int
+  fuelAmount      Float
+  fuelPrice       Float
+  totalCost       Float
+  employeeId      String?
+  receiptUrl      String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model VehicleTollLog {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  date            DateTime      @default(now())
+  location        String
+  cost            Float
+  costCenter      String?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model VehicleDamageLog {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  date            DateTime      @default(now())
+  description     String
+  status          String        @default("PENDING") // PENDING, REPAIRED, PERT
+  repairCost      Float?
+  images          String        @default("[]")
+  reportUrl       String?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model VehicleFineLog {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  date            DateTime      @default(now())
+  type            String
+  amount          Float
+  employeeId      String?
+  isPaid          Boolean       @default(false)
+  paidAt          DateTime?
+  receiptUrl      String?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model VehicleTireLog {
+  id              String        @id @default(cuid())
+  vehicleDetailId String
+  type            String // SUMMER, WINTER
+  status          String // ON_VEHICLE, IN_STORAGE
+  storageLocation String?
+  changeDate      DateTime      @default(now())
+  condition       String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  vehicleDetail   VehicleDetail @relation(fields: [vehicleDetailId], references: [id], onDelete: Cascade)
+}
+
+model FleetSettings {
+  id                String   @id @default(cuid())
+  tenantId          String   @unique
+  aiAnalysisEnabled Boolean  @default(true)
+  reminderDays      Int      @default(15)
+  fuelAlertKm       Int      @default(1000)
+  updatedAt         DateTime @updatedAt
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model FleetMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String // SERVICE_REMINDER, INSURANCE_EXPIRY, LEASE_EXPIRY, FINE_NOTIFICATION
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
 }
 
 model Announcement {
-  id            String   @id @default(cuid())
-  tenantId      String
-  number        String?
-  title         String
-  content       String
-  priority      String   @default("NORMAL")
-  status        String   @default("DRAFT")
-  version       Int      @default(1)
-  targetType    String   @default("ALL")
-  targetIds     String?
-  videoUrl      String?
-  attachmentUrl String?
-  authorId      String?
-  departmentId  String?
-  aiRiskScore   String?
-  approveStatus String   @default("APPROVED")
-  isDeleted     Boolean  @default(false)
-  publishDate   DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  tenant Tenant            @relation(fields: [tenantId], references: [id])
-  logs   AnnouncementLog[]
+  id                   String                @id @default(cuid())
+  tenantId             String
+  number               String?
+  title                String
+  content              String
+  priority             String                @default("NORMAL")
+  status               String                @default("DRAFT")
+  version              Int                   @default(1)
+  category             String                @default("GENERAL")
+  isPinned             Boolean               @default(false)
+  requiresConfirmation Boolean               @default(false)
+  hasSurvey            Boolean               @default(false)
+  surveyQuestion       String?
+  surveyOptions        String                @default("[]")
+  hasAudio             Boolean               @default(false)
+  targetType           String                @default("ALL")
+  targetIds            String?
+  videoUrl             String?
+  attachmentUrl        String?
+  attachments          String                @default("[]")
+  authorId             String?
+  departmentId         String?
+  aiRiskScore          String?
+  approveStatus        String                @default("APPROVED")
+  isDeleted            Boolean               @default(false)
+  publishDate          DateTime?
+  scheduledPublishDate DateTime?
+  expiryDate           DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  tenant               Tenant                @relation(fields: [tenantId], references: [id])
+  comments             AnnouncementComment[]
+  likes                AnnouncementLike[]
+  logs                 AnnouncementLog[]
 
   @@index([tenantId])
   @@index([status])
 }
 
 model AnnouncementLog {
-  id              String   @id @default(cuid())
+  id              String       @id @default(cuid())
   announcementId  String
   userId          String
-  openedAt        DateTime @default(now())
+  openedAt        DateTime     @default(now())
   readAt          DateTime?
-  durationSeconds Int      @default(0)
-  versionRead     Int      @default(1)
-  createdAt       DateTime @default(now())
-
-  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  durationSeconds Int          @default(0)
+  versionRead     Int          @default(1)
+  isConfirmed     Boolean      @default(false)
+  confirmedAt     DateTime?
+  surveyResponse  String?
+  createdAt       DateTime     @default(now())
+  announcement    Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [userId], references: [id])
 }
 
+model AnnouncementLike {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  createdAt      DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+}
+
+model AnnouncementComment {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  content        String
+  isDeleted      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AnnouncementMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
 
 model PerformanceGoal {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   tenantId    String
   employeeId  String
   title       String
   description String?
-  weight      Int      @default(10) // Hedef ağırlığı (%)
-  progress    Int      @default(0)  // İlerleme (%)
+  weight      Int       @default(10)
+  progress    Int       @default(0)
   dueDate     DateTime?
-  status      String   @default("ACTIVE") // ACTIVE, COMPLETED, CANCELLED
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  employee    Employee  @relation(fields: [employeeId], references: [id])
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([tenantId])
 }
 
 model PerformanceReview {
@@ -294,19 +982,18 @@ model PerformanceReview {
   tenantId        String
   employeeId      String
   reviewerId      String
-  period          String   // Örn: "2024-Q1"
+  period          String
   overallScore    Float?
   competencyScore Float?
   goalScore       Float?
-  status          String   @default("DRAFT") // DRAFT, SUBMITTED, FINALIZED
+  status          String   @default("DRAFT")
   feedback        String?
-  surveyData      String?  // JSON string for survey answers
+  surveyData      String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-  employee Employee @relation("ReviewSubject", fields: [employeeId], references: [id])
-  reviewer Employee @relation("ReviewReviewer", fields: [reviewerId], references: [id])
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  employee        Employee @relation("ReviewSubject", fields: [employeeId], references: [id])
+  reviewer        Employee @relation("ReviewReviewer", fields: [reviewerId], references: [id])
 
   @@index([tenantId])
   @@index([employeeId])
@@ -317,62 +1004,2098 @@ model Activity {
   id        String   @id @default(cuid())
   tenantId  String
   userId    String?
-  type      String   // Örn: "EMPLOYEE_CREATED", "ANNOUNCEMENT_PUBLISHED", "ASSET_ASSIGNED"
+  type      String
+  category  String   @default("GENERAL")
   content   String
-  metadata  String?  // JSON metadata (örn: id: "xxx", name: "yyy")
+  metadata  String?
+  ipAddress String?
   createdAt DateTime @default(now())
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  user   User?  @relation(fields: [userId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
   @@index([createdAt])
+  @@index([category])
+}
+
+model Anomaly {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  severity  String
+  content   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([isRead])
 }
 
 model Expense {
-  id              String @id @default(cuid())
-  tenantId        String
-  employeeId      String
-  title           String
-  amount          Float
-  currency        String @default("TRY")
-  category        String
-  status          String @default("PENDING")
-  receiptUrl      String?
-  rejectionReason String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                String    @id @default(cuid())
+  tenantId          String
+  employeeId        String
+  title             String
+  amount            Float
+  currency          String    @default("TRY")
+  category          String
+  status            String    @default("PENDING")
+  receiptUrl        String?
+  rejectionReason   String?
+  expenseDate       DateTime  @default(now())
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  latitude          Float?
+  longitude         Float?
+  projectId         String?
+  budgetCode        String?
+  paymentStatus     String    @default("UNPAID")
+  paidAt            DateTime?
+  receiptHash       String?
+  integrationId     String?
+  reviewNotes       String?
+  ocrData           String?
+  kmValue           Float?
+  vehiclePlate      String?
+  ccLastFour        String?
+  statementId       String?
+  isPolicyViolation Boolean   @default(false)
+  violationNote     String?
+  pdfFormUrl        String?
+  isCritical        Boolean   @default(false)
+  standardReasonId  String?
+  employee          Employee  @relation(fields: [employeeId], references: [id])
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([projectId])
+  @@index([receiptHash])
+}
+
+model ExpenseLimit {
+  id          String   @id @default(cuid())
+  tenantId    String
+  category    String
+  limitAmount Float
+  currency    String   @default("TRY")
+  period      String   @default("MONTHLY")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, category, period])
+  @@index([tenantId])
+}
+
+model ExpenseMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
 }
 
 model BankAccount {
-  id           String   @id @default(cuid())
-  tenantId     String
-  employeeId   String
-  bankName     String
-  accountName  String?
-  iban         String   @unique
-  isPrimary    Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id          String   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  bankName    String
+  accountName String?
+  iban        String   @unique
+  isPrimary   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  employee    Employee @relation(fields: [employeeId], references: [id])
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id])
-  employee Employee @relation(fields: [employeeId], references: [id])
+  @@index([tenantId])
+  @@index([employeeId])
 }
 
 model CorporateCard {
+  id              String   @id @default(cuid())
+  tenantId        String
+  cardHolderName  String
+  cardNumberLast4 String
+  cardProvider    String
+  expiryDate      String
+  cardType        String   @default("CREDIT")
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  type      String   @default("DEBUG")
+  level     String   @default("BASIC")
+  data      String
+  sessionId String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([sessionId])
+}
+
+model WorkflowDefaultAssignee {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId, role])
+  @@index([tenantId])
+}
+
+model WorkflowTemplate {
+  id        String                 @id @default(cuid())
+  tenantId  String?
+  name      String
+  type      String
+  isActive  Boolean                @default(true)
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  instances WorkflowInstance[]
+  steps     WorkflowStepTemplate[]
+  tenant    Tenant?                @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model WorkflowStepTemplate {
+  id                  String                 @id @default(cuid())
+  workflowTemplateId  String
+  questionText        String
+  description         String?
+  approverDescription String?
+  executorDescription String?
+  department          String?
+  startDate           DateTime?
+  endDate             DateTime?
+  isActive            Boolean                @default(true)
+  order               Int                    @default(0)
+  globalStepId        String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  stepInstances       WorkflowStepInstance[]
+  workflowTemplate    WorkflowTemplate       @relation(fields: [workflowTemplateId], references: [id], onDelete: Cascade)
+}
+
+model WorkflowInstance {
+  id                 String                 @id @default(cuid())
+  tenantId           String
+  employeeId         String
+  workflowTemplateId String
+  status             String                 @default("PENDING")
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  cancelReason       String?
+  movementDate       DateTime?
+  processNumber      String?                @unique
+  snapCompany        String?
+  snapDepartment     String?
+  snapEmployeeCode   String?
+  snapFirstName      String?
+  snapLastName       String?
+  snapTitle          String?
+  targetDepartment   String?
+  targetTitle        String?
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id])
+  employee           Employee               @relation(fields: [employeeId], references: [id])
+  workflowTemplate   WorkflowTemplate       @relation(fields: [workflowTemplateId], references: [id])
+  stepInstances      WorkflowStepInstance[]
+
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([processNumber])
+}
+
+model WorkflowStepInstance {
+  id                 String               @id @default(cuid())
+  workflowInstanceId String
+  stepTemplateId     String
+  status             String               @default("PENDING_APPROVAL")
+  approvedById       String?
+  executedById       String?
+  approvalAnswer     String?
+  approvalNote       String?
+  executionAnswer    String?
+  executionNote      String?
+  approvalDate       DateTime?
+  executionDate      DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  fileUrl            String?
+  assignees          StepAssignee[]
+  workflowInstance   WorkflowInstance     @relation(fields: [workflowInstanceId], references: [id], onDelete: Cascade)
+  stepTemplate       WorkflowStepTemplate @relation(fields: [stepTemplateId], references: [id])
+  approvedBy         User?                @relation("StepApprover", fields: [approvedById], references: [id])
+  executedBy         User?                @relation("StepExecutor", fields: [executedById], references: [id])
+  tokens             WorkflowToken[]
+}
+
+model StepAssignee {
+  id             String               @id @default(cuid())
+  stepInstanceId String
+  userId         String
+  role           String
+  stepInstance   WorkflowStepInstance @relation(fields: [stepInstanceId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id])
+
+  @@unique([stepInstanceId, userId, role])
+}
+
+model WorkflowToken {
+  id             String               @id @default(cuid())
+  stepInstanceId String
+  userId         String
+  token          String               @unique
+  expiresAt      DateTime
+  used           Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  stepInstance   WorkflowStepInstance @relation(fields: [stepInstanceId], references: [id], onDelete: Cascade)
+  user           User                 @relation(fields: [userId], references: [id])
+
+  @@index([token])
+}
+
+model WorkflowEmailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model EmailQueue {
+  id        String    @id @default(cuid())
+  tenantId  String
+  to        String
+  subject   String
+  body      String
+  status    String    @default("PENDING")
+  attempts  Int       @default(0)
+  lastError String?
+  sendAfter DateTime?
+  userId    String?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+  user      User?     @relation(fields: [userId], references: [id])
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status])
+  @@index([tenantId])
+}
+
+model WorkflowActionLog {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  action     String
+  userId     String
+  details    String?
+  createdAt  DateTime @default(now())
+  ipAddress  String?
+  newValue   String?
+  oldValue   String?
+  tenantId   String?
+
+  @@index([entityType, entityId])
+  @@index([tenantId])
+}
+
+model Department {
+  id              String           @id @default(cuid())
+  tenantId        String
+  name            String
+  code            String?
+  managerId       String?
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  assets          Asset[]
+  tenant          Tenant           @relation(fields: [tenantId], references: [id])
+  overtimeBudgets OvertimeBudget[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model Position {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  level     Int      @default(1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+}
+
+model LeaveType {
+  id               String         @id @default(cuid())
+  tenantId         String
+  name             String
+  code             String
+  isActive         Boolean        @default(false)
+  requiresApproval Boolean        @default(true)
+  isPaid           Boolean        @default(true)
+  maxDaysPerYear   Int?
+  minNoticeDays    Int            @default(1)
+  allowHalfDay     Boolean        @default(false)
+  carryOverEnabled Boolean        @default(false)
+  carryOverMaxDays Int?
+  accrualRulesJson String         @default("{}")
+  description      String?
+  color            String         @default("#4f46e5")
+  isLegalLocked    Boolean        @default(false)
+  isCustom         Boolean        @default(false)
+  status           String         @default("ACTIVE")
+  version          Int            @default(1)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  leaveRequests    LeaveRequest[]
+  tenant           Tenant         @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@index([isActive])
+}
+
+model LeaveVersion {
+  id            String   @id @default(cuid())
+  tenantId      String
+  leaveTypeId   String
+  versionNumber Int
+  dataJson      String
+  changedById   String
+  changeReason  String?
+  createdAt     DateTime @default(now())
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  isGlobal  Boolean  @default(false)
+  isLocked  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model LeaveMailSettings {
+  id                    String   @id @default(cuid())
+  tenantId              String   @unique
+  enableMails           Boolean  @default(true)
+  enableReminders       Boolean  @default(true)
+  corporateFooter       String?
+  reminderFrequencyDays Int      @default(3)
+  workflowTogglesJson   String   @default("{}")
+  testModeActive        Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveMailLog {
   id             String   @id @default(cuid())
   tenantId       String
-  cardHolderName String
-  cardNumberLast4 String
-  cardProvider   String   // VISA, MASTERCARD, AMEX
-  expiryDate     String   // MM/YY
-  cardType       String   @default("CREDIT") // CREDIT, DEBIT
-  status         String   @default("ACTIVE") // ACTIVE, PASSIVE, BLOCKED
+  leaveRequestId String?
+  recipient      String
+  subject        String
+  body           String
+  type           String
+  sentAt         DateTime @default(now())
+  status         String   @default("SENT")
+  error          String?
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveReminderRule {
+  id          String  @id @default(cuid())
+  tenantId    String
+  type        String
+  triggerDays Int
+  isActive    Boolean @default(true)
+  tenant      Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveApprovalFlow {
+  id        String  @id @default(cuid())
+  tenantId  String
+  name      String
+  stepsJson String
+  isActive  Boolean @default(true)
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveDocument {
+  id             String       @id @default(cuid())
+  tenantId       String
+  leaveRequestId String
+  name           String
+  fileUrl        String
+  fileType       String
+  createdAt      DateTime     @default(now())
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model LeaveEntitlementRule {
+  id              String   @id @default(cuid())
+  tenantId        String
+  minYearsService Int
+  maxYearsService Int?
+  daysEntitled    Int
+  minAgeForBonus  Int?
+  bonusDays       Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model PublicHoliday {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  date        DateTime
+  isRecurring Boolean  @default(true)
+  year        Int?
+  createdAt   DateTime @default(now())
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([date])
+}
+
+model LeaveConfig {
+  id                         String   @id @default(cuid())
+  tenantId                   String   @unique
+  workOnSaturday             Boolean  @default(false)
+  maxTeamAbsencePercent      Int      @default(30)
+  backupRequired             Boolean  @default(false)
+  allowEmployeeBackupSuggest Boolean  @default(true)
+  notifyBackupBeforeApproval Boolean  @default(true)
+  emailApprovalEnabled       Boolean  @default(true)
+  approvalExpiryHours        Int      @default(48)
+  allowPastLeaveCancellation Boolean  @default(false)
+  pastMonthLock              Boolean  @default(true)
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+  tenant                     Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveBalance {
+  id              String                @id @default(cuid())
+  tenantId        String
+  employeeId      String
+  leaveTypeCode   String
+  year            Int
+  entitledDays    Float                 @default(0)
+  usedDays        Float                 @default(0)
+  pendingDays     Float                 @default(0)
+  carriedOverDays Float                 @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
+  employee        Employee              @relation(fields: [employeeId], references: [id])
+  history         LeaveBalanceHistory[]
+
+  @@unique([tenantId, employeeId, leaveTypeCode, year])
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model LeaveBalanceHistory {
+  id             String       @id @default(cuid())
+  tenantId       String
+  leaveBalanceId String
+  action         String
+  amount         Float
+  description    String?
+  actorId        String?
+  createdAt      DateTime     @default(now())
+  leaveBalance   LeaveBalance @relation(fields: [leaveBalanceId], references: [id], onDelete: Cascade)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveRequest {
+  id                   String          @id @default(cuid())
+  tenantId             String
+  employeeId           String
+  leaveTypeId          String
+  leaveTypeCode        String
+  startDate            DateTime
+  endDate              DateTime
+  workingDays          Float
+  status               String          @default("PENDING")
+  reason               String?
+  rejectionReason      String?
+  overrideReason       String?
+  overrideById         String?
+  isOverride           Boolean         @default(false)
+  backupEmployeeId     String?
+  isHalfDay            Boolean         @default(false)
+  halfDaySlot          String?
+  isHourly             Boolean         @default(false)
+  startTime            String?
+  endTime              String?
+  emergencyContact     String?
+  emergencyPhone       String?
+  smartSuggestion      String?
+  conflictInfo         String?
+  isSignedFormReceived Boolean         @default(false)
+  signedFormUrl        String?
+  signedFormReceivedAt DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  cancellationReason   String?         @map("cancellation_reason")
+  cancelledAt          DateTime?       @map("cancelled_at")
+  cancelledBy          String?         @map("cancelled_by")
+  isCancelFormReceived Boolean         @default(false) @map("is_cancel_form_received")
+  cancelFormReceivedAt DateTime?       @map("cancel_form_received_at")
+  isCritical           Boolean         @default(false)
+  standardReasonId     String?
+  approvals            LeaveApproval[]
+  backupAssignment     LeaveBackup?
+  documents            LeaveDocument[]
+  cancellingUser       User?           @relation(fields: [cancelledBy], references: [id])
+  leaveType            LeaveType       @relation(fields: [leaveTypeId], references: [id])
+  employee             Employee        @relation("LeaveRequester", fields: [employeeId], references: [id])
+  tenant               Tenant          @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([startDate, endDate])
+}
+
+model LeaveApproval {
+  id             String       @id @default(cuid())
+  tenantId       String
+  leaveRequestId String
+  approverId     String
+  approverOrder  Int
+  status         String       @default("PENDING")
+  note           String?
+  actionToken    String?      @unique
+  tokenExpiresAt DateTime?
+  tokenUsed      Boolean      @default(false)
+  isWinner       Boolean      @default(false)
+  decidedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approver       Employee     @relation("LeaveApproverEmployee", fields: [approverId], references: [id])
+
+  @@index([leaveRequestId])
+  @@index([approverId])
+  @@index([actionToken])
+  @@index([tenantId])
+}
+
+model LeaveBackup {
+  id             String       @id @default(cuid())
+  tenantId       String
+  leaveRequestId String       @unique
+  requesterId    String
+  backupId       String
+  suggestedBy    String       @default("EMPLOYEE")
+  confirmedByHR  Boolean      @default(false)
+  notifiedAt     DateTime?
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  requester      Employee     @relation("BackupFor", fields: [requesterId], references: [id])
+  backup         Employee     @relation("BackupEmployee", fields: [backupId], references: [id])
+
+  @@index([tenantId])
+}
+
+model LeaveAuditLog {
+  id                  String    @id @default(cuid())
+  tenantId            String
+  leaveRequestId      String?
+  action              String
+  actorId             String?
+  actorRole           String?
+  details             String?
+  isArchived          Boolean   @default(false)
+  archivedAt          DateTime?
+  scheduledDeletionAt DateTime?
+  deletionApprovedBy  String?
+  isActive            Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  tenant              Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model OvertimeConfig {
+  id                             String  @id @default(cuid())
+  tenantId                       String  @unique
+  maxYearlyOvertimeHours         Int     @default(270)
+  maxDailyWorkHours              Int     @default(11)
+  overtimeThresholdMinutes       Int     @default(30)
+  compensationTypesAllowed       String  @default("[\"paid\", \"time_off\"]")
+  timeOffConversionRate          Float   @default(1.5)
+  autoMealVoucherTriggerHours    Float   @default(2.0)
+  allowManualOverridePreApproval Boolean @default(false)
+  postApprovalRequired           Boolean @default(true)
+  preApprovalExpiryHours         Int     @default(48)
+  approvalMechanismActive        Boolean @default(true)
+  nightShiftStart                String  @default("22:00")
+  nightShiftEnd                  String  @default("06:00")
+  nightShiftBonusRate            Float   @default(0.2)
+  rateWeekday                    Float   @default(1.5)
+  rateWeekend                    Float   @default(2.0)
+  ratePublicHoliday              Float   @default(2.0)
+  payrollIntegrationActive       Boolean @default(false)
+  erpType                        String  @default("GENERIC")
+  erpConfigJson                  String  @default("{}")
+  tenant                         Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model OvertimeConsent {
+  id          String   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  year        Int
+  givenDate   DateTime @default(now())
+  validUntil  DateTime
+  documentUrl String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([employeeId, year])
+  @@index([tenantId])
+}
+
+model OvertimePreApproval {
+  id               String               @id @default(cuid())
+  tenantId         String
+  employeeId       String
+  requestedDate    DateTime
+  plannedStart     DateTime
+  plannedEnd       DateTime
+  plannedHours     Float
+  reason           String
+  status           String               @default("PENDING")
+  approverId       String?
+  approvedAt       DateTime?
+  overrideReason   String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  isCritical       Boolean              @default(false)
+  standardReasonId String?
+  employee         Employee             @relation(fields: [employeeId], references: [id])
+  tenant           Tenant               @relation(fields: [tenantId], references: [id])
+  realization      OvertimeRealization?
+
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model OvertimeRealization {
+  id            String              @id @default(cuid())
+  preApprovalId String              @unique
+  actualStart   DateTime
+  actualEnd     DateTime
+  actualHours   Float
+  status        String              @default("PENDING")
+  approverId    String?
+  approvedAt    DateTime?
+  notes         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  preApproval   OvertimePreApproval @relation(fields: [preApprovalId], references: [id])
+}
+
+model OnboardingGeneralSetting {
+  id                      String  @id @default(cuid())
+  tenantId                String  @unique
+  enableCultureSurvey     Boolean @default(false)
+  enableHardwareInventory Boolean @default(true)
+  videoTrackingEnabled    Boolean @default(false)
+  tenant                  Tenant  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model OvertimeAuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  employeeId String
+  actionType String
+  oldValue   String?
+  newValue   String?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model OvertimeBudget {
+  id           String     @id @default(cuid())
+  tenantId     String
+  departmentId String
+  year         Int
+  month        Int
+  budgetHours  Float
+  usedHours    Float      @default(0)
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  @@unique([tenantId, departmentId, year, month])
+  @@index([tenantId])
+}
+
+model TicketTemplate {
+  id                String                @id @default(cuid())
+  tenantId          String?
+  name              String
+  description       String
+  category          String
+  defaultAssigneeId String?
+  slaHours          Int?
+  isActive          Boolean               @default(true)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  defaultApproverId String?
+  tickets           Ticket[]
+  tenant            Tenant?               @relation(fields: [tenantId], references: [id])
+  fields            TicketTemplateField[]
+
+  @@index([tenantId])
+  @@index([category])
+}
+
+model TicketTemplateField {
+  id          String         @id @default(cuid())
+  templateId  String
+  name        String
+  label       String
+  type        String
+  isRequired  Boolean        @default(false)
+  optionsJson String?
+  order       Int            @default(0)
+  template    TicketTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+}
+
+model TemplatePermission {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  category  String
+  canManage Boolean  @default(true)
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId, category])
+  @@index([tenantId])
+}
+
+model Ticket {
+  id              String                @id @default(cuid())
+  tenantId        String
+  templateId      String
+  requesterId     String
+  assigneeId      String?
+  approverId      String?
+  status          String                @default("OPEN")
+  approvalStatus  String                @default("PENDING")
+  priority        String                @default("MEDIUM")
+  subject         String
+  description     String?
+  attachmentsJson String?
+  slaDueDate      DateTime?
+  resolvedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  tenant          Tenant                @relation(fields: [tenantId], references: [id])
+  template        TicketTemplate        @relation(fields: [templateId], references: [id])
+  requester       User                  @relation("TicketRequester", fields: [requesterId], references: [id])
+  assignee        User?                 @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  approver        User?                 @relation("TicketApprover", fields: [approverId], references: [id])
+  fieldValues     TicketFieldValue[]
+  messages        TicketMessage[]
+  statusHistory   TicketStatusHistory[]
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+model TicketFieldValue {
+  id        String   @id @default(cuid())
+  ticketId  String
+  fieldId   String
+  value     String
+  createdAt DateTime @default(now())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model TicketStatusHistory {
+  id        String   @id @default(cuid())
+  ticketId  String
+  userId    String
+  oldStatus String?
+  newStatus String
+  note      String?
+  createdAt DateTime @default(now())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model TicketMessage {
+  id              String   @id @default(cuid())
+  ticketId        String
+  userId          String
+  content         String
+  attachmentsJson String?
+  createdAt       DateTime @default(now())
+  ticket          Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id])
+}
+
+model EvaluationSettings {
+  id                           String   @id @default(cuid())
+  tenantId                     String   @unique
+  weightSelf                   Int      @default(20)
+  weightManager                Int      @default(40)
+  weightSubordinate            Int      @default(15)
+  weightPeer                   Int      @default(15)
+  weightColleague              Int      @default(10)
+  weightExternal               Int      @default(10)
+  minSubordinate               Int      @default(2)
+  maxSubordinate               Int      @default(5)
+  minPeer                      Int      @default(1)
+  maxPeer                      Int      @default(3)
+  minColleague                 Int      @default(1)
+  maxColleague                 Int      @default(3)
+  minExternal                  Int      @default(0)
+  maxExternal                  Int      @default(2)
+  evaluationDurationDays       Int      @default(15)
+  reminderStartDay             Int      @default(4)
+  allowEmployeeEvaluateManager Boolean  @default(false)
+  isAnonymous                  Boolean  @default(true)
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+  tenant                       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalQuestionTemplate {
+  id          String   @id @default(cuid())
+  tenantId    String
+  category    String
+  question    String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalTemplate {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  description String?
+  questions   String   @default("[]")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalPeriod {
+  id           String              @id @default(cuid())
+  tenantId     String
+  templateId   String
+  name         String
+  startDate    DateTime
+  endDate      DateTime
+  status       String              @default("DRAFT")
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  participants EvalParticipant[]
+  tenant       Tenant              @relation(fields: [tenantId], references: [id])
+  results      EvalResult[]
+  resultsArch  EvalResultArchive[]
+
+  @@index([tenantId])
+}
+
+model EvalParticipant {
+  id               String            @id @default(cuid())
+  tenantId         String
+  periodId         String
+  evaluateeId      String
+  evaluatorId      String?
+  externalId       String?
+  relationship     String
+  status           String            @default("PENDING")
+  invitationSentAt DateTime?
+  completedAt      DateTime?
+  drafts           EvalDraft?
+  tenant           Tenant            @relation(fields: [tenantId], references: [id])
+  period           EvalPeriod        @relation(fields: [periodId], references: [id])
+  evaluatee        Employee          @relation("Evaluatee", fields: [evaluateeId], references: [id])
+  evaluator        Employee?         @relation("Evaluator", fields: [evaluatorId], references: [id])
+  external         ExternalReviewer? @relation(fields: [externalId], references: [id])
+  responses        EvalResponse[]
+
+  @@index([tenantId])
+  @@index([periodId])
+  @@index([evaluateeId])
+}
+
+model ExternalReviewer {
+  id           String            @id @default(cuid())
+  tenantId     String
+  email        String
+  firstName    String
+  lastName     String
+  companyName  String?
+  token        String            @unique
+  expiresAt    DateTime
+  reason       String?
+  createdAt    DateTime          @default(now())
+  participants EvalParticipant[]
+  tenant       Tenant            @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([token])
+}
+
+model EvalDraft {
+  id            String          @id @default(cuid())
+  tenantId      String
+  participantId String          @unique
+  data          String
+  updatedAt     DateTime        @updatedAt
+  tenant        Tenant          @relation(fields: [tenantId], references: [id])
+  participant   EvalParticipant @relation(fields: [participantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalResponse {
+  id            String          @id @default(cuid())
+  tenantId      String
+  participantId String
+  questionId    String
+  score         Int
+  comment       String?
+  createdAt     DateTime        @default(now())
+  tenant        Tenant          @relation(fields: [tenantId], references: [id])
+  participant   EvalParticipant @relation(fields: [participantId], references: [id])
+
+  @@index([participantId])
+  @@index([questionId])
+  @@index([tenantId])
+}
+
+model EvalCategoryScore {
+  id          String   @id @default(cuid())
+  tenantId    String
+  evaluateeId String
+  periodId    String
+  category    String
+  score       Float
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, evaluateeId, periodId])
+  @@index([tenantId])
+}
+
+model EvalResult {
+  id             String     @id @default(cuid())
+  tenantId       String
+  periodId       String
+  evaluateeId    String
+  finalScore     Float
+  potentialScore Float?     @default(3.0)
+  categoryScores String     @default("{}")
+  strengths      String     @default("[]")
+  weaknesses     String     @default("[]")
+  aiSuggestions  String?
+  reportUrl      String?
+  status         String     @default("PENDING")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  evaluatee      Employee   @relation(fields: [evaluateeId], references: [id])
+  tenant         Tenant     @relation(fields: [tenantId], references: [id])
+  period         EvalPeriod @relation(fields: [periodId], references: [id])
+
+  @@unique([evaluateeId, periodId])
+  @@index([tenantId])
+}
+
+model EvalResultArchive {
+  id          String     @id @default(cuid())
+  tenantId    String
+  periodId    String
+  evaluateeId String
+  data        String
+  archivedAt  DateTime   @default(now())
+  tenant      Tenant     @relation(fields: [tenantId], references: [id])
+  period      EvalPeriod @relation(fields: [periodId], references: [id])
+
+  @@index([tenantId, evaluateeId])
+  @@index([tenantId])
+}
+
+model EvalDevelopmentPlan {
+  id          String    @id @default(cuid())
+  tenantId    String
+  evaluateeId String
+  managerId   String
+  title       String
+  description String?
+  status      String    @default("PENDING")
+  items       String    @default("[]")
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, evaluateeId])
+  @@index([tenantId])
+}
+
+model EvalAnonymousFeedback {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  content   String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalNotificationTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  channel   String
+  subject   String?
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, type, channel])
+  @@index([tenantId])
+}
+
+model EvalNotificationSettings {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  excludeWeekends Boolean  @default(true)
+  deliveryTime    String   @default("09:00")
+  timezone        String   @default("Europe/Istanbul")
+  smsEnabled      Boolean  @default(false)
+  emailEnabled    Boolean  @default(true)
+  portalEnabled   Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model SuccessionPlan {
+  id          String   @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  roleName    String
+  readiness   String
+  potentialId String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  employee    Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([tenantId, employeeId])
+  @@index([tenantId])
+}
+
+model EvalNotificationQueue {
+  id            String    @id @default(cuid())
+  tenantId      String
+  participantId String?
+  recipientId   String?
+  externalEmail String?
+  externalPhone String?
+  type          String
+  channel       String
+  subject       String?
+  body          String
+  scheduledAt   DateTime
+  sentAt        DateTime?
+  status        String    @default("PENDING")
+  error         String?
+  createdAt     DateTime  @default(now())
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, status, scheduledAt])
+  @@index([tenantId])
+}
+
+model EvalPortalNotification {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  title     String
+  content   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([userId, isRead])
+  @@index([tenantId])
+}
+
+model EvalSmsSetting {
+  id        String   @id @default(cuid())
+  tenantId  String
+  provider  String
+  apiKey    String
+  apiSecret String?
+  senderId  String?
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, provider])
+  @@index([tenantId])
+}
+
+model EvalSmsCreditHistory {
+  id               String   @id @default(cuid())
+  tenantId         String
+  provider         String
+  creditsAdded     Int?
+  creditsUsed      Int?
+  remainingCredits Int
+  transactionDate  DateTime @default(now())
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalAuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  action    String
+  resource  String
+  oldValue  String?
+  newValue  String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId])
+}
+
+model BulkEvaluationHistory {
+  id          String   @id @default(cuid())
+  tenantId    String
+  criteria    String
+  count       Int
+  initiatedBy String
+  createdAt   DateTime @default(now())
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model EvalAttachment {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  url       String
+  fileName  String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model OnboardingDocumentTemplate {
+  id            String                      @id @default(cuid())
+  name          String
+  description   String?
+  category      String                      @default("ALL")
+  isGlobal      Boolean                     @default(true)
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+  employeeFiles EmployeeOnboardingFile[]
+  settings      OnboardingDocumentSetting[]
+}
+
+model OnboardingDocumentSetting {
+  id         String                     @id @default(cuid())
+  tenantId   String
+  templateId String
+  status     String                     @default("MANDATORY")
+  createdAt  DateTime                   @default(now())
+  updatedAt  DateTime                   @updatedAt
+  tenant     Tenant                     @relation(fields: [tenantId], references: [id])
+  template   OnboardingDocumentTemplate @relation(fields: [templateId], references: [id])
+
+  @@unique([tenantId, templateId])
+  @@index([tenantId])
+}
+
+model CustomOnboardingDocument {
+  id            String                   @id @default(cuid())
+  tenantId      String
+  name          String
+  description   String?
+  status        String                   @default("MANDATORY")
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id])
+  employeeFiles EmployeeOnboardingFile[]
+
+  @@index([tenantId])
+}
+
+model EmployeeOnboardingFile {
+  id               String                      @id @default(cuid())
+  employeeId       String
+  templateId       String?
+  customDocumentId String?
+  fileUrl          String?
+  status           String                      @default("PENDING")
+  note             String?
+  receivedAt       DateTime?
+  updatedAt        DateTime                    @updatedAt
+  ocrData          String?
+  employee         Employee                    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  template         OnboardingDocumentTemplate? @relation(fields: [templateId], references: [id])
+  customDocument   CustomOnboardingDocument?   @relation(fields: [customDocumentId], references: [id])
+}
+
+model OnboardingTask {
+  id          String    @id @default(cuid())
+  tenantId    String
+  employeeId  String
+  title       String
+  description String?
+  category    String    @default("GENERAL")
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  completedBy String?
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Visitor {
+  id               String              @id @default(cuid())
+  tenantId         String
+  fullName         String
+  idNumber         String?
+  phone            String?
+  company          String?
+  purpose          String?
+  hostIdsJson      String?
+  targetDepartment String?
+  visitorCount     Int                 @default(1)
+  groupMembersJson String?
+  photoUrl         String?
+  checkIn          DateTime            @default(now())
+  checkOut         DateTime?
+  customData       String              @default("{}")
+  status           String              @default("INSIDE")
+  kvkkAccepted     Boolean             @default(false)
+  badgePrinted     Boolean             @default(false)
+  isBlacklisted    Boolean             @default(false)
+  appointmentId    String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  tenant           Tenant              @relation(fields: [tenantId], references: [id])
+  appointment      VisitorAppointment? @relation(fields: [appointmentId], references: [id])
+
+  @@index([tenantId])
+  @@index([checkIn])
+}
+
+model VisitorBlacklist {
+  id        String   @id @default(cuid())
+  tenantId  String
+  fullName  String
+  idNumber  String?
+  phone     String?
+  reason    String?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model VisitorAppointment {
+  id          String    @id @default(cuid())
+  tenantId    String
+  fullName    String
+  phone       String?
+  email       String?
+  company     String?
+  hostId      String
+  plannedDate DateTime
+  purpose     String?
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  visitors    Visitor[]
+
+  @@index([tenantId])
+  @@index([plannedDate])
+}
+
+model VisitorMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model VisitorConfig {
+  id                    String   @id @default(cuid())
+  tenantId              String   @unique
+  fieldsJson            String   @default("[]")
+  purposesJson          String   @default("[]")
+  authorizedEmployeeIds String   @default("[]")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model Proje {
+  id               String    @id @default(cuid())
+  proje_adi        String    @map("proje_adı")
+  aciklama         String?   @map("açıklama")
+  durum            String    @default("Aktif")
+  baslangic_tarihi DateTime? @map("başlangıç_tarihi")
+  bitis_tarihi     DateTime? @map("bitiş_tarihi")
+  olusturucu_id    String    @map("oluşturucu_id")
+  sirket_id        String    @map("şirket_id")
+  createdAt        DateTime  @default(now()) @map("oluşturulma_tarihi")
+  updatedAt        DateTime  @updatedAt
+  gorevler         Gorev[]
+  ekler            String    @default("[]") @map("ekler")
+  tamamlanma_orani Int       @default(0) @map("tamamlanma_oranı")
+  tenant           Tenant    @relation(fields: [sirket_id], references: [id])
+  olusturucu       User      @relation(fields: [olusturucu_id], references: [id])
+
+  @@index([sirket_id])
+}
+
+model Gorev {
+  id               String       @id @default(cuid())
+  gorev_adi        String       @map("görev_adı")
+  aciklama         String?      @map("açıklama")
+  durum            String       @default("Yapılacak")
+  oncelik          String       @default("Orta")
+  proje_id         String       @map("proje_id")
+  olusturan_id     String       @map("oluşturan_id")
+  baslangic_tarihi DateTime?    @map("başlangıç_tarihi")
+  bitis_tarihi     DateTime?    @map("bitiş_tarihi")
+  etiketler        String?
+  bagimli_gorev_id String?      @map("bağımlı_görev_id")
+  tamamlanma_orani Int          @default(0) @map("tamamlanma_oranı")
+  createdAt        DateTime     @default(now()) @map("oluşturulma_tarihi")
+  updatedAt        DateTime     @updatedAt
+  alt_gorevler     AltGorev[]
+  proje            Proje        @relation(fields: [proje_id], references: [id], onDelete: Cascade)
+  olusturan        User         @relation("GorevOlusturan", fields: [olusturan_id], references: [id])
+  atananlar        GorevAtama[]
+  yorumlar         GorevYorum[]
+  zaman_kayitlari  ZamanKaydi[]
+  ekler            String       @default("[]") @map("ekler")
+
+  @@index([proje_id])
+}
+
+model GorevAtama {
+  id           String @id @default(cuid())
+  gorev_id     String @map("görev_id")
+  kullanici_id String @map("kullanıcı_id")
+  gorev        Gorev  @relation(fields: [gorev_id], references: [id], onDelete: Cascade)
+  kullanici    User   @relation(fields: [kullanici_id], references: [id])
+
+  @@unique([gorev_id, kullanici_id])
+}
+
+model AltGorev {
+  id                  String    @id @default(cuid())
+  gorev_id            String    @map("görev_id")
+  alt_gorev_adi       String    @map("alt_gorev_adı")
+  durum               String    @default("Beklemede")
+  atanan_kullanici_id String?   @map("atanan_kullanıcı_id")
+  bitis_tarihi        DateTime? @map("bitiş_tarihi")
+  gorev               Gorev     @relation(fields: [gorev_id], references: [id], onDelete: Cascade)
+  atanan              User?     @relation(fields: [atanan_kullanici_id], references: [id])
+}
+
+model GorevYorum {
+  id           String   @id @default(cuid())
+  gorev_id     String   @map("görev_id")
+  kullanici_id String   @map("kullanıcı_id")
+  yorum_metni  String
+  createdAt    DateTime @default(now()) @map("oluşturulma_tarihi")
+  gorev        Gorev    @relation(fields: [gorev_id], references: [id], onDelete: Cascade)
+  kullanici    User     @relation(fields: [kullanici_id], references: [id])
+}
+
+model ZamanKaydi {
+  id           String   @id @default(cuid())
+  gorev_id     String   @map("görev_id")
+  kullanici_id String   @map("kullanıcı_id")
+  sure_dakika  Int      @map("süre_dakika")
+  aciklama     String?  @map("açıklama")
+  tarih        DateTime @default(now())
+  gorev        Gorev    @relation(fields: [gorev_id], references: [id], onDelete: Cascade)
+  kullanici    User     @relation(fields: [kullanici_id], references: [id])
+}
+
+model GorevDurumu {
+  id        String  @id @default(cuid())
+  sirket_id String  @map("şirket_id")
+  durum_adi String  @map("durum_adı")
+  renk      String? @default("#cbd5e1")
+  sira      Int     @default(0) @map("sıra")
+  tenant    Tenant  @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+
+  @@unique([sirket_id, durum_adi])
+}
+
+model ProjeSablonu {
+  id            String         @id @default(cuid())
+  tenantId      String         @map("şirket_id")
+  sablon_adi    String         @map("şablon_adı")
+  aciklama      String?        @map("açıklama")
+  kategori      String?
+  gorev_setleri GorevSablonu[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model GorevSablonu {
+  id         String       @id @default(cuid())
+  sablon_id  String       @map("şablon_id")
+  gorev_adi  String       @map("görev_adı")
+  aciklama   String?      @map("açıklama")
+  oncelik    String       @default("Orta")
+  gun_offset Int          @default(0) // Proje başlangıcından kaç gün sonra?
+  sure_gun   Int          @default(1) // Kaç gün sürer?
+  sablon     ProjeSablonu @relation(fields: [sablon_id], references: [id], onDelete: Cascade)
+}
+
+model ProjeMailAyari {
+  id              String  @id @default(cuid())
+  tenantId        String  @unique @map("şirket_id")
+  yeni_gorev_konu String? @map("yeni_görev_konu")
+  yeni_gorev_body String? @map("yeni_görev_body")
+  gecikme_konu    String? @map("gecikme_konu")
+  gecikme_body    String? @map("gecikme_body")
+  tamamlandi_konu String? @map("tamamlandı_konu")
+  tamamlandi_body String? @map("tamamlandı_body")
+  mention_konu    String? @map("mention_konu")
+  mention_body    String? @map("mention_body")
+
+  // Modül Özellik Toggles
+  ai_destegi_aktif       Boolean @default(true) @map("ai_desteği_aktif")
+  zaman_cizelgesi_aktif  Boolean @default(true) @map("zaman_çizelgesi_aktif")
+  ekip_yuk_analizi_aktif Boolean @default(true) @map("ekip_yük_analizi_aktif")
+  dosya_paylasimi_aktif  Boolean @default(true) @map("dosya_paylaşımı_aktif")
+
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model HipotaInteraction {
+  id        String   @id
+  tenantId  String
+  type      String
+  prompt    String
+  response  String
+  modelUsed String
+  latencyMs Int
+  createdAt DateTime @default(now())
+  Tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model Survey {
+  id               String           @id @default(cuid())
+  tenantId         String
+  title            String
+  description      String?
+  status           String           @default("DRAFT")
+  isAnonymous      Boolean          @default(false)
+  startDate        DateTime?
+  endDate          DateTime?
+  aiReport         String? // Store AI analysis result
+  previousSurveyId String? // For benchmarking
+  createdById      String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  questions        SurveyQuestion[]
+  responses        SurveyResponse[]
+  previousSurvey   Survey?          @relation("Benchmarking", fields: [previousSurveyId], references: [id], onDelete: SetNull)
+  nextSurveys      Survey[]         @relation("Benchmarking")
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+model SurveyMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String? // Null means global default
+  type      String // INVITATION, REMINDER, COMPLETION
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model SurveyQuestion {
+  id         String         @id @default(cuid())
+  surveyId   String
+  text       String
+  type       String         @default("SINGLE_CHOICE")
+  options    String         @default("[]")
+  isRequired Boolean        @default(true)
+  order      Int            @default(0)
+  answers    SurveyAnswer[]
+  survey     Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId])
+}
+
+model SurveyResponse {
+  id          String         @id @default(cuid())
+  surveyId    String
+  employeeId  String?
+  submittedAt DateTime       @default(now())
+  answers     SurveyAnswer[]
+  survey      Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  employee    Employee?      @relation(fields: [employeeId], references: [id])
+
+  @@index([surveyId])
+}
+
+model SurveyAnswer {
+  id         String         @id @default(cuid())
+  responseId String
+  questionId String
+  value      String
+  response   SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question   SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([responseId])
+  @@index([questionId])
+}
+
+model DocumentRequest {
+  id            String    @id @default(cuid())
+  tenantId      String
+  employeeId    String
+  documentType  String
+  description   String?
+  status        String    @default("PENDING")
+  requestedById String
+  fileUrl       String?
+  dueDate       DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([status])
+}
+
+model OrgChartFile {
+  id           String   @id @default(cuid())
+  tenantId     String   @unique
+  fileName     String
+  fileType     String
+  fileData     String
+  uploadedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model CmaSirketAyar {
+  tenantId          String  @id @map("sirket_id")
+  karsilastirmaIzni Boolean @default(false) @map("karsilastirma_izni")
+  tenant            Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("cma_sirket_ayar")
+}
+
+model CmaAnket {
+  id              Int                @id @default(autoincrement())
+  tenantId        String             @map("sirket_id")
+  adi             String
+  donem           String
+  baslangicTarihi String             @map("baslangic_tarihi")
+  bitisTarihi     String             @map("bitis_tarihi")
+  durum           String             @default("taslak")
+  createdAt       String             @map("created_at")
+  aiRaporlar      CmaAiRapor[]
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cevaplar        CmaCevap[]
+  hatirlatmalalar CmaHatirlatmaLog[]
+  konular         CmaKonu[]
+  yanitDurumlari  CmaYanitDurum[]
+
+  @@index([tenantId])
+  @@map("cma_anket")
+}
+
+model CmaKonu {
+  id         Int       @id @default(autoincrement())
+  anketId    Int       @map("anket_id")
+  sira       Int
+  konuAdi    String    @map("konu_adi")
+  sistemKonu Boolean   @default(false) @map("sistem_konu")
+  anket      CmaAnket  @relation(fields: [anketId], references: [id], onDelete: Cascade)
+  sorular    CmaSoru[]
+
+  @@map("cma_konu")
+}
+
+model CmaSoru {
+  id          Int        @id @default(autoincrement())
+  konuId      Int        @map("konu_id")
+  soruMetni   String     @map("soru_metni")
+  likertSkala Boolean    @default(true) @map("likert_skala")
+  zorunlu     Boolean    @default(true)
+  checkSoruMu Boolean    @default(false) @map("check_soru_mu")
+  yedekSoruMu Boolean    @default(false) @map("yedek_soru_mu")
+  aktif       Boolean    @default(true)
+  cevaplar    CmaCevap[]
+  konu        CmaKonu    @relation(fields: [konuId], references: [id], onDelete: Cascade)
+
+  @@map("cma_soru")
+}
+
+model CmaKontrolSoru {
+  id        Int    @id @default(autoincrement())
+  soruMetni String @map("soru_metni")
+  sira      Int
+
+  @@map("cma_kontrol_soru")
+}
+
+model CmaCevap {
+  id        Int      @id @default(autoincrement())
+  uuidHash  String   @map("uuid_hash")
+  anketId   Int      @map("anket_id")
+  soruId    Int      @map("soru_id")
+  cevap     Int?
+  freeText  String?  @map("free_text")
+  isDraft   Boolean  @default(false) @map("is_draft")
+  timestamp String   @map("timestamp")
+  anket     CmaAnket @relation(fields: [anketId], references: [id], onDelete: Cascade)
+  soru      CmaSoru  @relation(fields: [soruId], references: [id], onDelete: Cascade)
+
+  @@map("cma_cevap")
+}
+
+model CmaYanitDurum {
+  uuidHash String   @map("uuid_hash")
+  anketId  Int      @map("anket_id")
+  durum    String
+  anket    CmaAnket @relation(fields: [anketId], references: [id], onDelete: Cascade)
+
+  @@id([uuidHash, anketId])
+  @@map("cma_yanit_durum")
+}
+
+model CmaHatirlatmaLog {
+  id             Int      @id @default(autoincrement())
+  yetkiliUuid    String   @map("yetkili_uuid")
+  anketId        Int      @map("anket_id")
+  hedefList      String   @map("hedef_list")
+  tip            String
+  gonderimZamani String   @map("gonderim_zamani")
+  anket          CmaAnket @relation(fields: [anketId], references: [id], onDelete: Cascade)
+
+  @@map("cma_hatirlatma_log")
+}
+
+model CmaAiRapor {
+  id               Int      @id @default(autoincrement())
+  anketId          Int      @map("anket_id")
+  promptGonderilen String   @map("prompt_gonderilen")
+  aiCevapHam       String   @map("ai_cevap_ham")
+  aiRaporJson      String   @map("ai_rapor_json")
+  createdAt        String   @map("created_at")
+  anket            CmaAnket @relation(fields: [anketId], references: [id], onDelete: Cascade)
+
+  @@map("cma_ai_rapor")
+}
+
+model SessionLog {
+  id            String    @id @default(cuid())
+  tenantId      String?
+  userId        String
+  username      String
+  firstName     String?
+  lastName      String?
+  loginAt       DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  logoutAt      DateTime?
+  lastModule    String?
+  logoutReason  String?
+  minutesActive Int       @default(0)
+  status        String    @default("ACTIVE")
+  ipAddress     String?
+  userAgent     String?
+  user          User      @relation(fields: [userId], references: [id])
+  tenant        Tenant?   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@index([loginAt])
+}
+
+model CrmLead {
+  id             String        @id @default(cuid())
+  tenantId       String
+  companyName    String
+  industry       String?
+  contactPerson  String
+  phone          String?
+  email          String?
+  status         String        @default("NEW")
+  priority       String        @default("NORMAL")
+  source         String?       @default("WEB")
+  potentialValue Float         @default(0)
+  score          Int           @default(0)
+  assignedToId   String?
+  lastContactAt  DateTime?
+  lastNote       String?
+  tags           String        @default("[]")
+  kvkkApproved   Boolean       @default(false)
+  kvkkApprovedAt DateTime?
+  isDeleted      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  address        String?
+  lastVisitAt    DateTime?
+  latitude       Float?
+  longitude      Float?
+  nextVisitAt    DateTime?
+  activities     CrmActivity[]
+  assignedTo     User?         @relation("CrmLeadAssignedTo", fields: [assignedToId], references: [id])
+  tenant         Tenant        @relation(fields: [tenantId], references: [id])
+  reminders      CrmReminder[]
+  offers         CrmOffer[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([assignedToId])
+}
+
+model CrmActivity {
+  id        String   @id @default(cuid())
+  tenantId  String
+  leadId    String
+  userId    String
+  type      String   @default("NOTE")
+  content   String
+  metadata  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  lead      CrmLead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([leadId])
+}
+
+model CrmReminder {
+  id          String    @id @default(cuid())
+  tenantId    String
+  leadId      String
+  userId      String
+  title       String
+  description String?
+  dueDate     DateTime
+  priority    String    @default("NORMAL")
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id])
+  lead        CrmLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([dueDate])
+}
+
+model CrmPipelineStage {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  order     Int      @default(0)
+  color     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model CrmOffer {
+  id         String    @id @default(cuid())
+  tenantId   String
+  leadId     String
+  title      String
+  content    String?
+  amount     Float     @default(0)
+  status     String    @default("DRAFT")
+  validUntil DateTime?
+  pdfUrl     String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  lead       CrmLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([leadId])
+}
+
+model CrmMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model EmployeeDocument {
+  id         String    @id @default(cuid())
+  tenantId   String
+  employeeId String
+  name       String
+  type       String    @default("OTHER")
+  fileUrl    String
+  fileSize   Int?
+  mimeType   String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  expiryDate DateTime?
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model OffboardingRecord {
+  id              String   @id @default(cuid())
+  tenantId        String
+  employeeId      String   @unique
+  terminationDate DateTime
+  reason          String?
+  interviewNotes  String?
+  isChecklistDone Boolean  @default(false)
+  assetsReturned  Boolean  @default(false)
+  accessRevoked   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  employee        Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model PersonnelMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String
+  type      String
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model ApprovalDelegation {
+  id             String   @id @default(cuid())
+  tenantId       String
+  fromEmployeeId String
+  toEmployeeId   String
+  startDate      DateTime
+  endDate        DateTime
+  isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  fromEmployee   Employee @relation("DelegatedFrom", fields: [fromEmployeeId], references: [id])
+  toEmployee     Employee @relation("DelegatedTo", fields: [toEmployeeId], references: [id])
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
 
-  tenant Tenant @relation(fields: [tenantId], references: [id])
+  @@index([tenantId])
+}
+
+model StandardRejectionReason {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  module    String // LEAVE, EXPENSE, OVERTIME, etc.
+  reason    String
+  createdAt DateTime @default(now())
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model ApprovalMailTemplate {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  type      String // NEW_APPROVAL, POKE_NOTIFICATION, DELEGATION_START
+  subject   String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant?  @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
 }

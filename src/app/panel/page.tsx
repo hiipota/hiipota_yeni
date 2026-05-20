@@ -1,134 +1,193 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { Users, Briefcase, Megaphone, PieChart } from "lucide-react";
-import ExpandableSummaryCard from "@/components/ExpandableSummaryCard";
+import {
+  Users, Briefcase, Megaphone, Clock, FileWarning, Package, Activity, LayoutDashboard
+} from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import * as Widgets from "@/components/DashboardWidgets";
+import CombinedWeatherTrafficBox from "@/components/CombinedWeatherTrafficBox";
+import TenantSelectorNavigation from "@/components/TenantSelectorNavigation";
+import { getOnboardingTracking } from "@/lib/onboarding";
+import { MENU_DEFINITIONS } from "@/lib/menu-definitions";
+import DashboardStats from "@/components/DashboardStats";
+import LastLoginsMiniWidget from "@/components/LastLoginsMiniWidget";
+import ModuleBanner from "@/components/ModuleBanner";
 
-export default async function DashboardPage() {
+// Components
+import { CelebrationList } from "./dashboard/components/CelebrationList";
+import { QuickActions } from "./dashboard/components/QuickActions";
+import { ActivityFeed } from "./dashboard/components/ActivityFeed";
+import { ActionRequired } from "./dashboard/components/ActionRequired";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardPage(props: { searchParams: Promise<{ tenantId?: string }> }) {
+  const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);
-  
-  // Example queries tailored to Tenant / Super Admin
-  const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
-  const tenantFilter = isSuperAdmin ? {} : { tenantId: session?.user?.tenantId! };
+  if (!session || !session.user) return null;
 
-  const [empCount, activeCount, assetCount] = await Promise.all([
-    prisma.employee.count({ where: tenantFilter }),
-    prisma.employee.count({ where: { ...tenantFilter, employmentStatus: "ACTIVE" } }),
-    prisma.asset.count({ where: tenantFilter })
+  const isSuperAdmin = session.user?.role === "SUPER_ADMIN";
+  const isAdmin = session.user?.role === "COMPANY_ADMIN" || session.user?.role === "ADMIN";
+  const isEmployee = session.user?.role === "EMPLOYEE";
+
+  const selectedTenantId = isSuperAdmin ? searchParams.tenantId : null;
+  const tenantId = (selectedTenantId || (session.user as any)?.tenantId) as string;
+
+  const tenantFilter = (isSuperAdmin && !selectedTenantId) ? {} : { tenantId: tenantId };
+  const userFilter = isEmployee ? { employee: { email: session.user?.email! } } : {};
+
+  const [
+    empCount,
+    activeCount,
+    passiveCount,
+    assetCount,
+    activitiesCount,
+    unreadAnns,
+    tenantsCount,
+    allTenants,
+    pendingLeaves,
+    pendingExpenses,
+    onboardingTracking,
+    latestEmployees,
+    latestAssets,
+    latestAnnouncements,
+    latestReviews,
+    activityData,
+    activeUsersCount
+  ] = await Promise.all([
+    prisma.employee.count({
+      where: {
+        ...tenantFilter,
+        NOT: {
+          user: {
+            role: "SUPER_ADMIN"
+          }
+        }
+      }
+    }),
+    prisma.employee.count({
+      where: {
+        ...tenantFilter,
+        employmentStatus: "ACTIVE",
+        NOT: {
+          user: {
+            role: "SUPER_ADMIN"
+          }
+        }
+      }
+    }),
+    prisma.employee.count({
+      where: {
+        ...tenantFilter,
+        employmentStatus: "PASSIVE",
+        NOT: {
+          user: {
+            role: "SUPER_ADMIN"
+          }
+        }
+      }
+    }),
+    prisma.asset.count({ where: { ...tenantFilter, ...userFilter } }),
+    prisma.activity.count({ where: tenantFilter }),
+    prisma.announcement.count({ where: { ...tenantFilter, status: "PUBLISHED", logs: { none: { userId: session.user?.id } } } }),
+    prisma.tenant.count(),
+    isSuperAdmin ? prisma.tenant.findMany({ select: { id: true, name: true } }) : [],
+    prisma.leaveRequest.count({ where: { ...tenantFilter, status: "PENDING" } }),
+    prisma.expense.count({ where: { ...tenantFilter, status: "PENDING" } }),
+    getOnboardingTracking(tenantId!),
+    prisma.employee.findMany({
+      where: {
+        ...tenantFilter,
+        NOT: {
+          user: {
+            role: "SUPER_ADMIN"
+          }
+        }
+      },
+      include: {
+        tenant: {
+          select: {
+            name: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 5
+    }),
+    prisma.asset.findMany({ where: { ...tenantFilter, ...userFilter }, include: { tenant: { select: { name: true } }, employee: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: "desc" }, take: 5 }),
+    prisma.announcement.findMany({ where: tenantFilter, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 5 }),
+    prisma.performanceReview.findMany({ where: { ...tenantFilter, ...userFilter }, include: { tenant: { select: { name: true } }, employee: { select: { firstName: true, lastName: true } } }, orderBy: { createdAt: "desc" }, take: 5 }),
+    prisma.activity.findMany({ where: { ...tenantFilter, type: "LOGIN", ...(isEmployee ? { userId: session.user?.id } : {}) }, orderBy: { createdAt: "desc" }, take: 20 }),
+    (isSuperAdmin || (session.user as any)?.role === "ADMIN") && (prisma as any).sessionLog ? (prisma as any).sessionLog.count({ where: { status: "ACTIVE", lastSeenAt: { gte: new Date(Date.now() - 5 * 60 * 1000) }, ...(isSuperAdmin ? {} : { tenantId: tenantId! }) } }) : Promise.resolve(0)
   ]);
 
+  const myOnboarding = isEmployee ? (Array.isArray(onboardingTracking) ? onboardingTracking.find((e: any) => e.email === session.user?.email) : null) : null;
+  const missingDocsCount = myOnboarding ? (myOnboarding.totalDocs - myOnboarding.completedDocs) : 0;
+
+  let perf = 0;
+  const allReviews = await prisma.performanceReview.findMany({ where: tenantFilter });
+  if (allReviews.length > 0) {
+    const rawPerf = (allReviews.reduce((s: number, r: any) => s + (r.overallScore || 0), 0) / allReviews.length / 5) * 100;
+    perf = isNaN(rawPerf) ? 0 : Math.round(rawPerf);
+  }
+
+  const activeModules = JSON.parse((session.user as any)?.activeModules || "[]");
+  const hasModule = (id: string) => {
+    if (isSuperAdmin) return true;
+    const def = MENU_DEFINITIONS[id];
+    if (def?.isCore) return true;
+    return activeModules.includes(id);
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-lg overflow-hidden relative">
-        <div className="absolute right-0 top-0 w-64 h-full bg-white/10 skew-x-12 translate-x-10"></div>
-        <div className="relative z-10">
-          <h1 className="text-3xl font-bold mb-2">Hoş Geldiniz, {session?.user?.email}</h1>
-          <p className="text-blue-100 max-w-xl">
-            Sistemdeki rolünüz: <span className="font-semibold text-white bg-white/20 px-2 py-0.5 rounded-full text-sm">{session?.user?.role}</span>. HİPOTA akıllı dashboard üzerinden şirketinizin en önemli verilerini hızlıca inceleyebilirsiniz.
-          </p>
-        </div>
-      </div>
-
-      {/* Widget Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <ExpandableSummaryCard
-          title="Toplam Personel"
-          value={empCount}
-          subtitle={`${activeCount} Aktif`}
-          icon={<Users className="w-6 h-6" />}
-          colorClass="bg-gradient-to-br from-blue-500 to-blue-600"
-          details={
-            <div className="text-sm text-slate-600 space-y-2">
-              <p>Departman Bazlı Dağılım (Özet):</p>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>Yazılım: Hızlı Bakış Yakında</li>
-                <li>Satış: Hızlı Bakış Yakında</li>
-              </ul>
-              <button className="text-blue-600 font-medium hover:underline text-xs mt-2 inline-block">
-                Tümünü Gör &rarr;
-              </button>
-            </div>
-          }
-        />
-
-        <ExpandableSummaryCard
-          title="Aktif Zimmetler"
-          value={assetCount}
-          icon={<Briefcase className="w-6 h-6" />}
-          colorClass="bg-gradient-to-br from-purple-500 to-purple-600"
-          details={
-            <div className="text-sm text-slate-600">
-              <p>Bekleyen bakım onarım işlemleriniz bulunmuyor.</p>
-              <div className="mt-3 bg-purple-50 p-3 rounded-lg border border-purple-100 text-purple-700">
-                <p className="font-medium">İpucu:</p>
-                <p className="text-xs">Yeni verilen zimmetleri zimmet modülü üzerinden onaylatabilirsiniz.</p>
-              </div>
-            </div>
-          }
-        />
-        
-        <ExpandableSummaryCard
-          title="Son Duyurular"
-          value="3"
-          subtitle="Okunmamış"
-          icon={<Megaphone className="w-6 h-6" />}
-          colorClass="bg-gradient-to-br from-amber-500 to-orange-500"
-          details={
-            <div className="text-sm text-slate-600 space-y-3">
-              <div className="border-l-2 border-orange-400 pl-3">
-                <p className="font-semibold text-slate-800 text-xs">Aylık Değerlendirme Toplantısı</p>
-                <p className="text-xs text-slate-500">2 saat önce</p>
-              </div>
-              <div className="border-l-2 border-orange-400 pl-3">
-                <p className="font-semibold text-slate-800 text-xs">Yemekhane Menü Değişikliği</p>
-                <p className="text-xs text-slate-500">1 gün önce</p>
-              </div>
-            </div>
-          }
-        />
-
-        <ExpandableSummaryCard
-          title="Performans"
-          value="85%"
-          subtitle="Ortalama"
-          icon={<PieChart className="w-6 h-6" />}
-          colorClass="bg-gradient-to-br from-emerald-400 to-emerald-600"
-          details={
-            <div className="text-sm text-slate-600">
-              <p>Bu ay için tamamlanan performans değerlendirmesi: <span className="font-bold">12</span></p>
-              <div className="w-full bg-gray-200 rounded-full h-2 mt-4">
-                <div className="bg-emerald-500 h-2 rounded-full" style={{ width: '85%' }}></div>
-              </div>
-              <p className="text-xs text-right mt-1 text-emerald-600 font-medium">Hedef: %90</p>
+    <div className="space-y-8 relative">
+      <div className="-mt-6 lg:-mt-10">
+        <ModuleBanner 
+          variant="dashboard"
+          title={isSuperAdmin && !selectedTenantId ? "SİSTEM ÖZETİ" : `MERHABA, ${(session.user as any)?.name || session.user?.email}`}
+          subtitle={isSuperAdmin && !selectedTenantId ? `${tenantsCount} Şirket genelinde ${empCount} personel yönetiliyor.` : "Bugün her şey kontrol altında. İşletmenizin nabzını buradan takip edebilirsiniz."}
+          icon={<LayoutDashboard className="w-6 h-6 text-indigo-500" />}
+          dashboardSelector={isSuperAdmin && !selectedTenantId && <div className="absolute top-0 left-1/2 -translate-x-1/2 no-print shrink-0"><TenantSelectorNavigation tenants={allTenants} currentTenantId={selectedTenantId} /></div>}
+          dashboardStats={
+            <div className="bg-white/5 backdrop-blur-xl rounded-xl p-2.5 border border-white/10 min-w-[140px] flex flex-col justify-center">
+               <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-indigo-400 mb-1 italic">
+                  <Clock className="w-2.5 h-2.5" /> {isSuperAdmin && !selectedTenantId ? "Genel Durum" : "Son Oturumlar"}
+               </div>
+               {isSuperAdmin && !selectedTenantId ? (
+                  <div className="flex justify-between items-center text-[10px] font-bold italic gap-2"><span className="text-white/50 uppercase whitespace-nowrap">Şirket/Personel</span><span className="text-white">{tenantsCount} / {empCount}</span></div>
+               ) : (
+                  <LastLoginsMiniWidget initialLogins={(activityData || []).map((l: any) => ({ id: l.id, createdAt: l.createdAt.toISOString() }))} />
+               )}
             </div>
           }
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-           <h3 className="text-lg font-bold text-slate-800 mb-4">Aktivite Akışı</h3>
-           <div className="flex items-center justify-center h-48 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 text-gray-400">
-              [ Aktivite Modülü Yükleniyor... ]
-           </div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-           <h3 className="text-lg font-bold text-slate-800 mb-4">Hızlı Kısayollar</h3>
-           <div className="grid grid-cols-2 gap-4">
-              <button className="p-4 bg-blue-50 text-blue-700 rounded-xl hover:bg-blue-100 transition-colors font-medium text-sm text-left">
-                 + Yeni Personel Ekle
-              </button>
-              <button className="p-4 bg-purple-50 text-purple-700 rounded-xl hover:bg-purple-100 transition-colors font-medium text-sm text-left">
-                 + Yeni Zimmet Kaydı
-              </button>
-              <button className="p-4 bg-orange-50 text-orange-700 rounded-xl hover:bg-orange-100 transition-colors font-medium text-sm text-left">
-                 + Duyuru Yayınla
-              </button>
-              <button className="p-4 bg-slate-50 text-slate-700 rounded-xl hover:bg-slate-100 transition-colors font-medium text-sm text-left border border-slate-200">
-                 Tüm Raporlar &rarr;
-              </button>
-           </div>
-        </div>
+      <div id="dashboard-content" className="-mt-10" />
+      <DashboardStats
+        key="dashboard-stats-main"
+        isSuperAdmin={isSuperAdmin}
+        stats={[
+          isEmployee ? { id: 'onboarding', title: "Eksik Evraklarım", value: missingDocsCount, subtitle: missingDocsCount > 0 ? "Tamamlanmalı" : "Hepsi Tamam", icon: <FileWarning className="w-6 h-6" />, colorClass: "bg-rose-500", detailType: 'custom', detailPageUrl: "/panel/onboarding/tracking" } 
+          : { id: 'employees', title: "Personel", value: empCount, subtitle: `${activeCount} Aktif, ${passiveCount} Pasif`, icon: <Users className="w-6 h-6" />, colorClass: "bg-indigo-600", detailType: 'table', apiEndpoint: "/api/employees", detailPageUrl: "/panel/employees", data: latestEmployees.map((e: any) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, title: e.title, dept: e.department, company: e.tenant.name })) },
+          { id: "assets", title: "Zimmet Yönetimi", value: assetCount, subtitle: "TOPLAM VARLIK", icon: <Package className="w-6 h-6" />, colorClass: "bg-purple-600", detailType: 'table', apiEndpoint: "/api/assets", detailPageUrl: "/panel/assets", data: latestAssets.map((a: any) => ({ id: a.id, name: a.name, type: a.type, company: a.tenant.name, employee: a.employee ? `${a.employee.firstName} ${a.employee.lastName}` : 'Boşta' })) },
+          (isSuperAdmin || isAdmin) ? { id: 'activeUsers', title: "Sistemdekiler", value: activeUsersCount, subtitle: isSuperAdmin ? "Anlık Aktif Kullanıcı" : "Şirketinizdeki Aktifler", icon: <Users className="w-6 h-6" />, colorClass: "bg-emerald-500", detailType: 'custom', detailPageUrl: "/panel/admin/active-sessions" } 
+          : { id: 'performance', title: "Performans", value: `%${perf}`, subtitle: "Genel Başarı", icon: <Activity className="w-6 h-6" />, colorClass: "bg-emerald-500", detailType: 'performance', perfValue: perf, detailPageUrl: "/panel/performance", data: latestReviews.map((r: any) => ({ id: r.id, employee: r.employee ? `${r.employee.firstName} ${r.employee.lastName}` : "N/A", score: r.overallScore, period: r.period, company: r.tenant.name })) },
+          { id: 'announcements', title: "Duyurular", value: unreadAnns, subtitle: "Okunmamış Mesaj", icon: <Megaphone className="w-6 h-6" />, colorClass: "bg-amber-500", detailType: 'table', apiEndpoint: "/api/announcements", detailPageUrl: "/panel/announcements", data: latestAnnouncements.map(a => ({ id: a.id, title: a.title, priority: a.priority, status: a.status, company: a.tenant.name })) }
+        ]}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <ActionRequired isEmployee={isEmployee} pendingLeaves={pendingLeaves} pendingExpenses={pendingExpenses} unreadAnns={unreadAnns} missingDocsCount={missingDocsCount} />
+        <ActivityFeed activityData={activityData} />
+        {hasModule("employees") && <CelebrationList tenantId={tenantId} />}
+        <QuickActions />
+      </div>
+
+      <div className="mt-12">
+        <CombinedWeatherTrafficBox />
       </div>
     </div>
   );

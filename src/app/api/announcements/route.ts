@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 export async function GET(request: Request) {
   try {
@@ -10,42 +10,64 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
+    const { searchParams } = new URL(request.url);
+    const tenantId = session.user.tenantId;
+    const category = searchParams.get('category');
+    const status = searchParams.get('status') || 'PUBLISHED';
 
-    if (!user?.tenantId) {
-       return NextResponse.json({ error: 'Tenant not found' }, { status: 400 });
+    if (!tenantId) {
+      return NextResponse.json({ error: 'Tenant ID required' }, { status: 400 });
     }
 
-    const isEmployee = user.role === 'EMPLOYEE';
+    const where: any = {
+      tenantId,
+      isDeleted: false,
+    };
+
+    if (category && category !== 'ALL') {
+      where.category = category;
+    }
+
+    if (status !== 'ALL') {
+      where.status = status;
+    }
 
     const announcements = await prisma.announcement.findMany({
-      where: {
-        tenantId: user.tenantId,
-        isDeleted: false,
-        // Standart personel sadece onaylanmış olanları görür
-        ...(isEmployee ? { status: 'PUBLISHED' } : {})
-      },
-      orderBy: {
-        createdAt: 'desc'
-      },
+      where,
       include: {
-         logs: {
-             where: { userId: user.id },
-             take: 1
-         },
-         _count: {
-           select: { logs: true }
-         }
-      }
+        _count: {
+          select: {
+            likes: true,
+            comments: true,
+            logs: true,
+          }
+        },
+        logs: {
+          where: {
+            userId: session.user.id
+          }
+        },
+        likes: {
+          where: {
+            userId: session.user.id
+          }
+        }
+      } as any,
+      orderBy: [
+        { isPinned: 'desc' },
+        { createdAt: 'desc' }
+      ] as any,
     });
 
-    const enriched = announcements.map(acc => {
+    const enriched = (announcements as any[]).map(acc => {
       const isRead = acc.logs && acc.logs.length > 0;
+      const isLiked = acc.likes && acc.likes.length > 0;
+      const isConfirmed = acc.logs && acc.logs[0]?.isConfirmed;
       return {
          ...acc,
-         isRead
+         isRead,
+         isLiked,
+         isConfirmed
       };
     });
 
@@ -72,22 +94,29 @@ export async function POST(request: Request) {
     }
 
     const data = await request.json();
-    const { title, content, priority, targetType, status, aiRiskScore } = data;
+    const { 
+      title, content, priority, targetType, targetIds, 
+      status, category, isPinned, expiryDate, scheduledPublishDate,
+      attachments, videoUrl, aiRiskScore,
+      requiresConfirmation, hasSurvey, surveyQuestion, surveyOptions, hasAudio,
+      sendPushNotification, sendSlackTeams
+    } = data;
 
-    // Numara atama simülasyonu
-    let number = null;
     let finalStatus = status || 'DRAFT';
     let approveStatus = 'APPROVED';
 
-    // AI Check
+    // AI Check logic
     if (aiRiskScore === 'VERY_HIGH') {
        finalStatus = 'PENDING_APPROVAL';
        approveStatus = 'PENDING';
     } 
     
-    if (finalStatus === 'PUBLISHED') {
-      number = `HIPO-${Date.now().toString().slice(-6)}`;
+    // Handle Scheduled
+    if (scheduledPublishDate && finalStatus === 'PUBLISHED') {
+      finalStatus = 'SCHEDULED';
     }
+
+    const number = `HIPO-${Date.now().toString().slice(-6)}`;
 
     const announcement = await prisma.announcement.create({
       data: {
@@ -96,13 +125,32 @@ export async function POST(request: Request) {
         content,
         priority: priority || 'NORMAL',
         status: finalStatus,
+        category: category || 'GENERAL',
+        isPinned: isPinned || false,
+        requiresConfirmation: requiresConfirmation || false,
+        hasSurvey: hasSurvey || false,
+        surveyQuestion,
+        surveyOptions: surveyOptions || '[]',
+        hasAudio: hasAudio || false,
         targetType: targetType || 'ALL',
+        targetIds: targetIds ? JSON.stringify(targetIds) : null,
+        scheduledPublishDate: scheduledPublishDate ? new Date(scheduledPublishDate) : null,
+        expiryDate: expiryDate ? new Date(expiryDate) : null,
+        attachments: attachments ? JSON.stringify(attachments) : '[]',
+        videoUrl,
         authorId: user.id,
         aiRiskScore,
         approveStatus,
-        number
-      }
+        number,
+        publishDate: finalStatus === 'PUBLISHED' ? new Date() : null
+      } as any
     });
+
+    // Mock External Notifications
+    if (finalStatus === 'PUBLISHED') {
+       if (sendPushNotification) console.log(`[PUSH] Sending notification to target audience for: ${title}`);
+       if (sendSlackTeams) console.log(`[SLACK/TEAMS] Posting summary to channels for: ${title}`);
+    }
 
     return NextResponse.json({ data: announcement });
   } catch (error: any) {

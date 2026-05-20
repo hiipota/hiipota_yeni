@@ -1,129 +1,212 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Megaphone, Save, ArrowLeft, Key, Sparkles, CheckCircle, AlertCircle } from "lucide-react";
-import Link from "next/link";
+import { Megaphone, Save, ArrowLeft, Mail, CheckCircle2, ShieldCheck, Globe, Building2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { clsx } from "clsx";
+import { toast } from "react-hot-toast";
+
+const TEMPLATE_TYPES = [
+  { id: "NEW_ANNOUNCEMENT", label: "Yeni Duyuru Bildirimi", description: "Standart bir duyuru yayınlandığında personele gidecek mail." },
+  { id: "URGENT_ANNOUNCEMENT", label: "Kritik Duyuru Bildirimi", description: "Acil/Kritik kodlu duyurularda personele gidecek mail." },
+];
 
 export default function AnnouncementSettingsPage() {
-  const [apiKey, setApiKey] = useState("");
-  const [isSaved, setIsSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [globalTemplates, setGlobalTemplates] = useState<any[]>([]);
+  const [activeType, setActiveType] = useState("NEW_ANNOUNCEMENT");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [isActive, setIsActive] = useState(true);
+  const [ccEmail, setCcEmail] = useState("");
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     fetchSettings();
   }, []);
 
+  useEffect(() => {
+    const t = templates.find(temp => temp.type === activeType) || 
+              globalTemplates.find(temp => temp.type === activeType);
+    if (t) {
+      setSubject(t.subject);
+      setBody(t.body);
+      setIsActive(t.isActive);
+    } else {
+      setSubject("");
+      setBody("");
+      setIsActive(true);
+    }
+  }, [activeType, templates, globalTemplates]);
+
   const fetchSettings = async () => {
     try {
-      const res = await fetch("/api/tenant/settings");
+      const res = await fetch("/api/announcements/settings");
       if (res.ok) {
         const data = await res.json();
-        setIsSaved(data.data?.isAiKeySet);
+        setTemplates(data.data.companyTemplates);
+        setGlobalTemplates(data.data.globalTemplates);
+        setCcEmail(data.data.confirmationCc || "");
       }
-    } catch {
-       // ignore
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      console.error(err);
     }
   };
 
   const handleSave = async () => {
     setSaving(true);
-    setMessage("");
     try {
-      const res = await fetch("/api/tenant/settings", {
+      const res = await fetch("/api/announcements/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ openaiApiKey: apiKey })
+        body: JSON.stringify({
+          type: activeType,
+          subject,
+          body,
+          isActive,
+          confirmationCc: ccEmail
+        })
       });
+
       if (res.ok) {
-        setIsSaved(!!apiKey);
-        if(!apiKey) setIsSaved(false); // If they wanted to clear
-        setApiKey("");
-        setMessage("API Key başarıyla " + (apiKey ? "kaydedildi!" : "silindi!"));
-      } else {
-        setMessage("Kaydedilirken hata oluştu");
+        toast.success("Ayarlar başarıyla kaydedildi.");
+        fetchSettings();
       }
-    } catch {
-      setMessage("Sunucu bağlantı hatası");
+    } catch (error) {
+      toast.error("Kaydedilirken bir hata oluştu.");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-     return <div className="p-8 text-slate-500 text-center">Yükleniyor...</div>;
-  }
+  const isCompanySpecific = templates.some(t => t.type === activeType);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8">
-      <Link href="/panel/announcements" className="inline-flex items-center gap-2 text-slate-500 hover:text-blue-600 transition font-medium">
-         <ArrowLeft className="w-5 h-5" />
-         Duyurulara Dön
+    <div className="max-w-6xl mx-auto space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
+      <Link 
+        href="/panel/announcements" 
+        className="inline-flex items-center gap-2 text-slate-400 hover:text-indigo-600 transition-all font-black text-xs uppercase tracking-widest group"
+      >
+        <div className="p-2 bg-white rounded-xl shadow-sm border border-slate-100 group-hover:border-indigo-200 group-hover:bg-indigo-50">
+          <ArrowLeft className="w-4 h-4" />
+        </div>
+        Modüle Dön
       </Link>
 
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
-          <Sparkles className="w-8 h-8 text-indigo-600" />
-          Yapay Zeka (AI) Ayarları
-        </h1>
-        <p className="text-slate-500 mt-2">Duyuru modülündeki risk analizi için gerçek LLM bağlantısını buradan kurabilirsiniz.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h1 className="text-4xl font-black text-slate-900 tracking-tight flex items-center gap-4">
+            <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200">
+              <Mail className="w-8 h-8 text-white" />
+            </div>
+            Modül Ayarları
+          </h1>
+          <p className="text-slate-500 mt-2 font-medium italic">Kurumsal iletişim dilinizi ve mail şablonlarınızı buradan özelleştirin.</p>
+        </div>
       </div>
 
-      <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 z-0"></div>
-        
-        <div className="relative z-10 space-y-6">
-           <div className="flex items-start gap-4 p-4 bg-blue-50/50 rounded-2xl border border-blue-100">
-              <div className="mt-1"><AlertCircle className="w-6 h-6 text-blue-600" /></div>
-              <div>
-                 <h3 className="font-bold text-blue-900">Nasıl Çalışır?</h3>
-                 <p className="text-sm text-blue-800/80 mt-1">
-                   Sisteme bir OpenAI API Key tanımladığınızda, duyuru yayınlama ekranındaki 'AI Kontrol' butonu dışarı (OpenAI sunucularına) bağlanarak metin analizi yapar. 
-                   Anahtar yoksa dahili kelime avcısı (Mock) kural seti çalışır.
-                 </p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        <div className="space-y-4">
+          {TEMPLATE_TYPES.map(type => (
+            <button
+              key={type.id}
+              onClick={() => setActiveType(type.id)}
+              className={clsx(
+                "w-full p-6 rounded-[2rem] border-2 text-left transition-all relative overflow-hidden group",
+                activeType === type.id ? "border-indigo-600 bg-white shadow-xl shadow-indigo-100" : "border-slate-50 bg-slate-50 hover:border-slate-200"
+              )}
+            >
+               <div className="flex items-start justify-between relative z-10">
+                  <div className="space-y-1">
+                     <p className={clsx("font-black text-xs uppercase tracking-widest", activeType === type.id ? "text-indigo-600" : "text-slate-500")}>{type.label}</p>
+                     <p className="text-[10px] text-slate-400 font-medium leading-relaxed italic">{type.description}</p>
+                  </div>
+                  {activeType === type.id && <CheckCircle2 className="w-5 h-5 text-indigo-600" />}
+               </div>
+               {activeType === type.id && <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-full -mr-12 -mt-12 group-hover:scale-110 transition-transform"></div>}
+            </button>
+          ))}
+        </div>
+
+        <div className="lg:col-span-2 space-y-8">
+           <div className="bg-white p-10 rounded-[3.5rem] border border-slate-100 shadow-xl space-y-8">
+              <div className="flex items-center justify-between mb-2">
+                 <div className="flex items-center gap-3">
+                    {isCompanySpecific ? <Building2 className="w-5 h-5 text-indigo-500" /> : <Globe className="w-5 h-5 text-slate-400" />}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                       {isCompanySpecific ? "ŞİRKET ÖZEL ŞABLONU AKTİF" : "GLOBAL VARSAYILAN ŞABLON KULLANILIYOR"}
+                    </span>
+                 </div>
+                 <button 
+                   onClick={() => setIsActive(!isActive)}
+                   className={clsx(
+                     "px-4 py-2 rounded-xl text-[10px] font-black uppercase italic tracking-widest transition-all",
+                     isActive ? "bg-emerald-100 text-emerald-600" : "bg-rose-100 text-rose-600"
+                   )}
+                 >
+                    {isActive ? 'BİLDİRİMLER AÇIK' : 'BİLDİRİMLER KAPALI'}
+                 </button>
+              </div>
+
+              <div className="space-y-6">
+                 <div className="space-y-3">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">E-POSTA KONUSU</label>
+                    <input 
+                      type="text" 
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className="w-full px-8 py-5 rounded-2xl border-2 border-slate-50 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none transition-all font-black text-sm"
+                      placeholder="Mail konusu..."
+                    />
+                 </div>
+
+                 <div className="space-y-3">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">E-POSTA İÇERİĞİ (Rich Text)</label>
+                    <textarea 
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      className="w-full min-h-[300px] px-8 py-8 rounded-[2.5rem] border-2 border-slate-50 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none transition-all font-medium text-slate-700 leading-relaxed resize-none"
+                      placeholder="Mail içeriğini buraya yazın..."
+                    ></textarea>
+                  </div>
+
+                  <div className="space-y-3 pt-6 border-t border-slate-50">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2 italic">Onay Bildirimi CC Adresi (Opsiyonel)</label>
+                    <input 
+                      type="email" 
+                      value={ccEmail}
+                      onChange={(e) => setCcEmail(e.target.value)}
+                      className="w-full px-8 py-4 rounded-2xl border-2 border-slate-50 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none transition-all font-bold text-sm"
+                      placeholder="orn: ik@sirket.com"
+                    />
+                    <p className="text-[9px] text-slate-400 font-medium italic ml-2 leading-relaxed">
+                      "Okudum Anladım" onayı istendiğinde, personele giden teyit mailinin bir kopyası bu adrese iletilir.
+                    </p>
+                  </div>
+               </div>
+
+               <div className="pt-8 border-t border-slate-50">
+                 <button 
+                   onClick={handleSave}
+                   disabled={saving}
+                   className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black rounded-3xl transition-all shadow-xl shadow-indigo-100 flex items-center justify-center gap-3 active:scale-95"
+                 >
+                    {saving ? <Save className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
+                    AYARLARI KAYDET VE UYGULA
+                 </button>
               </div>
            </div>
 
-           <div className="space-y-4">
-              <label className="block font-semibold text-slate-800 flex items-center gap-2">
-                 <Key className="w-5 h-5 text-slate-400" />
-                 OpenAI API Key (sk-...)
-              </label>
-              {isSaved && !apiKey && (
-                 <div className="flex items-center gap-2 text-emerald-600 text-sm font-medium mb-2 bg-emerald-50 w-max px-3 py-1 rounded-lg">
-                    <CheckCircle className="w-4 h-4" /> 
-                    Halihazırda sisteme tanımlı ve aktif bir anahtarınız var.
-                 </div>
-              )}
-              <input 
-                 type="password"
-                 value={apiKey}
-                 onChange={(e) => setApiKey(e.target.value)}
-                 className="w-full font-mono px-4 py-3 border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition outline-none"
-                 placeholder={isSaved ? "Yeni bir anahtar ile değiştirmek (veya silmek) için buraya yapıştırın" : "sk-proj-xxxxxxxx..."}
-              />
-              <p className="text-xs text-slate-400">Şifreleme kullanılarak Tenant ayarlarınıza gömülür. Boş bırakıp kaydederseniz anahtar silinir.</p>
-           </div>
-
-           {message && (
-             <div className={`text-sm font-medium px-4 py-2 rounded-lg border ${message.includes('hata') ? 'text-red-600 bg-red-50 border-red-100' : 'text-emerald-600 bg-emerald-50 border-emerald-100'}`}>
-               {message}
-             </div>
-           )}
-
-           <div className="pt-4 border-t border-slate-100">
-              <button 
-                onClick={handleSave}
-                disabled={saving}
-                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-70 text-white font-bold rounded-xl transition shadow-lg shadow-indigo-200 flex items-center gap-2"
-              >
-                 <Save className="w-5 h-5" /> 
-                 {saving ? "Kaydediliyor..." : "Ayarları Kaydet"}
-              </button>
+           <div className="bg-slate-50 p-8 rounded-[2.5rem] border border-slate-100 space-y-4">
+              <div className="flex items-center gap-3">
+                 <ShieldCheck className="w-5 h-5 text-indigo-500" />
+                 <h4 className="text-xs font-black uppercase tracking-widest text-slate-800">Mail Gönderim Politikası</h4>
+              </div>
+              <p className="text-xs text-slate-500 font-medium leading-relaxed italic">
+                 Duyurular yayınlandığında, sistem otomatik olarak kuyruğa eklenir. Şirkete özel mail şablonu tanımlanmamışsa, süper admin tarafından belirlenen global kurumsal şablon kullanılır.
+              </p>
            </div>
         </div>
       </div>

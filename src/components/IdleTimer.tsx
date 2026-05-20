@@ -1,66 +1,147 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { signOut } from "next-auth/react";
-import { Clock } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { Clock, LogOut } from "lucide-react";
 import { clsx } from "clsx";
 
-const IDLE_TIME = 15 * 60; // 15 minutes in seconds
+const FALLBACK_IDLE_MINUTES = 15;
+const WARNING_THRESHOLD = 60; // Son 60 saniyede turuncu uyarı
+const CRITICAL_THRESHOLD = 30; // Son 30 saniyede kırmızı kritik
+const POLL_INTERVAL_MS = 5 * 60 * 1000; // Her 5 dakikada bir API'yi kontrol et
 
 export default function IdleTimer() {
-  const [timeLeft, setTimeLeft] = useState(IDLE_TIME);
+  const { data: session } = useSession();
 
-  const resetTimer = useCallback(() => {
-    setTimeLeft(IDLE_TIME);
+  // Session'dan başlangıç değerini al
+  const sessionMinutes = (session?.user as any)?.idleTimeoutMinutes ?? FALLBACK_IDLE_MINUTES;
+
+  // Gerçek aktif süre (API'den güncel değer alınabilir)
+  const [idleMinutes, setIdleMinutes] = useState<number>(sessionMinutes);
+  const [timeLeft, setTimeLeft] = useState<number>(sessionMinutes * 60);
+
+  // Ref'ler: event listener ve interval içinden güncel değerlere erişmek için
+  const idleTimeRef = useRef<number>(sessionMinutes * 60);
+  const timeLeftRef = useRef<number>(sessionMinutes * 60);
+
+  // Session'dan gelen başlangıç değerini uygula
+  useEffect(() => {
+    const secs = sessionMinutes * 60;
+    setIdleMinutes(sessionMinutes);
+    setTimeLeft(secs);
+    idleTimeRef.current = secs;
+    timeLeftRef.current = secs;
+  }, [sessionMinutes]);
+
+  // ✅ Periyodik API kontrolü: admin süreyi değiştirirse aktif session güncellenir
+  useEffect(() => {
+    const fetchCurrentTimeout = async () => {
+      try {
+        const res = await fetch("/api/admin/idle-timeout", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const newMinutes: number = data.idleTimeoutMinutes ?? data.tenant?.idleTimeoutMinutes ?? FALLBACK_IDLE_MINUTES;
+
+        if (newMinutes !== idleMinutes) {
+          const newSecs = newMinutes * 60;
+          setIdleMinutes(newMinutes);
+          // Kalan süreyi de güncelle (mevcut süre > yeni max ise kırp)
+          setTimeLeft((prev) => Math.min(prev, newSecs));
+          idleTimeRef.current = newSecs;
+        }
+      } catch (_) {
+        // Sessizce başarısız ol, mevcut değerle devam et
+      }
+    };
+
+    // İlk mount'ta da çek (session güncel olmayabilir)
+    fetchCurrentTimeout();
+
+    const pollInterval = setInterval(fetchCurrentTimeout, POLL_INTERVAL_MS);
+    return () => clearInterval(pollInterval);
+  }, [idleMinutes]);
+
+  const timeDisplayRef = useRef<HTMLSpanElement>(null);
+
+  // Update DOM directly for the timer text to avoid React re-renders
+  const updateDisplay = useCallback((secs: number) => {
+    if (timeDisplayRef.current) {
+      const safeSecs = isNaN(secs) ? 0 : secs;
+      const m = Math.floor(safeSecs / 60);
+      const s = safeSecs % 60;
+      timeDisplayRef.current.innerText = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
   }, []);
 
   useEffect(() => {
-    // Events to reset the timer
-    const events = [
-      "mousemove",
-      "keydown",
-      "click",
-      "scroll",
-      "touchstart",
-    ];
+    const events = ["mousemove", "keydown", "scroll", "touchstart", "mousedown"];
+    const handleActivity = () => {
+      timeLeftRef.current = idleTimeRef.current;
+      updateDisplay(timeLeftRef.current);
+    };
 
-    events.forEach((event) => window.addEventListener(event, resetTimer));
+    events.forEach((e) => window.addEventListener(e, handleActivity, { passive: true }));
 
     const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
+      timeLeftRef.current -= 1;
+      const currentSecs = timeLeftRef.current;
+
+      if (currentSecs <= 0) {
+        clearInterval(interval);
+        // Log auto logout
+        fetch("/api/user/logout-log", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: "AUTO" }),
+        }).finally(() => {
+          localStorage.removeItem("user-profile-override");
           signOut({ callbackUrl: "/" });
-          return 0;
-        }
-        return prev - 1;
-      });
+        });
+        return;
+      }
+
+      // Update the text directly without triggering a React re-render
+      updateDisplay(currentSecs);
+
+      // Only trigger a re-render if we cross into warning/critical thresholds
+      // to update the component's styles (colors/animations)
+      if (currentSecs === WARNING_THRESHOLD || currentSecs === CRITICAL_THRESHOLD || currentSecs === WARNING_THRESHOLD + 1 || currentSecs === CRITICAL_THRESHOLD + 1) {
+        setTimeLeft(currentSecs);
+      }
     }, 1000);
 
     return () => {
-      events.forEach((event) => window.removeEventListener(event, resetTimer));
+      events.forEach((e) => window.removeEventListener(e, handleActivity));
       clearInterval(interval);
     };
-  }, [resetTimer]);
+  }, [updateDisplay]);
 
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-
-  const isWarning = timeLeft <= 60;
+  const isWarning = timeLeftRef.current <= WARNING_THRESHOLD;
+  const isCritical = timeLeftRef.current <= CRITICAL_THRESHOLD;
 
   return (
     <div
+      title={`${idleMinutes} dk hareketsizlik sonrası otomatik çıkış.`}
       className={clsx(
-        "flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm transition-colors duration-500",
-        isWarning
-          ? "border-red-200 text-red-600 bg-red-50 animate-pulse"
-          : "border-gray-200 text-slate-600"
+        "flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm transition-all duration-500 cursor-default select-none",
+        isCritical
+          ? "border-red-400 text-red-700 bg-red-50 animate-pulse shadow-red-100 shadow-md"
+          : isWarning
+          ? "border-orange-300 text-orange-600 bg-orange-50 animate-pulse"
+          : "border-gray-200 text-slate-500"
       )}
     >
-      <Clock className={clsx("w-4 h-4", isWarning && "text-red-500")} />
-      <span className="text-sm font-mono font-semibold w-[42px]">
-        {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
+      {isCritical ? (
+        <LogOut className="w-4 h-4 text-red-600" />
+      ) : (
+        <Clock className={clsx("w-4 h-4", isWarning ? "text-orange-500" : "text-slate-400")} />
+      )}
+      <span ref={timeDisplayRef} className="text-sm font-mono font-semibold w-[42px]">
+        {String(Math.floor((timeLeftRef.current || 0) / 60)).padStart(2, "0")}:{String((timeLeftRef.current || 0) % 60).padStart(2, "0")}
       </span>
     </div>
   );
 }
+
+

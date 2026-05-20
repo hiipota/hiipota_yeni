@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "next";
+import { useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ShieldAlert, LogOut, CheckCircle2 } from "lucide-react";
@@ -21,11 +21,25 @@ export default function ResetPasswordPage() {
     }
     
     setLoading(true);
-    // Gerçek uygulamada API'ye istek atılır
-    setTimeout(() => {
-      setSuccess(true);
+    
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword: password })
+      });
+      const data = await res.json();
+      
+      if (!res.ok) {
+        alert(data.error || "Şifre güncellenirken bir hata oluştu.");
+      } else {
+        setSuccess(true);
+      }
+    } catch (err: any) {
+      alert("Sunucuya ulaşılamadı.");
+    } finally {
       setLoading(false);
-    }, 1500);
+    }
   };
 
   if (success) {
@@ -52,7 +66,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between shadow-sm sticky top-0 z-10">
         <div className="flex items-center gap-2 text-indigo-600 font-bold text-xl tracking-wide">
-          <KeyRound className="w-6 h-6" /> HİPOTA
+          <KeyRound className="w-6 h-6" /> Hiipota
         </div>
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full">

@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import { Toaster } from "sonner";
+import NextTopLoader from "nextjs-toploader";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
+export const viewport = {
+  themeColor: "#4f46e5",
+};
 
 export const metadata: Metadata = {
-  title: "HİPOTA İK Yönetim Platformu",
+  title: "Hiipota Yönetim Platformu",
   description: "Yapay zeka destekli, güvenli ve kullanıcı dostu insan kaynakları platformu",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({
@@ -25,11 +22,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr">
+    <html lang="tr" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50 text-slate-900`}
+        className="antialiased bg-gray-50 text-slate-900"
       >
-        <Providers>{children}</Providers>
+        <Providers>
+          <NextTopLoader color="#4f46e5" showSpinner={false} height={3} />
+          {children}
+          <Toaster position="top-right" richColors />
+        </Providers>
       </body>
     </html>
   );

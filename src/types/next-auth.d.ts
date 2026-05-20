@@ -6,6 +6,10 @@ declare module "next-auth" {
     role: string
     tenantId: string | null
     passwordVerifiedAt: string | null
+    activeModules?: string
+    employeeId?: string
+    needs2FA?: boolean
+    twoFactorMode?: string
   }
 
   interface Session {
@@ -14,6 +18,10 @@ declare module "next-auth" {
       role: string
       tenantId: string | null
       passwordVerifiedAt: string | null
+      activeModules: string
+      employeeId?: string
+      needs2FA?: boolean
+      twoFactorMode?: string
     } & DefaultSession["user"]
   }
 }

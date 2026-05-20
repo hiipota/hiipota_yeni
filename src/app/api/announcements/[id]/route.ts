@@ -13,14 +13,35 @@ export async function GET(request: Request, { params }: { params: { id: string }
     const { id } = await params;
 
     const announcement = await prisma.announcement.findUnique({
-      where: { id }
+      where: { id },
+      include: {
+        _count: {
+          select: {
+            likes: true,
+            comments: true,
+            logs: true
+          }
+        },
+        likes: {
+          where: {
+            userId: session.user.id
+          }
+        }
+      }
     });
 
     if (!announcement || announcement.isDeleted) {
       return NextResponse.json({ error: 'Not Found' }, { status: 404 });
     }
 
-    return NextResponse.json({ data: announcement });
+    const isLiked = announcement.likes.length > 0;
+
+    return NextResponse.json({ 
+      data: {
+        ...announcement,
+        isLiked
+      } 
+    });
   } catch (error: any) {
     console.error('Error in GET /api/announcements/[id]', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

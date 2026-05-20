@@ -23,17 +23,13 @@ export async function POST(request: Request) {
     const data = await request.json();
     const { content } = data;
 
-    // API Key'i bulmak içi DB'ye git
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: targetTenantId }
-    });
-    
-    const settings = JSON.parse(tenant?.settingsJson || "{}");
-    const apiKey = settings.openaiApiKey;
+    // Use AI Resolver to get active config
+    const { getActiveAIConfig } = require("@/lib/ai-resolver");
+    const aiConfig = await getActiveAIConfig(targetTenantId);
 
-    if (apiKey) {
+    if (aiConfig.enabled && aiConfig.apiKey) {
       // -------------------------------------------------------------
-      // GERÇEK OPENAI LLM BAĞLANTISI (api.openai.com)
+      // REAL AI CONNECTION
       // -------------------------------------------------------------
       const systemPrompt = `Sen bir İK kurumsal iletişim ve güvenlik editörüsün. Sana verilen metni şu 5 kurala göre katı bir şekilde incele:
 1. Küfür, Argo, Tehdit ve Şiddet var mı?
@@ -53,14 +49,18 @@ Sonuçları sadece aşağıdaki formatta saf JSON olarak dön:
 }`;
 
       try {
-        const openAiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+        // Simple implementation for OpenAI-compatible APIs (including many providers)
+        // For real multi-provider support, we would differentiate by provider
+        const apiUrl = aiConfig.provider === 'openai' ? "https://api.openai.com/v1/chat/completions" : "https://api.openai.com/v1/chat/completions"; 
+        
+        const response = await fetch(apiUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`
+            "Authorization": `Bearer ${aiConfig.apiKey}`
           },
           body: JSON.stringify({
-            model: "gpt-4o-mini", // Hızlı ve ucuz analiz modeli
+            model: aiConfig.model || "gpt-4o-mini",
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content }
@@ -69,30 +69,33 @@ Sonuçları sadece aşağıdaki formatta saf JSON olarak dön:
           })
         });
 
-        if (openAiResponse.ok) {
-           const openAiData = await openAiResponse.json();
-           const resultRaw = openAiData.choices[0].message.content;
+        if (response.ok) {
+           const aiData = await response.json();
+           const resultRaw = aiData.choices[0].message.content;
            const result = JSON.parse(resultRaw);
            
            return NextResponse.json({
               data: {
                 riskScore: result.riskScore,
-                summary: result.summary + " ✨(AI Onaylı)",
+                summary: result.summary + ` ✨(AI Onaylı - ${aiConfig.source})`,
                 highlightedContent: result.highlightedContent
               }
            });
         }
       } catch(err) {
-         console.warn("OpenAI API ulaşılamadı. Mock sisteme düşülüyor...");
+         console.warn("AI API error, falling back to mock:", err);
       }
     }
 
     // -------------------------------------------------------------
-    // LOCAL MOCK LLM (Eğer API Key yoksa veya bağlantı koptuysa)
+    // LOCAL MOCK LLM (Fallback)
     // -------------------------------------------------------------
     const lowerContent = content.toLowerCase();
     let riskScore = 'LOW';
-    let summary = 'İçerik şirketin yayın kurallarına uygundur. (Not: AI Anahtarı algılanmadı veya geçersiz bir anahtar girildi. Ulaşılamadığı için Sistem dahili Mock ile analiz yaptı.)';
+    let summary = 'İçerik şirketin yayın kurallarına uygundur. (Local Mock Analizi)';
+    if (!aiConfig.enabled) {
+      summary += " - Not: Yapay zeka bu şirket için aktif değildir veya yapılandırılmamıştır.";
+    }
     let highlightedContent = content;
 
     const dangerousWords = ['silah', 'tehdit', 'kumar', 'hakaret', 'küfür', 'mobbing', 'yasadışı', 'politika', 'ayrımcılık', 'propaganda'];
@@ -108,7 +111,7 @@ Sonuçları sadece aşağıdaki formatta saf JSON olarak dön:
 
     if (foundDanger) {
       riskScore = 'VERY_HIGH';
-      summary = 'DİKKAT: İçerikte "Yüksek Riskli" (tehdit/şiddet unsuru vb.) tespit edilmiştir. (Local AI Modu)';
+      summary = 'DİKKAT: İçerikte "Yüksek Riskli" unsurlar tespit edilmiştir. (Local AI Modu)';
     }
 
     return NextResponse.json({ 

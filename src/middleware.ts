@@ -16,18 +16,24 @@ export default withAuth(
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    // Şifre değişim kontrolü (6 aylık periyot)
-    if (token && isPanel) {
-      if (!token.passwordVerifiedAt) {
-          return NextResponse.redirect(new URL("/auth/reset-password", req.url));
-      }
-      
-      const verifiedAt = new Date(token.passwordVerifiedAt as string);
-      const sixMonthsAgo = new Date();
-      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    // Şifre değişim kontrolü devre dışı bırakıldı.
 
-      if (verifiedAt < sixMonthsAgo) {
-        return NextResponse.redirect(new URL("/auth/reset-password", req.url));
+    // Feature Toggle Check
+    if (token && isPanel && token.role !== "SUPER_ADMIN") {
+      let activeModules: string[] = [];
+      try {
+        activeModules = JSON.parse((token.activeModules as string) || "[]");
+      } catch(e) {}
+      
+      const path = req.nextUrl.pathname;
+      if (path.startsWith("/panel/announcements") && !activeModules.includes("announcements")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
+      }
+      if (path.startsWith("/panel/assets") && !activeModules.includes("assets")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
+      }
+      if (path.startsWith("/panel/performance") && !activeModules.includes("performance")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
       }
     }
 
@@ -35,7 +41,7 @@ export default withAuth(
   },
   {
     callbacks: {
-      authorized: () => true, // Yetkilendirme mantığını yukarıdaki middleware fonksiyonuna bıraktık
+      authorized: () => true,
     },
   }
 );
