@@ -326,7 +326,7 @@ export default function Header() {
             }}
           >
             <div className="relative">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 font-black border-2 border-white dark:border-slate-800 shadow-xl overflow-hidden group-hover/profile:border-indigo-500 transition-all duration-300">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 font-black border-2 border-white dark:border-slate-800 shadow-xl overflow-hidden group-hover/profile:border-indigo-500 group-hover/profile:animate-blob-morph transition-all duration-300">
                 {localUser?.photoUrl ? (
                   <img 
                     src={localUser.photoUrl} 

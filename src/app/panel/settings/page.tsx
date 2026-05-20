@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { clsx } from "clsx";
 import ModuleBanner from "@/components/ModuleBanner";
 import DashboardStats from "@/components/DashboardStats";
+import Magnetic from "@/components/animations/Magnetic";
 
 const settingsItems = [
   {
@@ -264,14 +265,15 @@ export default function SettingsPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {visible.map((item) => {
+        {visible.map((item, index) => {
           const Icon = item.icon;
           const colorClass = colorMap[item.color] ?? "bg-slate-50 text-slate-600";
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md hover:border-gray-200 transition-all group flex items-center gap-4"
+              className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md hover:border-gray-200 transition-all group flex items-center gap-4 animate-stagger-item"
+              style={{ animationDelay: `${index * 80}ms` }}
             >
               <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${colorClass}`}>
                 <Icon className="w-6 h-6" />

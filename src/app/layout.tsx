@@ -5,6 +5,7 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 import { Toaster } from "sonner";
 import LinkProgressListener from "@/components/LinkProgressListener";
+import MascotGaze from "@/components/animations/MascotGaze";
 
 export const viewport = {
   themeColor: "#4f46e5",
@@ -30,6 +31,7 @@ export default function RootLayout({
           <LinkProgressListener />
           {children}
           <Toaster position="top-right" richColors />
+          <MascotGaze />
         </Providers>
       </body>
     </html>

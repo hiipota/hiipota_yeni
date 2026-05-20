@@ -302,7 +302,7 @@ function Sidebar() {
           className={clsx(
             "flex items-center gap-4 py-3.5 px-5 rounded-[1.25rem] transition-all duration-300 group font-bold text-sm cursor-pointer relative overflow-hidden",
             currentPath === "/panel" 
-              ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active" 
+              ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active luminous-border-container" 
               : "text-slate-400 hover:text-white hover:bg-white/5"
           )}
         >
@@ -381,14 +381,15 @@ function Sidebar() {
 
             {expandedMenus.includes(group.id) && !collapsed && (
               <div className="mt-2 space-y-1 animate-in slide-in-from-top-2 fade-in duration-300 ml-9 pl-4 border-l border-white/5">
-                {group.items.map((sub: any) => {
+                {group.items.map((sub: any, subIdx: number) => {
                   const isSubActive = currentPath === sub.href;
                   return (
                     <Link
                       key={sub.href}
                       href={isSubActive ? "/panel" : sub.href}
+                      style={{ animationDelay: `${subIdx * 50}ms` }}
                       className={clsx(
-                        "flex items-center gap-4 py-3 pl-5 pr-4 rounded-2xl transition-all duration-200 font-bold text-sm cursor-pointer group/item",
+                        "flex items-center gap-4 py-3 pl-5 pr-4 rounded-2xl transition-all duration-200 font-bold text-sm cursor-pointer group/item animate-stagger-item",
                         isSubActive 
                           ? "text-indigo-400 bg-indigo-500/10 font-black shadow-inner" 
                           : "text-slate-500 hover:text-white hover:bg-white/5"
