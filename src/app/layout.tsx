@@ -4,7 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import { Toaster } from "sonner";
-import NextTopLoader from "nextjs-toploader";
+import LinkProgressListener from "@/components/LinkProgressListener";
 
 export const viewport = {
   themeColor: "#4f46e5",
@@ -27,7 +27,7 @@ export default function RootLayout({
         className="antialiased bg-gray-50 text-slate-900"
       >
         <Providers>
-          <NextTopLoader color="#4f46e5" showSpinner={false} height={3} />
+          <LinkProgressListener />
           {children}
           <Toaster position="top-right" richColors />
         </Providers>
