@@ -1,0 +1,20 @@
+import { PrismaClient } from '@prisma/client';
+const prisma = new PrismaClient();
+async function main() {
+  const tenant = await prisma.tenant.findFirst({ where: { name: 'Tekno Park' }});
+  if (!tenant) return console.log('Tenant not found');
+  const user = await prisma.user.findFirst({ where: { tenantId: tenant.id, role: 'COMPANY_ADMIN' }});
+  if (user) {
+    await prisma.user.update({ where: { id: user.id }, data: { email: 'admin@teknopark.com', username: 'Hasan Karabasan' }});
+    const emp = await prisma.employee.findFirst({ where: { userId: user.id }});
+    if (emp) {
+      await prisma.employee.update({ where: { id: emp.id }, data: { firstName: 'Hasan', lastName: 'Karabasan', email: 'admin@teknopark.com' }});
+      console.log('Updated User and Employee for Tekno Park');
+    } else {
+      console.log('Updated User but Employee not found');
+    }
+  } else {
+    console.log('User not found');
+  }
+}
+main().catch(console.error).finally(() => prisma.$disconnect());

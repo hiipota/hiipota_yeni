@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { tr } from "date-fns/locale";
 import { useSession } from "next-auth/react";
+import { usePathname } from "next/navigation";
 import Tilt from "@/components/animations/Tilt";
 import AnimatedCounter from "@/components/animations/AnimatedCounter";
 
@@ -36,6 +37,8 @@ interface StatItem {
 }
 
 export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: StatItem[], isSuperAdmin?: boolean }) {
+  const pathname = usePathname();
+  const isEmployeesModule = pathname?.includes("/panel/employees");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [systemStats, setSystemStats] = useState<{ dbSize: string, startDate: string, endDate: string } | null>(null);
 
@@ -72,58 +75,110 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
                 }
               }}
               className={clsx(
-                "premium-card bg-white dark:bg-slate-900 p-5 flex flex-col justify-between border-2 border-transparent transition-all duration-500 relative overflow-hidden rounded-[2rem] group h-full w-full",
+                "premium-card bg-white dark:bg-slate-900 border-2 border-transparent transition-all duration-500 relative overflow-hidden rounded-[2rem] group h-full w-full",
                 !isAssets && !isReport ? "hover:border-indigo-500/20 hover:shadow-2xl cursor-pointer hover:-translate-y-1" : "cursor-default shadow-sm",
-                stat.subList || stat.hoverSummary ? "min-h-[200px]" : "min-h-[140px]"
+                !isEmployeesModule && Number(stat.value) > 0
+                  ? (stat.id === 'announcements' ? "ring-1 ring-amber-500/20 shadow-[0_0_15px_rgba(245,158,11,0.08)]"
+                    : stat.id === 'onboarding' ? "ring-1 ring-rose-500/20 shadow-[0_0_15px_rgba(239,68,68,0.08)]"
+                    : "ring-1 ring-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.08)]")
+                  : "",
+                isEmployeesModule
+                  ? (stat.subList || stat.hoverSummary ? "min-h-[200px] p-5 flex flex-col justify-between" : "min-h-[140px] p-5 flex flex-col justify-between")
+                  : (stat.subList || stat.hoverSummary ? "min-h-[110px] p-3.5 flex items-center justify-between" : "min-h-[85px] p-3.5 flex items-center justify-between")
               )}
             >
               {/* Front Face */}
-              <div className="flex flex-col h-full transition-all duration-500 group-hover:opacity-0 group-hover:-translate-y-4">
-                <div className="flex items-start justify-between relative z-10">
+              {isEmployeesModule ? (
+                <div className="flex flex-col h-full w-full transition-all duration-500 group-hover:opacity-0 group-hover:-translate-y-4">
+                  <div className="flex items-start justify-between relative z-10">
+                    <div className={clsx(
+                      "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg transition-transform group-hover:scale-110", 
+                      stat.colorClass
+                    )}>
+                      {stat.icon}
+                    </div>
+                    <p className="text-[9px] font-black uppercase tracking-wider italic text-slate-400">{stat.title}</p>
+                  </div>
+                  
+                  <div className="flex flex-col relative z-10 mt-auto pt-4">
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <h3 className="text-3xl font-black italic tracking-tighter text-slate-900 dark:text-white leading-none"><AnimatedCounter value={stat.value} /></h3>
+                        {stat.subtitle && <p className="text-[8px] font-bold text-slate-400 uppercase mt-2 italic leading-tight truncate max-w-[120px]">{stat.subtitle}</p>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3.5 h-full w-full transition-all duration-500 group-hover:opacity-0 group-hover:-translate-y-4 relative z-10">
                   <div className={clsx(
-                    "w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg transition-transform group-hover:scale-110", 
+                    "w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-md transition-transform group-hover:scale-110 shrink-0 [&>svg]:w-5 [&>svg]:h-5", 
                     stat.colorClass
                   )}>
                     {stat.icon}
                   </div>
-                  <p className="text-[9px] font-black uppercase tracking-wider italic text-slate-400">{stat.title}</p>
-                </div>
-                
-                <div className="flex flex-col relative z-10 mt-auto pt-4">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <h3 className="text-3xl font-black italic tracking-tighter text-slate-900 dark:text-white leading-none"><AnimatedCounter value={stat.value} /></h3>
-                      {stat.subtitle && <p className="text-[8px] font-bold text-slate-400 uppercase mt-2 italic leading-tight truncate max-w-[120px]">{stat.subtitle}</p>}
+                  <div className="flex-1 flex flex-col justify-center min-w-0">
+                    <p className="text-[9px] font-black uppercase tracking-wider italic text-slate-400 truncate leading-none">{stat.title}</p>
+                    <div className="flex items-baseline gap-2 mt-1">
+                      <h3 className="text-2xl font-black italic tracking-tighter text-slate-900 dark:text-white leading-none">
+                        <AnimatedCounter value={stat.value} />
+                      </h3>
+                      {Number(stat.value) > 0 && (
+                        <svg className="w-10 h-5 text-indigo-500 dark:text-indigo-400 opacity-60 ml-2 animate-pulse" viewBox="0 0 40 20" fill="none">
+                          <path d="M0,15 Q10,5 20,12 T40,5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
+                      )}
                     </div>
+                    {stat.subtitle && (
+                      <p className="text-[8px] font-bold text-slate-400 uppercase mt-1 italic leading-none truncate">{stat.subtitle}</p>
+                    )}
                   </div>
+                  {(!isAssets && !isReport) && (
+                    <div className="w-6 h-6 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 flex items-center justify-center text-slate-300 opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-all duration-300 shrink-0">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Back Face (Hover Reveal) */}
               {(stat.subList || stat.hoverSummary) && (
-                <div className="absolute inset-0 bg-slate-900/5 dark:bg-white/5 backdrop-blur-sm p-5 flex flex-col justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0 z-20">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className={clsx("w-6 h-6 rounded-lg flex items-center justify-center text-white text-[10px]", stat.colorClass)}>
+                <div className={clsx(
+                  "absolute inset-0 bg-slate-900/5 dark:bg-white/5 backdrop-blur-sm flex flex-col justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0 z-20",
+                  isEmployeesModule ? "p-5" : "p-2.5"
+                )}>
+                  <div className={clsx(
+                    "flex items-center gap-2",
+                    isEmployeesModule ? "mb-4" : "mb-2"
+                  )}>
+                    <div className={clsx(
+                      "rounded-lg flex items-center justify-center text-white text-[10px] shrink-0 [&>svg]:w-3 [&>svg]:h-3", 
+                      stat.colorClass,
+                      isEmployeesModule ? "w-6 h-6" : "w-5 h-5"
+                    )}>
                        {stat.icon}
                     </div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 italic">DETAYLI ÖZET</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 italic">DETAYLI �ZET</p>
                   </div>
-                  <div className="space-y-3">
-                    {(stat.hoverSummary || stat.subList)?.map((item: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2 last:border-0">
+                  <div className={clsx("space-y-2", isEmployeesModule ? "space-y-3" : "space-y-1.5")}>
+                    {(stat.hoverSummary || stat.subList)?.map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-1 last:border-0">
                         <span className="text-[8px] font-black text-slate-500 dark:text-slate-400 uppercase italic truncate pr-2">{item.label}</span>
                         <span className="text-[9px] font-black italic text-indigo-600 dark:text-indigo-400 shrink-0">{item.value}</span>
                       </div>
                     ))}
                   </div>
                   {!isAssets && !isReport && (
-                    <div className="mt-4 flex items-center justify-center gap-1 text-[8px] font-black text-indigo-500 uppercase italic">
-                      DETAYLAR İÇİN TIKLAYIN <ChevronRight className="w-2.5 h-2.5" />
+                    <div className={clsx(
+                      "flex items-center justify-center gap-1 text-[8px] font-black text-indigo-500 uppercase italic",
+                      isEmployeesModule ? "mt-4" : "mt-2"
+                    )}>
+                      DETAYLAR ���N TIKLAYIN <ChevronRight className="w-2.5 h-2.5" />
                     </div>
                   )}
                 </div>
               )}
-
+              
               {/* Custom Content (Always visible or integrated) */}
               {stat.customContent && <div className="mt-4 relative z-10">{stat.customContent}</div>}
             </div>

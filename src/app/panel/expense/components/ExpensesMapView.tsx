@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useState, useRef } from "react";
+import { Map as MapIcon, Loader2 } from "lucide-react";
+import { clsx } from "clsx";
+import Script from "next/script";
+
+interface ExpensesMapViewProps {
+  expenses: any[];
+  mapLoaded: boolean;
+  setMapLoaded: (loaded: boolean) => void;
+  mapStatusFilter: string;
+  setMapStatusFilter: (status: string) => void;
+  mapDaysFilter: string;
+  setMapDaysFilter: (days: string) => void;
+  mapFitTrigger: number;
+  setMapFitTrigger: React.Dispatch<React.SetStateAction<number>>;
+  handleAction: (id: string, status: string) => Promise<void>;
+  isAdmin: boolean;
+  isResponsible: boolean;
+  getApproverNames: () => string;
+}
+
+export default function ExpensesMapView({
+  expenses,
+  mapLoaded,
+  setMapLoaded,
+  mapStatusFilter,
+  setMapStatusFilter,
+  mapDaysFilter,
+  setMapDaysFilter,
+  mapFitTrigger,
+  setMapFitTrigger,
+  handleAction,
+  isAdmin,
+  isResponsible,
+  getApproverNames
+}: ExpensesMapViewProps) {
+  
+  const filteredMapExpenses = expenses.filter(e => {
+    const hasCoord = e.latitude && e.longitude;
+    const matchesStatus = mapStatusFilter === "ALL" || e.status === mapStatusFilter;
+    
+    if (mapDaysFilter !== "ALL") {
+      const days = parseInt(mapDaysFilter);
+      const limitDate = new Date();
+      limitDate.setDate(limitDate.getDate() - days);
+      const expDate = new Date(e.createdAt);
+      if (expDate < limitDate) return false;
+    }
+
+    return hasCoord && matchesStatus;
+  });
+
+  return (
+    <div id="expense-map-section" className="bg-white rounded-[3.5rem] border border-slate-100 shadow-xl overflow-hidden relative scroll-mt-20">
+      <Script 
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" 
+        strategy="afterInteractive"
+        onLoad={() => setMapLoaded(true)}
+      />
+      <link 
+        rel="stylesheet" 
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" 
+      />
+
+      <div className="p-6 lg:p-8 border-b border-slate-50 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+          <div>
+            <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <MapIcon className="w-6 h-6 text-emerald-600" />
+              Harcama Lokasyon Haritası
+            </h3>
+            <p className="text-slate-400 font-medium text-xs mt-1">Filtrelere göre harcamaların saha dağılımı</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: "PENDING", label: "Onay Bekleyenler", color: "bg-amber-400", shadow: "shadow-[0_0_8px_rgba(245,158,11,0.4)]", bgColor: "bg-amber-50", borderColor: "border-amber-200" },
+              { id: "REJECTED", label: "Reddedilenler", color: "bg-red-500", shadow: "shadow-[0_0_8px_rgba(239,68,68,0.4)]", bgColor: "bg-red-50", borderColor: "border-red-200" },
+              { id: "APPROVED", label: "Onaylananlar", color: "bg-indigo-900", shadow: "shadow-[0_0_8px_rgba(49,46,129,0.4)]", bgColor: "bg-indigo-50", borderColor: "border-indigo-200" }
+            ].map(f => (
+              <button 
+                key={f.id}
+                onClick={() => { setMapStatusFilter(f.id); setMapFitTrigger(t => t + 1); }}
+                className={clsx(
+                  "flex items-center gap-2 px-3 py-2 rounded-xl border transition-all",
+                  mapStatusFilter === f.id ? `${f.bgColor} ${f.borderColor} shadow-sm` : "bg-white border-slate-100 hover:border-slate-300"
+                )}
+              >
+                <div className={clsx("w-3 h-3 rounded-full", f.color, f.shadow)}></div>
+                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="px-4 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black shadow-lg shadow-slate-900/20 whitespace-nowrap">
+            {filteredMapExpenses.length} LOKASYON BULUNDU
+          </div>
+
+          <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+             <select 
+               value={mapDaysFilter}
+               onChange={(e) => { setMapDaysFilter(e.target.value); setMapFitTrigger(t => t + 1); }}
+               className="bg-transparent text-[10px] font-black uppercase tracking-widest px-3 py-1.5 outline-none cursor-pointer"
+             >
+               <option value="7">Son 7 Gün</option>
+               <option value="30">Son 30 Gün</option>
+               <option value="90">Son 90 Gün</option>
+               <option value="ALL">Tümü</option>
+             </select>
+          </div>
+
+          <button 
+            onClick={() => { setMapStatusFilter("ALL"); setMapFitTrigger(t => t + 1); }}
+            className="px-5 py-3 bg-white border-2 border-slate-100 hover:border-emerald-500 hover:text-emerald-600 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm"
+          >
+            TÜMÜNÜ GÖSTER
+          </button>
+        </div>
+      </div>
+
+      <div className="h-[600px] bg-slate-50 relative group">
+        {!mapLoaded ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-300 gap-4">
+            <Loader2 className="w-12 h-12 animate-spin" />
+            <p className="font-black text-xs uppercase tracking-widest">HARİTA YÜKLENİYOR...</p>
+          </div>
+        ) : filteredMapExpenses.length === 0 ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-300 gap-4">
+            <MapIcon className="w-16 h-16 opacity-20" />
+            <p className="font-black text-xs uppercase tracking-widest">GÖSTERİLECEK KONUM VERİSİ YOK</p>
+          </div>
+        ) : (
+          <LeafletMapContainer 
+            expenses={filteredMapExpenses} 
+            onAction={handleAction}
+            canProcess={isAdmin || isResponsible}
+            approverNames={getApproverNames()}
+            fitTrigger={mapFitTrigger}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fitTrigger }: { expenses: any[], onAction?: (id: string, status: string) => void, canProcess?: boolean, approverNames?: string, fitTrigger?: number }) {
+  const mapRef = useRef<any>(null);
+  const markerGroupRef = useRef<any>(null);
+
+  useEffect(() => {
+    (window as any).handleMapAction = (id: string, status: string) => {
+      if (status === 'REJECTED') {
+        const reason = prompt("Red gerekçesi giriniz:");
+        if (!reason) return;
+        (window as any).lastMapActionReason = reason;
+        if (onAction) onAction(id, status);
+      } else {
+        if (onAction) onAction(id, status);
+      }
+    };
+  }, [onAction]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !(window as any).L) return;
+    const L = (window as any).L;
+
+    if (!mapRef.current) {
+      mapRef.current = L.map("leaflet-container", {
+        center: [39.0, 35.0],
+        zoom: 6,
+        zoomControl: false,
+        attributionControl: false
+      });
+
+      L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+      }).addTo(mapRef.current);
+
+      L.control.zoom({ position: 'bottomright' }).addTo(mapRef.current);
+      markerGroupRef.current = L.featureGroup().addTo(mapRef.current);
+    }
+
+    const markers = markerGroupRef.current;
+    markers.clearLayers();
+
+    expenses.forEach((expense) => {
+      const color = expense.status === 'PENDING' ? '#f59e0b' : expense.status === 'REJECTED' ? '#ef4444' : '#312e81';
+      
+      const icon = L.divIcon({
+        className: 'custom-div-icon',
+        html: `
+          <div class="relative group">
+            <div class="w-10 h-10 rounded-2xl bg-white p-1 shadow-2xl border-2 transform group-hover:scale-110 transition-all duration-300" style="border-color: ${color}">
+              <div class="w-full h-full rounded-xl flex items-center justify-center text-[10px] font-black italic" style="background: ${color}20; color: ${color}">
+                ${expense.amount.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}
+              </div>
+            </div>
+            <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rotate-45" style="background: ${color}"></div>
+          </div>
+        `,
+        iconSize: [40, 40],
+        iconAnchor: [20, 45]
+      });
+
+      const popupContent = `
+        <div class="p-0 overflow-hidden rounded-[2rem] bg-white">
+          <div class="p-6 pb-4 border-b border-slate-50">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-2xl bg-indigo-50 flex items-center justify-center text-xs font-black text-indigo-600 italic">
+                ${expense.employee?.firstName[0]}${expense.employee?.lastName[0]}
+              </div>
+              <div>
+                <h4 class="text-xs font-black text-slate-900 uppercase italic leading-none">${expense.employee?.firstName} ${expense.employee?.lastName}</h4>
+                <p class="text-[9px] font-bold text-slate-400 uppercase italic mt-1">${expense.category}</p>
+              </div>
+            </div>
+            <h5 class="text-sm font-black text-slate-900 leading-tight mb-2">${expense.title}</h5>
+            <div class="flex items-center justify-between mt-4">
+              <span class="text-[10px] font-bold text-slate-400 italic">${new Date(expense.createdAt).toLocaleDateString('tr-TR')}</span>
+              <span class="text-lg font-black text-slate-900 italic">₺${expense.amount.toLocaleString('tr-TR')}</span>
+            </div>
+          </div>
+          ${canProcess && expense.status === 'PENDING' ? `
+            <div class="p-2 grid grid-cols-2 gap-2 bg-slate-50">
+              <button onclick="handleMapAction('${expense.id}', 'APPROVED')" class="py-3 bg-emerald-600 text-white rounded-xl text-[9px] font-black uppercase italic hover:bg-emerald-500 transition-all">ONAYLA</button>
+              <button onclick="handleMapAction('${expense.id}', 'REJECTED')" class="py-3 bg-red-600 text-white rounded-xl text-[9px] font-black uppercase italic hover:bg-red-500 transition-all">REDDET</button>
+            </div>
+          ` : `
+             <div class="p-4 bg-slate-50 text-center">
+               <span class="text-[9px] font-black uppercase italic ${expense.status === 'APPROVED' ? 'text-emerald-600' : 'text-slate-400'}">
+                 ${expense.status === 'APPROVED' ? 'ONAYLANDI' : expense.status === 'REJECTED' ? 'REDDEDİLDİ' : 'ONAY BEKLİYOR'}
+               </span>
+             </div>
+          `}
+        </div>
+      `;
+
+      L.marker([expense.latitude, expense.longitude], { icon })
+        .addTo(markers)
+        .bindPopup(popupContent, { maxWidth: 300, minWidth: 250, className: 'modern-map-popup' });
+    });
+
+    if (expenses.length > 0) {
+      mapRef.current.fitBounds(markers.getBounds(), { padding: [50, 50], maxZoom: 14 });
+    }
+
+  }, [expenses, canProcess, fitTrigger]);
+
+  return <div id="leaflet-container" className="w-full h-full" />;
+}

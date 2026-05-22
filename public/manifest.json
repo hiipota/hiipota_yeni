@@ -1,0 +1,16 @@
+{
+  "name": "Hiipota HR System",
+  "short_name": "Hiipota",
+  "description": "Premium HR, Fleet and Performance Management System",
+  "start_url": "/panel",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

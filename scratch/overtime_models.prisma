@@ -1,0 +1,103 @@
+model OvertimeConfig {
+  id                                String   @id @default(cuid())
+  tenantId                          String   @unique
+  maxYearlyOvertimeHours            Int      @default(270)
+  maxDailyWorkHours                 Int      @default(11)
+  overtimeThresholdMinutes          Int      @default(30)
+  compensationTypesAllowed          String   @default("[\"paid\", \"time_off\"]") // JSON array
+  timeOffConversionRate             Float    @default(1.5)
+  autoMealVoucherTriggerHours       Float    @default(2.0)
+  allowManualOverridePreApproval    Boolean  @default(false)
+  postApprovalRequired              Boolean  @default(true)
+  preApprovalExpiryHours            Int      @default(48)
+  approvalMechanismActive           Boolean  @default(true)
+  nightShiftStart                   String   @default("22:00")
+  nightShiftEnd                     String   @default("06:00")
+  nightShiftBonusRate               Float    @default(0.2) // %20 ek
+  rateWeekday                       Float    @default(1.5)
+  rateWeekend                       Float    @default(2.0)
+  ratePublicHoliday                 Float    @default(2.0)
+  payrollIntegrationActive          Boolean  @default(false)
+  erpType                           String   @default("GENERIC")
+  erpConfigJson                     String   @default("{}")
+  tenant                            Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model OvertimeConsent {
+  id              String   @id @default(cuid())
+  tenantId        String
+  employeeId      String
+  year            Int
+  givenDate       DateTime @default(now())
+  validUntil      DateTime
+  documentUrl     String?
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now())
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  @@unique([employeeId, year])
+}
+
+model OvertimePreApproval {
+  id              String   @id @default(cuid())
+  tenantId        String
+  employeeId      String
+  requestedDate   DateTime
+  plannedStart    DateTime
+  plannedEnd      DateTime
+  plannedHours    Float
+  reason          String
+  status          String   @default("PENDING")
+  approverId      String?
+  approvedAt      DateTime?
+  overrideReason  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  realization     OvertimeRealization?
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  @@index([tenantId])
+  @@index([employeeId])
+}
+
+model OvertimeRealization {
+  id              String   @id @default(cuid())
+  preApprovalId   String   @unique
+  actualStart     DateTime
+  actualEnd       DateTime
+  actualHours     Float
+  status          String   @default("PENDING")
+  approverId      String?
+  approvedAt      DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  preApproval     OvertimePreApproval @relation(fields: [preApprovalId], references: [id])
+}
+
+model OvertimeAuditLog {
+  id              String   @id @default(cuid())
+  tenantId        String
+  employeeId      String
+  actionType      String
+  oldValue        String?
+  newValue        String?
+  ipAddress       String?
+  userAgent       String?
+  createdAt       DateTime @default(now())
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model OvertimeBudget {
+  id              String   @id @default(cuid())
+  tenantId        String
+  departmentId    String
+  year            Int
+  month           Int
+  budgetHours     Float
+  usedHours       Float    @default(0)
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  department      Department @relation(fields: [departmentId], references: [id])
+  @@unique([tenantId, departmentId, year, month])
+}

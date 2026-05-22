@@ -1,0 +1,2 @@
+SELECT COUNT(*) FROM Tenant;
+SELECT COUNT(*) FROM Employee;

@@ -39,16 +39,9 @@ export default async function PanelLayout({
           <GlobalSearch />
           <AIInsightWidget />
 
-          {/* Fixed Version & Mascot Widget */}
-          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md p-2 pl-4 rounded-2xl border border-gray-100 dark:border-white/5 shadow-2xl animate-in slide-in-from-right-4 duration-500 group hover:scale-105 transition-transform">
+          {/* Fixed Version Widget (Shifted left to not overlap with MascotGaze) */}
+          <div className="fixed bottom-9 right-24 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-gray-100 dark:border-white/5 shadow-lg animate-in slide-in-from-right-4 duration-500 hover:scale-105 transition-transform">
             <VersionDisplay />
-            <div className="w-10 h-10 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 overflow-hidden relative">
-               <img 
-                src="/assets/hiipota-mascot.png" 
-                alt="Mascot" 
-                className="w-8 h-8 object-contain animate-float"
-              />
-            </div>
           </div>
         </div>
       </LocationGuard>

@@ -31,6 +31,45 @@ export default function Header() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const reportsMenuRef = useRef<HTMLDivElement>(null);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const reportsTimeoutRef = useRef<any>(null);
+  const settingsTimeoutRef = useRef<any>(null);
+
+  const handleReportsMouseEnter = () => {
+    if (window.innerWidth >= 768) {
+      if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current);
+      setIsReportsOpen(true);
+    }
+  };
+
+  const handleReportsMouseLeave = () => {
+    if (window.innerWidth >= 768) {
+      reportsTimeoutRef.current = setTimeout(() => {
+        setIsReportsOpen(false);
+      }, 150);
+    }
+  };
+
+  const handleSettingsMouseEnter = () => {
+    if (window.innerWidth >= 768) {
+      if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current);
+      setIsSettingsOpen(true);
+    }
+  };
+
+  const handleSettingsMouseLeave = () => {
+    if (window.innerWidth >= 768) {
+      settingsTimeoutRef.current = setTimeout(() => {
+        setIsSettingsOpen(false);
+      }, 150);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current);
+      if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -173,8 +212,8 @@ export default function Header() {
           <div 
             className="relative" 
             ref={reportsMenuRef}
-            onMouseEnter={() => { if (window.innerWidth >= 768) setIsReportsOpen(true); }}
-            onMouseLeave={() => { if (window.innerWidth >= 768) setIsReportsOpen(false); }}
+            onMouseEnter={handleReportsMouseEnter}
+            onMouseLeave={handleReportsMouseLeave}
           >
             <button 
               onClick={() => setIsReportsOpen(!isReportsOpen)}
@@ -187,14 +226,17 @@ export default function Header() {
             
             {isReportsOpen && (
               <div 
-                className="absolute top-12 left-0 w-56 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+                className="absolute top-12 left-0 w-56 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300 before:absolute before:-top-3 before:inset-x-0 before:h-3 before:content-['']"
               >
                 <ul>
                   {reportsItems.map((item, idx) => (
                     <li key={idx}>
                       <Link
                         href={item.href}
-                        onClick={() => setIsReportsOpen(false)}
+                        onClick={() => {
+                          if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current);
+                          setIsReportsOpen(false);
+                        }}
                         className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
                       >
                         <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
@@ -213,8 +255,8 @@ export default function Header() {
           <div 
             className="relative" 
             ref={settingsMenuRef}
-            onMouseEnter={() => { if (window.innerWidth >= 768) setIsSettingsOpen(true); }}
-            onMouseLeave={() => { if (window.innerWidth >= 768) setIsSettingsOpen(false); }}
+            onMouseEnter={handleSettingsMouseEnter}
+            onMouseLeave={handleSettingsMouseLeave}
           >
             <button 
               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
@@ -227,14 +269,17 @@ export default function Header() {
             
             {isSettingsOpen && (
               <div 
-                className="absolute top-12 left-0 w-60 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300"
+                className="absolute top-12 left-0 w-60 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300 before:absolute before:-top-3 before:inset-x-0 before:h-3 before:content-['']"
               >
                 <ul>
                   {settingsItems.map((item, idx) => (
                     <li key={idx}>
                       <Link
                         href={item.href}
-                        onClick={() => setIsSettingsOpen(false)}
+                        onClick={() => {
+                          if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current);
+                          setIsSettingsOpen(false);
+                        }}
                         className="flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
                       >
                         <item.icon className="w-4 h-4 text-slate-400 shrink-0" />

@@ -1,0 +1,30 @@
+model Tenant {
+  id                 String   @id @default(cuid())
+  name               String
+  slug               String   @unique
+  logo               String?
+  themeColor         String   @default("#4f46e5")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  users              User[]
+  employees          Employee[]
+  assets             Asset[]
+  announcements      Announcement[]
+  customFieldDefs    CustomFieldDefinition[]
+  performanceReviews PerformanceReview[]
+  expenses           Expense[]
+  bankAccounts       BankAccount[]
+  corporateCards     CorporateCard[]
+  performanceGoals   PerformanceGoal[]
+  activities         Activity[]
+  systemLogs         SystemLog[]
+  workflowTemplates  WorkflowTemplate[]
+  workflowInstances  WorkflowInstance[]
+  workflowPermissions WorkflowDefaultAssignee[]
+  workflowEmailTemplates WorkflowEmailTemplate[]
+  emailQueues        EmailQueue[]
+
+  @@index([slug])
+}

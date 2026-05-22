@@ -26,7 +26,7 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
-          throw new Error("E-posta ve ÅŸifre gereklidir.");
+          throw new Error("E-posta ve şifre gereklidir.");
         }
 
         const user = await prisma.user.findFirst({
@@ -40,7 +40,7 @@ export const authOptions: NextAuthOptions = {
         });
 
         if (!user || !user.passwordHash) {
-          throw new Error("KullanÄ±cÄ± bulunamadÄ±.");
+          throw new Error("Kullanıcı bulunamadı.");
         }
 
         const isPasswordValid = await bcrypt.compare(
@@ -49,7 +49,7 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isPasswordValid) {
-          throw new Error("GeÃ§ersiz ÅŸifre.");
+          throw new Error("Geçersiz şifre.");
         }
 
         return {
@@ -188,7 +188,7 @@ export const authOptions: NextAuthOptions = {
           userId: user.id,
           type: "LOGIN",
           category: "AUTH",
-          content: "Sisteme giriÅŸ yapÄ±ldÄ±.",
+          content: "Sisteme giriş yapıldı.",
           ipAddress: ip,
           metadata: { method: "Credentials" }
         });
