@@ -90,6 +90,10 @@ export const authOptions: NextAuthOptions = {
                 token.activeModules = dbUser.tenant?.activeModules || "[]";
                 token.idleTimeoutMinutes = dbUser.tenant?.idleTimeoutMinutes || 15;
                 token.twoFactorMode = dbUser.tenant?.twoFactorMode || "NONE";
+                const examsPermission = await prisma.modulePermission.findFirst({
+                  where: { userId: u.id as string, module: "EXAMS" }
+                });
+                token.hasExamsPermission = !!examsPermission;
             }
         } catch (e) {
             console.error("JWT user fetch error:", e);
@@ -136,6 +140,7 @@ export const authOptions: NextAuthOptions = {
       sUser.activeModules = token.activeModules || "[]";
       sUser.idleTimeoutMinutes = token.idleTimeoutMinutes || 15;
       sUser.twoFactorMode = token.twoFactorMode || "NONE";
+      sUser.hasExamsPermission = token.hasExamsPermission;
 
       // KICK CHECK (With In-Memory Cache)
       if (token.sessionLogId) {

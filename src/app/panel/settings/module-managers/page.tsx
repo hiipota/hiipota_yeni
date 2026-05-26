@@ -36,6 +36,7 @@ const MODULES = [
   { key: "bank", label: "Banka & Finans", icon: "💳", color: "emerald" },
   { key: "performance", label: "Performans", icon: "📈", color: "sky" },
   { key: "overtime", label: "Fazla Mesai", icon: "⏳", color: "indigo" },
+  { key: "marketplace", label: "Pazar Yeri Sepeti", icon: "🛒", color: "orange" },
 ];
 
 interface Employee { id: string; firstName: string; lastName: string; email?: string; photoUrl?: string; }

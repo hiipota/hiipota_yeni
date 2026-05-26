@@ -150,9 +150,17 @@ function Sidebar() {
     
     if (isSuperAdmin) return { ...def, id };
 
+    if (id === "exams") {
+      const hasExamsPerm = (session?.user as any)?.hasExamsPermission;
+      if (!isSuperAdmin && !isCompanyAdmin && !hasExamsPerm) {
+        return null;
+      }
+    }
+
     if (!def.isCore && !activeModules.includes(id)) return null;
     
     const permissionMap: Record<string, string> = {
+      exams: "exams.view",
       employees: "employees.view",
       leave: "leave.view",
       expense: "expense.view",
@@ -169,15 +177,20 @@ function Sidebar() {
       visitors: "visitors.view",
       surveys: "surveys.view",
       CMA: "cma.view",
-      crm: "crm.view"
+      crm: "crm.view",
+      marketplace: "marketplace.view"
     };
 
     if (isEmployee && !isCompanyAdmin) {
        if (id === "employees") return { ...def, id };
+       if (id === "marketplace") return { ...def, id };
        if (id === "onboarding_tracking") {
           return onboardingStatus.isComplete ? null : { ...def, id };
        }
        if (id === "onboarding_settings") return null;
+       if (id === "exams") {
+          return (session?.user as any)?.hasExamsPermission ? { ...def, id } : null;
+       }
        return { ...def, id };
     } else {
        if (permissionMap[id] && !hasPermission(permissionMap[id], id)) return null;
@@ -195,7 +208,7 @@ function Sidebar() {
         id: "hr",
         name: "İK Yönetimi",
         icon: Users2,
-        items: ["employees", "movements", "onboarding_tracking", "leave", "performance", "performance360", "overtime", "surveys"].map(getModule).filter(Boolean)
+        items: ["employees", "movements", "onboarding_tracking", "leave", "performance", "performance360", "overtime", "surveys", "exams"].map(getModule).filter(Boolean)
       },
       {
         id: "projects",
@@ -207,7 +220,7 @@ function Sidebar() {
         id: "ops",
         name: "Operasyon & Finans",
         icon: Coins,
-        items: ["crm", "expense", "assets", "fleet", "bank", "compliance", "visitors", "announcements"].map(getModule).filter(Boolean)
+        items: ["crm", "expense", "assets", "fleet", "bank", "compliance", "visitors", "announcements", "marketplace"].map(getModule).filter(Boolean)
       },
       {
         id: "tickets",

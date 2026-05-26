@@ -87,6 +87,7 @@ export default function DynamicTable({
   const [showSettings, setShowSettings] = useState(false);
   const [resizing, setResizing] = useState<{ key: string; startX: number; startWidth: number } | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
+  const isDraggingRef = useRef(false);
 
   const columnsRef = useRef<Column[]>(columns);
   useEffect(() => {
@@ -102,8 +103,24 @@ export default function DynamicTable({
 
   // Preference Persistence logic
   const savePrefs = useCallback(async (updatedCols: Column[], currentSort: { key: string; direction: "asc" | "desc" } | null) => {
+    // 1. LocalStorage update for instant visual persistence
     try {
       const prefs = {
+        columnOrder: updatedCols.map(c => c.key),
+        columns: updatedCols.reduce((acc, c) => ({
+          ...acc,
+          [c.key]: { visible: c.visible, width: c.width }
+        }), {}),
+        sortConfig: currentSort
+      };
+      localStorage.setItem(`table_prefs_${tableName}`, JSON.stringify(prefs));
+    } catch (err) {
+      console.error("LocalStorage save error:", err);
+    }
+
+    // 2. Server request for server-side backup persistence
+    try {
+      const serverPrefs = {
         [`table_${tableName}`]: {
           columnOrder: updatedCols.map(c => c.key),
           columns: updatedCols.reduce((acc, c) => ({
@@ -116,53 +133,85 @@ export default function DynamicTable({
       await fetch("/api/user/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preferences: prefs })
+        body: JSON.stringify({ preferences: serverPrefs })
       });
     } catch (e) {
-      console.error("Error saving table prefs:", e);
+      console.error("Error saving table prefs to server:", e);
     }
   }, [tableName]);
 
   useEffect(() => {
     const loadPrefs = async () => {
+      // 1. Try Loading from LocalStorage first (Zero network delay)
+      let localPrefsObj: any = null;
+      try {
+        const localData = localStorage.getItem(`table_prefs_${tableName}`);
+        if (localData) {
+          localPrefsObj = JSON.parse(localData);
+        }
+      } catch (err) {
+        console.error("LocalStorage load error:", err);
+      }
+
+      let finalCols: Column[] = (initialColumns || []).map(c => ({ 
+        ...c, 
+        visible: c.visible ?? true, 
+        sortable: c.sortable ?? true 
+      })) as Column[];
+
+      const applyPrefs = (prefs: any) => {
+        const orderedCols: Column[] = [];
+        prefs.columnOrder?.forEach((key: string) => {
+          const col = finalCols.find(c => c.key === key);
+          if (col) {
+            const prefCol = prefs.columns?.[key];
+            orderedCols.push({
+              ...col,
+              visible: prefCol?.visible ?? col.visible,
+              width: prefCol?.width ?? col.width
+            });
+          }
+        });
+        
+        finalCols.forEach(col => {
+          if (!orderedCols.find(c => c.key === col.key)) orderedCols.push(col);
+        });
+
+        if (prefs.sortConfig) {
+          setSortConfig(prefs.sortConfig);
+        }
+        return orderedCols;
+      };
+
+      if (localPrefsObj) {
+        setColumns(applyPrefs(localPrefsObj));
+      }
+
+      // 2. Fetch from server to sync (and fallback if local is empty)
       try {
         const res = await fetch("/api/user/preferences");
-        const json = await res.json();
-        const prefs = json.preferences?.[`table_${tableName}`];
-        
-        let finalCols: Column[] = (initialColumns || []).map(c => ({ 
-          ...c, 
-          visible: c.visible ?? true, 
-          sortable: c.sortable ?? true 
-        })) as Column[];
-
-        if (prefs) {
-          const orderedCols: Column[] = [];
-          prefs.columnOrder?.forEach((key: string) => {
-            const col = finalCols.find(c => c.key === key);
-            if (col) {
-              const prefCol = prefs.columns?.[key];
-              orderedCols.push({
-                ...col,
-                visible: prefCol?.visible ?? col.visible,
-                width: prefCol?.width ?? col.width
-              });
-            }
-          });
-          
-          finalCols.forEach(col => {
-            if (!orderedCols.find(c => c.key === col.key)) orderedCols.push(col);
-          });
-          finalCols = orderedCols;
-
-          if (prefs.sortConfig) {
-            setSortConfig(prefs.sortConfig);
+        if (res.ok) {
+          const json = await res.json();
+          const serverPrefs = json.preferences?.[`table_${tableName}`];
+          if (serverPrefs) {
+            const updatedCols = applyPrefs(serverPrefs);
+            setColumns(updatedCols);
+            
+            // Sync it back to local storage
+            try {
+              localStorage.setItem(`table_prefs_${tableName}`, JSON.stringify(serverPrefs));
+            } catch (e) {}
+          } else if (!localPrefsObj) {
+            setColumns(finalCols);
           }
+        } else if (!localPrefsObj) {
+          setColumns(finalCols);
         }
-        setColumns(finalCols);
       } catch (e) {
-        console.error("Error loading table prefs:", e);
-        setColumns((initialColumns || []).map(c => ({ ...c, visible: c.visible ?? true, sortable: c.sortable ?? true })));
+        console.error("Error loading table prefs from server:", e);
+        if (!localPrefsObj) {
+          setColumns(finalCols);
+        }
       }
     };
     loadPrefs();
@@ -389,9 +438,48 @@ export default function DynamicTable({
           <table ref={tableRef} className="w-full text-left border-collapse table-fixed">
             <thead className="bg-slate-50 dark:bg-white/5 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] italic border-b border-slate-100 dark:border-white/5">
               <tr>
-                {visibleColumns.map(c => (
-                  <th key={c.key} className={clsx("px-4 py-2 relative group select-none transition-colors", c.sortable !== false ? "cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5" : "", sortConfig?.key === c.key && "bg-indigo-50/50 dark:bg-indigo-500/10 text-indigo-600")} style={{ width: c.width }} onClick={() => c.sortable !== false && handleSort(c.key)}>
+                {visibleColumns.map((c) => (
+                  <th 
+                    key={c.key} 
+                    draggable
+                    onDragStart={(e) => {
+                      isDraggingRef.current = true;
+                      e.dataTransfer.setData("text/plain", c.key);
+                    }}
+                    onDragEnd={() => {
+                      setTimeout(() => {
+                        isDraggingRef.current = false;
+                      }, 100);
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const sourceKey = e.dataTransfer.getData("text/plain");
+                      if (!sourceKey || sourceKey === c.key) return;
+                      
+                      const sourceIdx = columns.findIndex(col => col.key === sourceKey);
+                      const targetIdx = columns.findIndex(col => col.key === c.key);
+                      if (sourceIdx === -1 || targetIdx === -1) return;
+                      
+                      const newCols = [...columns];
+                      const [moved] = newCols.splice(sourceIdx, 1);
+                      newCols.splice(targetIdx, 0, moved);
+                      setColumns(newCols);
+                      savePrefs(newCols, sortConfig);
+                    }}
+                    className={clsx(
+                      "px-4 py-2 relative group select-none transition-colors cursor-move hover:bg-slate-100 dark:hover:bg-white/5", 
+                      sortConfig?.key === c.key && "bg-indigo-50/50 dark:bg-indigo-500/10 text-indigo-600"
+                    )} 
+                    style={{ width: c.width }} 
+                    onClick={() => {
+                      if (!isDraggingRef.current && c.sortable !== false) {
+                        handleSort(c.key);
+                      }
+                    }}
+                  >
                     <div className="flex items-center gap-2">
+                      <GripVertical className="w-2.5 h-2.5 opacity-30 group-hover:opacity-100 transition-opacity cursor-move" />
                       {c.label}
                       {c.sortable !== false && (sortConfig?.key === c.key ? (sortConfig.direction === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />) : (<ArrowUpDown className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />))}
                     </div>

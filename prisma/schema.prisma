@@ -29,6 +29,7 @@ model Tenant {
   licenseStart               DateTime?
   licenseEnd                 DateTime?
   maxEmployees               Int                         @default(50)
+  capacityWarningLimit       Int                         @default(85)
   activeModules              String                      @default("[]")
   lockoutDurationMinutes     Int                         @default(60)
   passwordExpiryDays         Int                         @default(365)
@@ -174,6 +175,16 @@ model Tenant {
   fleetMailTemplates         FleetMailTemplate[]
   fuelIntegrationLogs        FuelIntegrationLog[]
 
+  marketplaceItems         MarketplaceItem[]
+  marketplaceSettings      MarketplaceSettings?
+  marketplaceLogs          MarketplaceLog[]
+  exams                    Exam[]
+  examLinks                ExamLink[]
+  examResults              ExamResult[]
+  modulePermissions        ModulePermission[]
+  examQrCodes              ExamQrCode[]
+  examOtps                 ExamOtp[]
+
   @@index([slug])
 }
 
@@ -239,6 +250,16 @@ model User {
   stepExecutions           WorkflowStepInstance[]    @relation("StepExecutor")
   workflowTokens           WorkflowToken[]
   zaman_kayitlari          ZamanKaydi[]
+
+  marketplaceItems         MarketplaceItem[]         @relation("MarketplaceItemOwner")
+  marketplaceConvBuyer     MarketplaceConversation[] @relation("MarketplaceConvBuyer")
+  marketplaceConvSeller    MarketplaceConversation[] @relation("MarketplaceConvSeller")
+  marketplaceMessages      MarketplaceMessage[]      @relation("MarketplaceMsgSender")
+  marketplaceOffers        MarketplaceOffer[]        @relation("MarketplaceOfferSender")
+  marketplaceComplaints    MarketplaceComplaint[]    @relation("MarketplaceComplaintReporter")
+  marketplaceConsent       MarketplaceConsent?       @relation("MarketplaceConsentUser")
+  marketplaceLogs          MarketplaceLog[]          @relation("MarketplaceLogUser")
+  modulePermissions        ModulePermission[]
 
   @@index([tenantId])
 }
@@ -3098,4 +3119,367 @@ model ApprovalMailTemplate {
 
   @@unique([tenantId, type])
   @@index([tenantId])
+}
+
+
+// ==========================================
+// PAZAR YERİ SEPETİ MODÜLÜ MODELLERİ
+// ==========================================
+
+model MarketplaceItem {
+  id                 String                 @id @default(cuid())
+  tenantId           String
+  ownerId            String
+  category           String
+  customCategory     String?
+  title              String
+  summary            String                 // Ön bilgilendirme metni
+  description        String                 // Ayrıntılı açıklama
+  price              Float
+  negotiable         Boolean                @default(false)
+  photos             String                 @default("[]") // JSON string array of URLs
+  video              String?                // Opsiyonel video URL
+  durationDays       Int                    @default(30)
+  externalVisibility Boolean                @default(false) // Şirket dışı görünürlük
+  status             String                 @default("ACTIVE") // ACTIVE, CLOSED, INACTIVE
+  closeReason        String?                // Ürün/Hizmet Satıldı, vb.
+  closeDescription   String?                // İsteğe bağlı kapatma açıklaması
+  viewsCount         Int                    @default(0)
+  createdAt          DateTime               @default(now())
+  expiresAt          DateTime
+  updatedAt          DateTime               @updatedAt
+
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner              User                   @relation("MarketplaceItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  conversations      MarketplaceConversation[]
+  complaints         MarketplaceComplaint[]
+
+  @@index([tenantId])
+  @@index([ownerId])
+  @@index([status])
+}
+
+model MarketplaceConversation {
+  id        String               @id @default(cuid())
+  itemId    String
+  buyerId   String
+  sellerId  String
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  item      MarketplaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  buyer     User                 @relation("MarketplaceConvBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller     User                 @relation("MarketplaceConvSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages  MarketplaceMessage[]
+  offers    MarketplaceOffer[]
+
+  @@unique([itemId, buyerId])
+  @@index([itemId])
+  @@index([buyerId])
+  @@index([sellerId])
+}
+
+model MarketplaceMessage {
+  id             String                  @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  isRead         Boolean                 @default(false)
+  createdAt      DateTime                @default(now())
+
+  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User                    @relation("MarketplaceMsgSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+model MarketplaceOffer {
+  id             String                  @id @default(cuid())
+  conversationId String
+  senderId       String
+  amount         Float
+  status         String                  @default("PENDING") // PENDING, ACCEPTED, REJECTED, COUNTERED
+  counterAmount  Float?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User                    @relation("MarketplaceOfferSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+model MarketplaceComplaint {
+  id         String          @id @default(cuid())
+  itemId     String
+  reporterId String
+  reason     String          // Sahte ilan, Uygunsuz içerik, Hakaret, Yanıltıcı bilgi, Spam, Yasaklı ürün, Dolandırıcılık şüphesi
+  note       String?
+  status     String          @default("PENDING") // PENDING, RESOLVED, DISMISSED
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  item       MarketplaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  reporter   User                    @relation("MarketplaceComplaintReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([reporterId])
+}
+
+model MarketplaceSettings {
+  id                        String   @id @default(cuid())
+  tenantId                  String   @unique
+  externalVisibilityEnabled Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  tenant                    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model MarketplaceBannedWord {
+  id        String   @id @default(cuid())
+  word      String   @unique
+  createdAt DateTime @default(now())
+}
+
+model MarketplaceCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isDefault Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model MarketplaceConsent {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  acceptedAt DateTime @default(now())
+  ipAddress  String?
+  userAgent  String?
+
+  user       User     @relation("MarketplaceConsentUser", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MarketplaceLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  action    String   // CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM, SEND_MESSAGE, OFFER_ACTION, COMPLAINT_ACTION, ADMIN_ACTION, VISIBILITY_CHANGE
+  details   String   // JSON string details
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User     @relation("MarketplaceLogUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+}
+
+
+// ==========================================
+// EXAMS MODULE MODELS
+// ==========================================
+
+model Exam {
+  id          String         @id @default(cuid())
+  tenantId    String
+  title       String
+  type        String         // ENGLISH, GERMAN, GENERAL_KNOWLEDGE, GENERAL_ABILITY
+  maxDuration Int            @default(50)
+  maxScore    Int            @default(100)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  questions   ExamQuestion[]
+  links       ExamLink[]
+  results     ExamResult[]
+
+  @@index([tenantId])
+}
+
+model ExamQuestion {
+  id             String       @id @default(cuid())
+  examId         String
+  questionText   String
+  paragraphText  String?
+  optionA        String
+  optionB        String
+  optionC        String
+  optionD        String
+  optionE        String
+  correctOption  String       // A, B, C, D, E
+  difficulty     String       // EASY, MEDIUM, HARD
+  orderNo        Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  exam           Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers        ExamAnswer[]
+
+  @@index([examId])
+}
+
+model ExamLink {
+  id             String      @id @default(cuid())
+  tenantId       String
+  examId         String
+  token          String      @unique
+  candidateName  String
+  candidateEmail String
+  purpose        String      // RECRUITMENT, INTERNAL_ASSESSMENT, ELECTIVE_TEST
+  isUsed         Boolean     @default(false)
+  expiresAt      DateTime
+  createdAt      DateTime    @default(now())
+  usedAt         DateTime?
+  ipAddress      String?
+  userAgent      String?
+
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  exam           Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  result         ExamResult?
+
+  @@index([tenantId])
+  @@index([examId])
+}
+
+model ExamResult {
+  id              String            @id @default(cuid())
+  tenantId        String
+  examId          String
+  linkId          String?           @unique
+  otpId           String?
+  candidateName   String
+  candidateEmail  String
+  correctCount    Int
+  wrongCount      Int
+  emptyCount      Int
+  score           Float
+  durationMinutes Float
+  trustScore      Float             @default(100.0)
+  aiAnalysis      String?
+  isSubmitted     Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  exam            Exam              @relation(fields: [examId], references: [id], onDelete: Cascade)
+  link            ExamLink?         @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  otp             ExamOtp?          @relation(fields: [otpId], references: [id], onDelete: SetNull)
+  answers         ExamAnswer[]
+  logs            ExamLog[]
+  securityLogs    ExamSecurityLog[]
+
+  @@index([tenantId])
+  @@index([examId])
+}
+
+model ExamAnswer {
+  id                String       @id @default(cuid())
+  resultId          String
+  questionId        String
+  selectedOption    String?      // A, B, C, D, E veya null
+  isCorrect         Boolean
+  timeSpentSeconds  Int          @default(0)
+
+  result            ExamResult   @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  question          ExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+  @@index([questionId])
+}
+
+model ExamLog {
+  id        String     @id @default(cuid())
+  resultId  String
+  logType   String     // MOUSE_MOVE, IDLE, FAST_ANSWER, BENCHMARK_ANOMALY
+  details   String
+  createdAt DateTime   @default(now())
+
+  result    ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+}
+
+model ExamSecurityLog {
+  id            String     @id @default(cuid())
+  resultId      String
+  violationType String     // TAB_CHANGE, FULLSCREEN_EXIT, COPY, PASTE, RIGHT_CLICK, DEV_TOOLS, PRINT_SCREEN
+  warningNumber Int?
+  details       String
+  createdAt     DateTime   @default(now())
+
+  result        ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+}
+
+model ModulePermission {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  module    String   // EXAMS
+  role      String   // MANAGER
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, module])
+  @@index([tenantId])
+  @@index([userId])
+}
+
+model TenantBackup {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenantName  String
+  tenantSlug  String
+  backupPath  String
+  size        Int       @default(0)
+  deletedAt   DateTime  @default(now())
+  expiresAt   DateTime
+  isPurged    Boolean   @default(false)
+  purgedAt    DateTime?
+}
+
+model ExamQrCode {
+  id          String   @id @default(cuid())
+  tenantId    String
+  token       String   @unique
+  expiresAt   DateTime
+  isActive    Boolean  @default(true)
+  isScanned   Boolean  @default(false)
+  scannedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model ExamOtp {
+  id              String            @id @default(cuid())
+  tenantId        String
+  code            String            @unique
+  expiresAt       DateTime
+  isUsed          Boolean           @default(false)
+  usedAt          DateTime?
+  isLocked        Boolean           @default(false)
+  lockedAt        DateTime?
+  lockReason      String?
+  candidateName   String?
+  candidateEmail  String?
+  examsSequence   String
+  restDurationMin Int               @default(5)
+  terminalId      String?
+  breakExpiresAt  DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  results         ExamResult[]
 }

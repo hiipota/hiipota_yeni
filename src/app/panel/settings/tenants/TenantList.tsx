@@ -144,8 +144,30 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
     try { modules = JSON.parse(tenant.activeModules || "[]"); } catch { modules = []; }
     
     if (modules.includes(modId)) {
-        modules = modules.filter((m: string) => m !== modId);
+        // Modül bağımlılık yönetimi (Öneri 2)
+        let confirmMessage = "";
+        if (modId === "exams") {
+          confirmMessage = "Dikkat: Sınav modülünü kapattığınızda, şirkete ait sınavlar, sınav linkleri ve aday sonuçları geçici olarak erişilemez olacaktır. Devam etmek istiyor musunuz?";
+        } else if (modId === "performance") {
+          confirmMessage = "Dikkat: Performans modülünü kapattığınızda, 360 Değerlendirme modülü de devre dışı kalacaktır. Devam etmek istiyor musunuz?";
+        } else {
+          confirmMessage = "Dikkat: Bu modülü kapattığınızda ilgili özellikler şirket için erişilemez olacaktır. Devam etmek istiyor musunuz?";
+        }
+        
+        if (!window.confirm(confirmMessage)) {
+          return;
+        }
+
+        if (modId === "performance") {
+          modules = modules.filter((m) => m !== "performance" && m !== "performance360");
+        } else {
+          modules = modules.filter((m) => m !== modId);
+        }
     } else {
+        if (modId === "performance360" && !modules.includes("performance")) {
+          alert("360 Değerlendirme modülünü açabilmek için öncelikle Performans modülünü açmalısınız.");
+          modules.push("performance");
+        }
         modules.push(modId);
     }
     

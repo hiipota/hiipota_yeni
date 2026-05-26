@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Settings2, Heart, Cake, Award, Save, Loader2, Building2 } from "lucide-react";
+import { Settings2, Heart, Cake, Award, Save, Loader2, Building2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import PremiumLoader from "@/components/PremiumLoader";
 import { useSearchParams } from "next/navigation";
@@ -171,6 +171,65 @@ export default function CompanySettingsPage() {
                   <p className="text-[10px] font-black text-rose-600 italic uppercase">Mutluluk köşesi şu an tüm personel için gizli.</p>
                </div>
              )}
+            </div>
+
+            {/* Kapasite Uyarı Ayarları */}
+            <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-xl overflow-hidden p-8">
+             <div className="flex items-center gap-3 mb-8">
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500 shadow-inner">
+                   <Building2 className="w-6 h-6" />
+                </div>
+                <div>
+                   <h2 className="text-lg font-black text-slate-800 italic uppercase leading-none">Kapasite Uyarı Ayarları</h2>
+                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 italic">Şirket Kapasitesi ve Bildirimler</p>
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all group gap-4">
+                   <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-amber-500 shadow-sm group-hover:scale-110 transition-transform">
+                         <Settings2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                         <p className="text-sm font-black text-slate-700 italic uppercase">Kapasite Uyarı Oranı (%)</p>
+                         <p className="text-[10px] text-slate-400 font-bold italic">Personel sayısı bu orana ulaştığında uyarı gösterilir.</p>
+                      </div>
+                   </div>
+                   <div className="flex items-center gap-2">
+                     <input 
+                       type="number" 
+                       min="10" 
+                       max="100"
+                       value={settings.capacityWarningLimit ?? 85}
+                       onChange={(e) => setSettings({ ...settings, capacityWarningLimit: parseInt(e.target.value) || 85 })}
+                       className="w-20 px-3 py-1.5 text-xs font-bold text-indigo-600 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-center"
+                     />
+                     <span className="text-xs font-black text-slate-500">%</span>
+                   </div>
+                </div>
+
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all group">
+                   <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-indigo-500 shadow-sm group-hover:scale-110 transition-transform">
+                         <Mail className="w-5 h-5" />
+                      </div>
+                      <div>
+                         <p className="text-sm font-black text-slate-700 italic uppercase">Limit Aşımında E-Posta Bildirimi</p>
+                         <p className="text-[10px] text-slate-400 font-bold italic">Kapasite uyarı limitine ulaşıldığında süper admine mail gönderilsin.</p>
+                      </div>
+                   </div>
+                   <button 
+                     onClick={() => setSettings({ 
+                       ...settings, 
+                       capacityMailNotificationEnabled: settings.capacityMailNotificationEnabled !== false ? false : true 
+                     })}
+                     className={`w-12 h-6 rounded-full transition-all relative ${settings.capacityMailNotificationEnabled !== false ? 'bg-emerald-500 shadow-lg shadow-emerald-200' : 'bg-slate-200'}`}
+                   >
+                      <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${settings.capacityMailNotificationEnabled !== false ? 'right-1' : 'left-1'}`}></div>
+                   </button>
+                </div>
+             </div>
             </div>
           </div>
 

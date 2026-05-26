@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Users, UserCheck, FileCheck, Briefcase, Star, Box, Building2, Search, X, Settings } from "lucide-react";
+import { Users, UserCheck, FileCheck, Briefcase, Star, Box, Building2, Search, X, Settings, Upload } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import AddEmployeeModal from "./AddEmployeeModal";
@@ -150,8 +150,8 @@ export default function EmployeesPage() {
                <button onClick={() => setShowAddModal(true)} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black uppercase text-[10px] italic shadow-xl shadow-indigo-600/20 active:scale-95">
                  + YENİ PERSONEL
                </button>
-               <button onClick={() => setShowBulkModal(true)} className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl border border-white/10">
-                  <FileCheck className="w-5 h-5" />
+               <button onClick={() => setShowBulkModal(true)} className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl font-black uppercase text-[10px] italic border border-white/10 flex items-center gap-2 shadow-xl active:scale-95 transition-all">
+                  <Upload className="w-4 h-4" /> TOPLU AKTARIM
                </button>
             </div>
           )}

@@ -375,3 +375,158 @@
   animation: pulseWave 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
   pointer-events: none;
 }
+
+/* Dynamic Text Fitting Utilities */
+.fit-container {
+  container-type: inline-size;
+  width: 100%;
+}
+
+/* Container-width-dependent typography */
+.fit-text-cq {
+  font-size: clamp(8px, 9cqw, 14px);
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* Dynamic Font Scaling helper classes */
+.fluid-text-xs {
+  font-size: clamp(8px, 1.2vw, 12px);
+}
+
+.fluid-text-sm {
+  font-size: clamp(9px, 1.5vw, 14px);
+}
+
+.fluid-text-base {
+  font-size: clamp(11px, 1.8vw, 16px);
+}
+
+.fluid-text-lg {
+  font-size: clamp(13px, 2.2vw, 20px);
+}
+
+
+
+/* Üst menü yatay sýkýþma ve geniþleme sistemi (Squeeze/Expand) */
+.header-segmented-bar {
+  display: flex;
+  align-items: stretch;
+  height: 2.5rem; /* h-10 = 40px yükseklik (En dar ve þýk boyutta) */
+  border: 1px solid rgba(148, 163, 184, 0.35); /* Belirgin dýþ çerçeve */
+  border-radius: 0.75rem; /* rounded-xl (Tüm elemanlarda ortak köþe yuvarlaklýðý) */
+  background-color: rgba(248, 250, 252, 0.85); /* bg-slate-50/85 */
+  backdrop-filter: blur(12px);
+  width: 100%;
+  gap: 0 !important;
+}
+
+.dark .header-segmented-bar {
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(15, 23, 42, 0.65); /* dark mode bg */
+}
+
+/* Bölmeler (Segments) - Çizgiler birbirine deðecek ve aralarýnda boþluk olmayacak */
+.header-segment {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(148, 163, 184, 0.35) !important; /* Dikey bölücü çizgiler */
+  background-color: transparent;
+  transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+  will-change: flex-grow, opacity;
+  flex: 1; /* Satýra dinamik olarak yayýlma */
+}
+
+.dark .header-segment {
+  border-right-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Son bölmenin sað çizgisi olmayacak */
+.header-segment:last-child {
+  border-right: none !important;
+}
+
+/* Kutu köþelerinin taþmasýný önlemek için ilk ve son elemanlara yuvarlatma */
+.header-segmented-bar > *:first-child,
+.header-segmented-bar > *:first-child button,
+.header-segment:first-child {
+  border-top-left-radius: 0.7rem !important;
+  border-bottom-left-radius: 0.7rem !important;
+}
+
+.header-segmented-bar > *:last-child,
+.header-segmented-bar > *:last-child button,
+.header-segment:last-child {
+  border-top-right-radius: 0.7rem !important;
+  border-bottom-right-radius: 0.7rem !important;
+}
+
+/* Arama bölmesi satýrda daha geniþ yer kaplar */
+.header-search-segment {
+  flex: 2.5;
+  min-width: 180px;
+  justify-content: flex-start;
+}
+
+/* Profil bölmesi */
+.header-profile-segment {
+  flex: 1.5;
+  min-width: 130px;
+  justify-content: flex-end;
+}
+
+/* Metin animasyonlarý - Sýkýþýrken metinlerin ezilmesini/taþmasýný önler */
+.segment-text {
+  display: inline-block;
+  max-width: 160px;
+  opacity: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease, margin 0.4s ease;
+  will-change: max-width, opacity;
+}
+
+/* Sýkýþýp geniþleyen bölmeler için (Masaüstü) */
+@media (min-width: 1024px) {
+  /* Konteyner hover edildiðinde, üzerine gelinmeyen bölmeleri sýkýþtýr */
+  .header-segmented-bar:hover .header-segment.header-compress-item:not(:hover) {
+    flex: 0.65;
+    opacity: 0.65;
+  }
+
+  /* Sýkýþan bölmelerin içindeki metinleri büzerek tamamen gizle (Daraltma seçeneði) */
+  .header-segmented-bar:hover .header-segment.header-compress-item:not(:hover) .segment-text {
+    max-width: 0px !important;
+    opacity: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  /* Üzerine gelinen bölmeyi geniþlet */
+  .header-segment.header-compress-item:hover {
+    flex: 1.5;
+    opacity: 1;
+    background-color: rgba(99, 102, 241, 0.05); /* Yumuþak hover vurgusu */
+  }
+
+  .dark .header-segment.header-compress-item:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+  }
+
+  /* Arama bölmesi hover/odak durumunda daha da geniþlesin */
+  .header-search-segment:hover,
+  .header-search-segment:focus-within {
+    flex: 3.5;
+  }
+}
+
+.header-profile-segment {
+  border-right: none !important;
+}
+

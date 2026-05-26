@@ -17,11 +17,27 @@ export async function POST(req: Request) {
   const user = session.user as any;
   const tenantId = user.tenantId;
 
+  const userPermissions = user.permissions 
+    ? (typeof user.permissions === 'string' ? JSON.parse(user.permissions) : user.permissions) 
+    : [];
+
+  const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const isCompanyAdmin = user.role === "COMPANY_ADMIN";
+  const hasPermission = (p: string) => isSuperAdmin || isCompanyAdmin || userPermissions.includes(p);
+
+  const canApproveLeaves = hasPermission("leave.approve") || hasPermission("LEAVE_APPROVE_1") || hasPermission("LEAVE_APPROVE_2");
+  const canApproveExpenses = hasPermission("expense.approve") || hasPermission("EXPENSE_APPROVE_1") || hasPermission("EXPENSE_APPROVE_2");
+  const canApproveOvertime = hasPermission("overtime.approve") || hasPermission("OVERTIME_APPROVE") || hasPermission("LEAVE_APPROVE_1") || hasPermission("EXPENSE_APPROVE_1");
+
   const results = [];
 
   for (const item of items) {
     try {
       if (item.type === 'LEAVE') {
+        if (!canApproveLeaves) {
+          results.push({ id: item.id, success: false, error: "İzin onaylama yetkiniz bulunmamaktadır." });
+          continue;
+        }
         await prisma.leaveApproval.update({
           where: { id: item.id, tenantId },
           data: {
@@ -44,6 +60,10 @@ export async function POST(req: Request) {
           // Check if all steps approved... (Simplified for now)
         }
       } else if (item.type === 'EXPENSE') {
+        if (!canApproveExpenses) {
+          results.push({ id: item.id, success: false, error: "Masraf onaylama yetkiniz bulunmamaktadır." });
+          continue;
+        }
         await prisma.expense.update({
           where: { id: item.id, tenantId },
           data: {
@@ -54,6 +74,10 @@ export async function POST(req: Request) {
           }
         });
       } else if (item.type === 'OVERTIME') {
+        if (!canApproveOvertime) {
+          results.push({ id: item.id, success: false, error: "Fazla mesai onaylama yetkiniz bulunmamaktadır." });
+          continue;
+        }
         await prisma.overtimePreApproval.update({
           where: { id: item.id, tenantId },
           data: {

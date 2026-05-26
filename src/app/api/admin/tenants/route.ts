@@ -2,16 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { backupTenant, deleteTenantData, runAutoPurge } from "@/lib/tenant-backup";
 
 /**
  * GET /api/admin/tenants
- * Süper Admin: Tüm şirketleri listeler
- * ID parametresi varsa tek şirketi döndürür
+ * SÃ¼per Admin: TÃ¼m ÅŸirketleri listeler
+ * ID parametresi varsa tek ÅŸirketi dÃ¶ndÃ¼rÃ¼r
  */
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    // Sadece Süper Admin tüm listeyi görebilir, ancak kendi şirketini görebilir
+    // Sadece SÃ¼per Admin tÃ¼m listeyi gÃ¶rebilir, ancak kendi ÅŸirketini gÃ¶rebilir
     const userTenantId = session?.user?.tenantId;
     if (!userTenantId) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
     
@@ -75,12 +76,12 @@ export async function GET(req: NextRequest) {
 
 /**
  * PATCH /api/admin/tenants
- * Şirket bilgilerini güncelleme (Örn: isActive)
+ * Åirket bilgilerini gÃ¼ncelleme (Ã–rn: isActive)
  */
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
+    return NextResponse.json({ error: "Sadece SÃ¼per Admin bu iÅŸlemi yapabilir" }, { status: 403 });
   }
 
   try {
@@ -97,18 +98,18 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: true, tenant: updated });
   } catch (error) {
     console.error("Tenant update error:", error);
-    return NextResponse.json({ error: "Güncelleme başarısız" }, { status: 500 });
+    return NextResponse.json({ error: "GÃ¼ncelleme baÅŸarÄ±sÄ±z" }, { status: 500 });
   }
 }
 
 /**
  * POST /api/admin/tenants
- * Yeni Şirket Ekle (Sadece Süper Admin)
+ * Yeni Åirket Ekle (Sadece SÃ¼per Admin)
  */
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
+    return NextResponse.json({ error: "Sadece SÃ¼per Admin bu iÅŸlemi yapabilir" }, { status: 403 });
   }
 
   try {
@@ -116,16 +117,16 @@ export async function POST(req: NextRequest) {
     const { name, logoUrl, adminName, adminEmail, maxEmployees, licenseEnd, contractUrl } = body;
 
     if (!name || !adminEmail || !adminName) {
-      return NextResponse.json({ error: "Eksik bilgi: Şirket Adı, Admin Adı veya Maili gerekli" }, { status: 400 });
+      return NextResponse.json({ error: "Eksik bilgi: Åirket AdÄ±, Admin AdÄ± veya Maili gerekli" }, { status: 400 });
     }
 
     // Email check
     const existingUser = await prisma.user.findUnique({ where: { email: adminEmail } });
     if (existingUser) {
-      return NextResponse.json({ error: "Bu email adresi zaten kullanımda." }, { status: 400 });
+      return NextResponse.json({ error: "Bu email adresi zaten kullanÄ±mda." }, { status: 400 });
     }
 
-    // Şirketi oluştur ve aynı transaction içinde User ve Employee oluştur
+    // Åirketi oluÅŸtur ve aynÄ± transaction iÃ§inde User ve Employee oluÅŸtur
     const result = await prisma.$transaction(async (tx) => {
       // 1. Create Tenant
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now().toString().slice(-4);
@@ -154,7 +155,7 @@ export async function POST(req: NextRequest) {
       });
 
       // 3. Create initial empty Employee linked to this User
-      // Bu sayede kişi ilk girdiğinde onboarding akışına (ya da personel bilgilerini tamamlama ekranına) düşebilir.
+      // Bu sayede kiÅŸi ilk girdiÄŸinde onboarding akÄ±ÅŸÄ±na (ya da personel bilgilerini tamamlama ekranÄ±na) dÃ¼ÅŸebilir.
       const names = adminName.split(" ");
       const lastName = names.length > 1 ? names.pop()! : "";
       const firstName = names.join(" ");
@@ -166,8 +167,8 @@ export async function POST(req: NextRequest) {
           firstName,
           lastName,
           email: adminEmail,
-          department: "Yönetim",
-          title: "Şirket Yöneticisi",
+          department: "YÃ¶netim",
+          title: "Åirket YÃ¶neticisi",
           hireDate: new Date(),
           employmentStatus: "ACTIVE",
         }
@@ -179,6 +180,62 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, tenant: result });
   } catch (error: any) {
     console.error("Tenant create error:", error);
-    return NextResponse.json({ error: "Şirket eklenirken hata oluştu", details: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Åirket eklenirken hata oluÅŸtu", details: error.message }, { status: 500 });
+  }
+}
+
+
+/**
+ * DELETE /api/admin/tenants
+ * Şirket Silme, Yedekleme ve Sistemden Tamamen Kaldırma (Sadece Süper Admin)
+ */
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
+  }
+
+  try {
+    await runAutoPurge();
+  } catch (purgeError) {
+    console.error("Auto purge error:", purgeError);
+  }
+
+  try {
+    const id = req.nextUrl.searchParams.get("id");
+    if (!id) {
+      return NextResponse.json({ error: "Silinecek şirket ID'si gerekli" }, { status: 400 });
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { id }
+    });
+
+    if (!tenant) {
+      return NextResponse.json({ error: "Şirket bulunamadı" }, { status: 404 });
+    }
+
+    const backupResult = await backupTenant(id);
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 90);
+
+    await prisma.tenantBackup.create({
+      data: {
+        tenantId: id,
+        tenantName: tenant.name,
+        tenantSlug: tenant.slug,
+        backupPath: backupResult.backupPath,
+        size: backupResult.size,
+        expiresAt
+      }
+    });
+
+    await deleteTenantData(id);
+
+    return NextResponse.json({ success: true, message: "Şirket başarıyla yedeklendi ve silindi." });
+  } catch (error: any) {
+    console.error("Tenant delete error:", error);
+    return NextResponse.json({ error: "Şirket silinirken bir hata oluştu", details: error.message }, { status: 500 });
   }
 }

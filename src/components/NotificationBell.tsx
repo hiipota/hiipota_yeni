@@ -124,7 +124,7 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute top-16 right-0 w-[400px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 shadow-2xl rounded-[2.5rem] overflow-hidden z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="absolute top-16 right-0 w-[400px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-100 dark:border-white/10 shadow-2xl rounded-xl overflow-hidden z-[100] animate-in fade-in slide-in-from-top-4 duration-300">
           <div className="p-6 border-b border-slate-50 dark:border-white/5 flex items-center justify-between bg-slate-50/50 dark:bg-white/5">
             <div>
               <h3 className="font-black text-slate-900 dark:text-white text-base uppercase tracking-tighter italic">Bildirim Merkezi</h3>
@@ -258,4 +258,5 @@ export default function NotificationBell() {
     </div>
   );
 }
+
 

@@ -35,6 +35,15 @@ export default withAuth(
       if (path.startsWith("/panel/performance") && !activeModules.includes("performance")) {
         return NextResponse.redirect(new URL("/panel", req.url));
       }
+      if (path.startsWith("/panel/marketplace") && !activeModules.includes("marketplace")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
+      }
+      if (path.startsWith("/panel/crm") && !activeModules.includes("crm")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
+      }
+      if (path.startsWith("/panel/exams") && !activeModules.includes("exams")) {
+        return NextResponse.redirect(new URL("/panel", req.url));
+      }
     }
 
     return NextResponse.next();

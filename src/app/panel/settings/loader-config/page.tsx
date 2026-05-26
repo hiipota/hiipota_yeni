@@ -10,7 +10,7 @@ import {
 import ModuleBanner from "@/components/ModuleBanner";
 
 
-const TurkishFlagIcon = ({ className = "w-6.5 h-6.5" }: { className?: string }) => {
+const TurkishFlagIcon = ({ className = "w-5.5 h-5.5" }: { className?: string }) => {
   return (
     <div className={`relative rounded-full overflow-hidden flex items-center justify-center bg-[#e30a17] shrink-0 border border-red-700/20 shadow-[0_2px_5px_rgba(0,0,0,0.2)] ${className}`}>
       <svg viewBox="0 0 100 100" className="w-[85%] h-[85%] select-none pointer-events-none">
@@ -221,7 +221,7 @@ export default function LoaderConfigPage() {
       desc: "Şirketinizin yüklediği logo. (Süper Admin için Türk Bayrağı)",
       category: "Klasik",
       icon: isSuperAdmin ? (
-        <TurkishFlagIcon className="w-7 h-7" />
+        <TurkishFlagIcon className="w-5.5 h-5.5" />
       ) : logoUrl ? (
         <div className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center shadow animate-pulse">
           <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-0.5" />
@@ -237,7 +237,7 @@ export default function LoaderConfigPage() {
       name: "Türk Bayrağı",
       desc: "Kırmızı zemin üzerine beyaz ay-yıldızlı Türk bayrağı.",
       category: "Klasik",
-      icon: <TurkishFlagIcon className="w-7 h-7" />,
+      icon: <TurkishFlagIcon className="w-5.5 h-5.5" />,
     },
     {
       id: "cat",
@@ -856,7 +856,7 @@ export default function LoaderConfigPage() {
 
               {/* Önizleme Barı */}
               <div className="py-6 px-3 bg-slate-50/50 dark:bg-black/10 rounded-2xl border border-slate-100 dark:border-white/5 relative flex flex-col items-center justify-center">
-                <div className="relative h-1.5 bg-slate-200/50 dark:bg-white/10 rounded-full w-full overflow-visible">
+                <div className="relative h-2.5 bg-slate-200/50 dark:bg-white/10 rounded-full w-full overflow-visible">
                   <div
                     className={"absolute left-0 top-0 bottom-0 rounded-full flex items-center " + selectedBarStyleObj.previewClass}
                     style={{ 
@@ -869,11 +869,11 @@ export default function LoaderConfigPage() {
                     {loaderBarTrail && [...Array(4)].map((_, i) => (
                       <div 
                         key={i} 
-                        className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center"
+                        className="absolute right-0 top-1/2 -translate-y-[20%] translate-x-1/2 flex items-center justify-center"
                         style={{
                           marginRight: ((i + 1) * 14) + "px",
                           opacity: 0.6 - (i * 0.15),
-                          transform: "translate(50%, -50%) scale(" + (1 - (i + 1) * 0.15) + ")",
+                          transform: "translate(50%, -20%) scale(" + (1 - (i + 1) * 0.15) + ")",
                           zIndex: 10 - i,
                           pointerEvents: 'none'
                         }}
@@ -883,7 +883,7 @@ export default function LoaderConfigPage() {
                     ))}
 
                     {/* Ana İkon */}
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center z-20">
+                    <div className="absolute right-0 top-1/2 -translate-y-[20%] translate-x-1/2 flex items-center justify-center z-20">
                       {renderPreviewIcon(false)}
                     </div>
                   </div>

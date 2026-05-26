@@ -5500,3 +5500,12 @@ Unknown field `systemCode` for select statement on model `Employee`. Available o
 [DEBUG] Where Clause: {}
 [DEBUG] Success! Found 50 unique records (originally 50). Total: 763
 [DEBUG] Success! Found 50 unique records (originally 50). Total: 763
+[2026-05-22T05:06:05.460Z] REQ_DEBUG -> User: melis.yilmaz@teknopark.com, Role: EMPLOYEE, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq","OR":[{"employeeId":"cmp2prmq60008czmqs8nkokn3"},{"approvals":{"some":{"approverId":"cmp2prmq60008czmqs8nkokn3"}}}]}
+[DEBUG] Success! Found 28 unique records (originally 28). Total: 28
+[2026-05-22T05:51:28.301Z] REQ_DEBUG -> User: melis.yilmaz@teknopark.com, Role: EMPLOYEE, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq","OR":[{"employeeId":"cmp2prmq60008czmqs8nkokn3"},{"approvals":{"some":{"approverId":"cmp2prmq60008czmqs8nkokn3"}}}]}
+[DEBUG] Success! Found 28 unique records (originally 28). Total: 28
+[2026-05-24T11:57:21.408Z] REQ_DEBUG -> User: admin@teknopark.com, Role: COMPANY_ADMIN, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq"}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 175

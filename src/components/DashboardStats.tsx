@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { clsx } from "clsx";
 import { 
   ChevronRight, Users, Briefcase, Megaphone, PieChart, 
@@ -43,6 +43,120 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
   const [systemStats, setSystemStats] = useState<{ dbSize: string, startDate: string, endDate: string } | null>(null);
 
   const expandedStat = React.useMemo(() => stats.find(s => s.id === expandedId), [stats, expandedId]);
+
+  const detailPanelRef = useRef<HTMLDivElement>(null);
+  
+  useEffect(() => {
+    if (expandedId) {
+      setTimeout(() => {
+        detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    }
+  }, [expandedId]);
+
+  const getTableColumns = (statId: string) => {
+    const cols = [];
+    const showCompany = !!isSuperAdmin;
+
+    switch (statId) {
+      case "employees":
+        if (showCompany) {
+          cols.push({
+            key: "company",
+            label: "ŞİRKET İSMİ",
+            width: "150px",
+            render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
+          });
+        }
+        cols.push(
+          { key: "name", label: "AD SOYAD", width: "200px" },
+          { key: "title", label: "UNVAN", width: "150px" },
+          { key: "dept", label: "DEPARTMAN", width: "150px" }
+        );
+        break;
+
+      case "assets":
+        if (showCompany) {
+          cols.push({
+            key: "company",
+            label: "ŞİRKET İSMİ",
+            width: "150px",
+            render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
+          });
+        }
+        cols.push(
+          { key: "name", label: "VARLIK ADI", width: "200px" },
+          { key: "type", label: "TÜR", width: "150px" },
+          { key: "employee", label: "ZİMMETLİ PERSONEL", width: "180px" }
+        );
+        break;
+
+      case "performance":
+        if (showCompany) {
+          cols.push({
+            key: "company",
+            label: "ŞİRKET İSMİ",
+            width: "150px",
+            render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
+          });
+        }
+        cols.push(
+          { key: "employee", label: "PERSONEL", width: "200px" },
+          { 
+            key: "score", 
+            label: "SKOR", 
+            width: "120px", 
+            render: (val: any) => React.createElement("span", { className: "px-2 py-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg font-bold" }, val ? `%${val * 20}` : "%0")
+          },
+          { key: "period", label: "DÖNEM", width: "150px" }
+        );
+        break;
+
+      case "announcements":
+        if (showCompany) {
+          cols.push({
+            key: "company",
+            label: "ŞİRKET İSMİ",
+            width: "150px",
+            render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
+          });
+        }
+        cols.push(
+          { key: "title", label: "BAŞLIK", width: "250px" },
+          { 
+            key: "priority", 
+            label: "ÖNCELİK", 
+            width: "120px",
+            render: (val: any) => {
+              const colors: Record<string, string> = { HIGH: "text-rose-500 bg-rose-50 dark:bg-rose-500/10", MEDIUM: "text-amber-500 bg-amber-50 dark:bg-amber-500/10", LOW: "text-slate-500 bg-slate-50 dark:bg-slate-500/10" };
+              return React.createElement("span", { className: `px-2 py-0.5 rounded text-[9px] font-bold ${colors[val] || colors.LOW}` }, val || "DÜŞÜK");
+            }
+          },
+          { key: "status", label: "DURUM", width: "120px" }
+        );
+        break;
+
+      case "onboarding":
+        cols.push(
+          { key: "name", label: "BELGE ADI", width: "250px" },
+          { 
+            key: "status", 
+            label: "DURUM", 
+            width: "150px",
+            render: (val: any) => {
+              const labels: Record<string, string> = { APPROVED: "Onaylandı", SUBMITTED: "İncelemede", PENDING: "Bekliyor" };
+              const colors: Record<string, string> = { APPROVED: "text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10", SUBMITTED: "text-blue-600 bg-blue-50 dark:bg-blue-500/10", PENDING: "text-slate-400 bg-slate-50 dark:bg-slate-500/10" };
+              return React.createElement("span", { className: `px-2 py-1 rounded-lg text-[9px] font-bold ${colors[val] || colors.PENDING}` }, labels[val] || "Bekliyor");
+            }
+          }
+        );
+        break;
+
+      default:
+        break;
+    }
+    return cols;
+  };
 
   const fetchSystemStats = () => {
     if (isSuperAdmin) {
@@ -187,88 +301,81 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
         })}
       </div>
 
-      {/* 2. Isolated Full-Screen Modal Analysis */}
+      {/* 2. Detail Analysis Panel (Rendered Inline Below Cards Grid) */}
       {expandedStat && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 md:p-12">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-slate-950/80 backdrop-blur-xl animate-in fade-in duration-300"
-            onClick={() => setExpandedId(null)}
-          />
+        <div ref={detailPanelRef} className="relative w-full mt-6 bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-xl border border-slate-100 dark:border-white/5 flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-4 duration-300 min-h-[500px]">
           
-          {/* Modal Container */}
-          <div className="relative w-full max-w-7xl h-full max-h-[90vh] bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl border border-white/10 flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
-            
-            {/* Header */}
-            <div className="p-8 border-b border-slate-100 dark:border-white/5 flex items-center justify-between bg-slate-50/50 dark:bg-white/5">
-              <div className="flex items-center gap-6">
-                <div className={clsx("w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-xl", expandedStat.colorClass)}>
-                  {expandedStat.icon}
-                </div>
-                <div>
-                  <p className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.3em] italic mb-1">STRATEJİK ANALİZ RAPORU</p>
-                  <h2 className="text-3xl font-black text-slate-900 dark:text-white uppercase italic tracking-tighter">
-                    {expandedStat.value} {expandedStat.title}
-                  </h2>
-                </div>
+          {/* Header */}
+          <div className="p-6 border-b border-slate-100 dark:border-white/5 flex items-center justify-between bg-slate-50/50 dark:bg-white/5">
+            <div className="flex items-center gap-4">
+              <div className={clsx("w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-md", expandedStat.colorClass)}>
+                {expandedStat.icon}
               </div>
-              <button 
-                onClick={() => setExpandedId(null)}
-                className="p-4 bg-slate-100 dark:bg-white/10 text-slate-500 hover:text-rose-500 rounded-2xl transition-all"
-              >
-                <X className="w-6 h-6" />
-              </button>
+              <div>
+                <p className="text-[9px] font-black text-indigo-500 uppercase tracking-[0.2em] italic mb-0.5">STRATEJİK ANALİZ RAPORU</p>
+                <h2 className="text-xl font-black text-slate-900 dark:text-white uppercase italic tracking-tight">
+                  {expandedStat.value} {expandedStat.title}
+                </h2>
+              </div>
             </div>
+            <button 
+              onClick={() => setExpandedId(null)}
+              className="p-2.5 bg-slate-100 dark:bg-white/10 text-slate-500 hover:text-rose-500 rounded-xl transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-            {/* Content: Scrollable area */}
-            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-               {expandedStat.detailType === 'table' && expandedStat.columns && (
-                  <div className="rounded-[2.5rem] overflow-hidden border border-slate-100 dark:border-white/5 bg-white dark:bg-slate-950 shadow-sm min-h-[400px]">
-                    <DynamicTable 
-                      apiEndpoint={expandedStat.apiEndpoint || ""} 
-                      columns={expandedStat.columns}
-                      initialData={expandedStat.data}
-                      tableName={`dash_modal_${expandedStat.id}`}
-                      isSuperAdmin={isSuperAdmin}
-                    />
-                  </div>
-               )}
+          {/* Content: Scrollable area */}
+          <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+             {expandedStat.detailType === 'table' && (
+                <div className="rounded-[2rem] overflow-hidden border border-slate-100 dark:border-white/5 bg-white dark:bg-slate-950 shadow-sm min-h-[350px]">
+                  <DynamicTable 
+                    apiEndpoint={expandedStat.apiEndpoint || ""} 
+                    columns={expandedStat.columns || getTableColumns(expandedStat.id)}
+                    initialData={expandedStat.data}
+                    tableName={`dash_inline_${expandedStat.id}`}
+                    isSuperAdmin={isSuperAdmin}
+                  />
+                </div>
+             )}
 
-               {expandedStat.detailType === 'custom' && expandedStat.id === 'activeUsers' && (
-                 <div className="bg-slate-50 dark:bg-white/5 rounded-[2.5rem] p-4">
-                    <ActiveUsersDetail isSuperAdmin={isSuperAdmin} onRefreshStats={fetchSystemStats} />
-                 </div>
-               )}
-
-               {expandedStat.detailType === 'custom' && ['total_assets', 'available_assets', 'assigned_assets', 'pert_assets'].includes(expandedStat.id) && (
-                 <div className="bg-slate-50 dark:bg-white/5 rounded-[2.5rem] p-4">
-                    <AssetStatsDetail isSuperAdmin={isSuperAdmin} statId={expandedStat.id} apiEndpoint={expandedStat.apiEndpoint || ""} />
-                 </div>
-               )}
-
-               {expandedStat.detailType === 'system' && systemStats && (
-                 <SystemHealthDetail stats={systemStats} onRefresh={fetchSystemStats} />
-               )}
-            </div>
-
-            {/* Footer */}
-            <div className="p-6 border-t border-slate-100 dark:border-white/5 flex justify-between items-center bg-slate-50/50 dark:bg-white/5">
-               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.4em] italic">Hiipota Strategic Intelligence • Veri Güvenliği Aktif</p>
-               <div className="flex gap-4">
-                  <Link 
-                    href={expandedStat.detailPageUrl || "#"}
-                    className="px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-black uppercase italic shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2"
-                  >
-                    <ExternalLink className="w-4 h-4" /> TAM SAYFAYA GİT
-                  </Link>
-                  <button 
-                    onClick={() => setExpandedId(null)}
-                    className="px-8 py-3 bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 rounded-2xl text-xs font-black uppercase italic hover:bg-slate-300 dark:hover:bg-white/20 transition-all"
-                  >
-                    KAPAT
-                  </button>
+             {expandedStat.detailType === 'custom' && expandedStat.id === 'activeUsers' && (
+               <div className="bg-slate-50 dark:bg-white/5 rounded-[2rem] p-4">
+                  <ActiveUsersDetail isSuperAdmin={isSuperAdmin} onRefreshStats={fetchSystemStats} />
                </div>
-            </div>
+             )}
+
+             {expandedStat.detailType === 'custom' && ['total_assets', 'available_assets', 'assigned_assets', 'pert_assets'].includes(expandedStat.id) && (
+               <div className="bg-slate-50 dark:bg-white/5 rounded-[2rem] p-4">
+                  <AssetStatsDetail isSuperAdmin={isSuperAdmin} statId={expandedStat.id} apiEndpoint={expandedStat.apiEndpoint || ""} />
+               </div>
+             )}
+
+             {expandedStat.detailType === 'system' && systemStats && (
+               <SystemHealthDetail stats={systemStats} onRefresh={fetchSystemStats} />
+             )}
+          </div>
+
+          {/* Footer */}
+          <div className="p-4 border-t border-slate-100 dark:border-white/5 flex justify-between items-center bg-slate-50/50 dark:bg-white/5">
+             <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.3em] italic">Hiipota Strategic Intelligence • Veri Güvenliği Aktif</p>
+             <div className="flex gap-2">
+                {expandedStat.detailPageUrl && (
+                  <Link 
+                    href={expandedStat.detailPageUrl}
+                    className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase italic shadow-md transition-all flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> TAM SAYFAYA GİT
+                  </Link>
+                )}
+                <button 
+                  onClick={() => setExpandedId(null)}
+                  className="px-6 py-2.5 bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 rounded-xl text-[10px] font-black uppercase italic hover:bg-slate-300 dark:hover:bg-white/20 transition-all"
+                >
+                  KAPAT
+                </button>
+             </div>
           </div>
         </div>
       )}

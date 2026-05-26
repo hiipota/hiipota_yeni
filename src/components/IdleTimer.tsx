@@ -7,25 +7,25 @@ import { Clock, LogOut } from "lucide-react";
 import { clsx } from "clsx";
 
 const FALLBACK_IDLE_MINUTES = 15;
-const WARNING_THRESHOLD = 60; // Son 60 saniyede turuncu uyarı
-const CRITICAL_THRESHOLD = 30; // Son 30 saniyede kırmızı kritik
+const WARNING_THRESHOLD = 60; // Son 60 saniyede turuncu uyarÄ±
+const CRITICAL_THRESHOLD = 30; // Son 30 saniyede kÄ±rmÄ±zÄ± kritik
 const POLL_INTERVAL_MS = 5 * 60 * 1000; // Her 5 dakikada bir API'yi kontrol et
 
 export default function IdleTimer() {
   const { data: session } = useSession();
 
-  // Session'dan başlangıç değerini al
+  // Session'dan baÅŸlangÄ±Ã§ deÄŸerini al
   const sessionMinutes = (session?.user as any)?.idleTimeoutMinutes ?? FALLBACK_IDLE_MINUTES;
 
-  // Gerçek aktif süre (API'den güncel değer alınabilir)
+  // GerÃ§ek aktif sÃ¼re (API'den gÃ¼ncel deÄŸer alÄ±nabilir)
   const [idleMinutes, setIdleMinutes] = useState<number>(sessionMinutes);
   const [timeLeft, setTimeLeft] = useState<number>(sessionMinutes * 60);
 
-  // Ref'ler: event listener ve interval içinden güncel değerlere erişmek için
+  // Ref'ler: event listener ve interval iÃ§inden gÃ¼ncel deÄŸerlere eriÅŸmek iÃ§in
   const idleTimeRef = useRef<number>(sessionMinutes * 60);
   const timeLeftRef = useRef<number>(sessionMinutes * 60);
 
-  // Session'dan gelen başlangıç değerini uygula
+  // Session'dan gelen baÅŸlangÄ±Ã§ deÄŸerini uygula
   useEffect(() => {
     const secs = sessionMinutes * 60;
     setIdleMinutes(sessionMinutes);
@@ -34,7 +34,7 @@ export default function IdleTimer() {
     timeLeftRef.current = secs;
   }, [sessionMinutes]);
 
-  // ✅ Periyodik API kontrolü: admin süreyi değiştirirse aktif session güncellenir
+  // âœ… Periyodik API kontrolÃ¼: admin sÃ¼reyi deÄŸiÅŸtirirse aktif session gÃ¼ncellenir
   useEffect(() => {
     const fetchCurrentTimeout = async () => {
       try {
@@ -46,16 +46,16 @@ export default function IdleTimer() {
         if (newMinutes !== idleMinutes) {
           const newSecs = newMinutes * 60;
           setIdleMinutes(newMinutes);
-          // Kalan süreyi de güncelle (mevcut süre > yeni max ise kırp)
+          // Kalan sÃ¼reyi de gÃ¼ncelle (mevcut sÃ¼re > yeni max ise kÄ±rp)
           setTimeLeft((prev) => Math.min(prev, newSecs));
           idleTimeRef.current = newSecs;
         }
       } catch (_) {
-        // Sessizce başarısız ol, mevcut değerle devam et
+        // Sessizce baÅŸarÄ±sÄ±z ol, mevcut deÄŸerle devam et
       }
     };
 
-    // İlk mount'ta da çek (session güncel olmayabilir)
+    // Ä°lk mount'ta da Ã§ek (session gÃ¼ncel olmayabilir)
     fetchCurrentTimeout();
 
     const pollInterval = setInterval(fetchCurrentTimeout, POLL_INTERVAL_MS);
@@ -96,6 +96,7 @@ export default function IdleTimer() {
           body: JSON.stringify({ reason: "AUTO" }),
         }).finally(() => {
           localStorage.removeItem("user-profile-override");
+          localStorage.removeItem("active_route_alarm");
           signOut({ callbackUrl: "/" });
         });
         return;
@@ -122,7 +123,7 @@ export default function IdleTimer() {
 
   return (
     <div
-      title={`${idleMinutes} dk hareketsizlik sonrası otomatik çıkış.`}
+      title={`${idleMinutes} dk hareketsizlik sonrasÄ± otomatik Ã§Ä±kÄ±ÅŸ.`}
       className={clsx(
         "flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm transition-all duration-500 cursor-default select-none",
         isCritical

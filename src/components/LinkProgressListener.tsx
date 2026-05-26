@@ -8,7 +8,7 @@ import {
   Cat, Dog, Turtle, Rabbit
 } from "lucide-react";
 
-const TurkishFlagIcon = ({ className = "w-7 h-7" }: { className?: string }) => {
+const TurkishFlagIcon = ({ className = "w-5.5 h-5.5" }: { className?: string }) => {
   return (
     <div className={`relative rounded-full overflow-hidden flex items-center justify-center bg-[#e30a17] shrink-0 border border-red-700/20 shadow-[0_2px_5px_rgba(0,0,0,0.2)] ${className}`}>
       <svg viewBox="0 0 100 100" className="w-[85%] h-[85%] select-none pointer-events-none">
@@ -218,7 +218,7 @@ export default function LinkProgressListener() {
 
     switch (loaderIcon) {
       case "flag_tr":
-        return <TurkishFlagIcon className={isTrail ? "w-5.5 h-5.5" : "w-7 h-7"} />;
+        return <TurkishFlagIcon className={isTrail ? "w-4.5 h-4.5" : "w-5.5 h-5.5"} />;
       case "cat":
         return <div className={`w-7 h-7 text-amber-600 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Cat className="w-4.5 h-4.5" /></div>;
       case "dog":
@@ -233,7 +233,7 @@ export default function LinkProgressListener() {
         return <div className={`w-7 h-7 text-rose-500 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Car className="w-4.5 h-4.5" /></div>;
       case "logo":
         if (isSuperAdmin) {
-          return <TurkishFlagIcon className={isTrail ? "w-5.5 h-5.5" : "w-7 h-7"} />;
+          return <TurkishFlagIcon className={isTrail ? "w-4.5 h-4.5" : "w-5.5 h-5.5"} />;
         }
         if (logoUrl) {
           return (
@@ -277,7 +277,7 @@ export default function LinkProgressListener() {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 h-1.5 bg-indigo-100 dark:bg-white/10 z-[99999] pointer-events-none transition-opacity duration-300"
+      className="fixed top-0 left-0 right-0 h-2.5 bg-indigo-100 dark:bg-white/10 z-[99999] pointer-events-none transition-opacity duration-300"
       style={{ opacity: active ? 1 : 0 }}
     >
       <div
@@ -288,11 +288,11 @@ export default function LinkProgressListener() {
         {loaderBarTrail && [...Array(4)].map((_, i) => (
           <div 
             key={i} 
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center"
+            className="absolute right-0 top-1/2 -translate-y-[20%] translate-x-1/2 flex items-center justify-center"
             style={{
               marginRight: `${(i + 1) * 14}px`,
               opacity: 0.6 - (i * 0.15),
-              transform: `translate(50%, -50%) scale(${1 - (i + 1) * 0.15})`,
+              transform: `translate(50%, -20%) scale(${1 - (i + 1) * 0.15})`,
               zIndex: 10 - i,
               pointerEvents: 'none'
             }}
@@ -302,7 +302,7 @@ export default function LinkProgressListener() {
         ))}
 
         {/* Ana İkon */}
-        <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 flex items-center justify-center z-20">
+        <div className="absolute right-0 top-1/2 -translate-y-[20%] translate-x-1/2 flex items-center justify-center z-20">
           {renderLoaderIcon(false)}
         </div>
       </div>

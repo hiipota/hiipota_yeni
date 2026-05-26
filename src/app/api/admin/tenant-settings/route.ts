@@ -19,10 +19,13 @@ export async function GET(req: NextRequest) {
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: targetTenantId },
-    select: { settingsJson: true },
+    select: { settingsJson: true, capacityWarningLimit: true },
   });
 
-  return NextResponse.json(JSON.parse(tenant?.settingsJson || "{}"));
+  const settings = JSON.parse(tenant?.settingsJson || "{}");
+  settings.capacityWarningLimit = tenant?.capacityWarningLimit ?? 85;
+
+  return NextResponse.json(settings);
 }
 
 export async function PATCH(req: NextRequest) {
@@ -43,7 +46,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const newSettings = await req.json();
+    const body = await req.json();
+    const { capacityWarningLimit, ...newSettings } = body;
     const applyAll = searchParams.get("applyAll") === "true" && session.user.role === "SUPER_ADMIN";
 
     if (applyAll) {
@@ -51,9 +55,15 @@ export async function PATCH(req: NextRequest) {
       for (const tenant of allTenants) {
         const currentSettings = JSON.parse(tenant.settingsJson || "{}");
         const mergedSettings = { ...currentSettings, ...newSettings };
+        const updateData: any = {
+          settingsJson: JSON.stringify(mergedSettings)
+        };
+        if (capacityWarningLimit !== undefined) {
+          updateData.capacityWarningLimit = parseInt(capacityWarningLimit);
+        }
         await prisma.tenant.update({
           where: { id: tenant.id },
-          data: { settingsJson: JSON.stringify(mergedSettings) },
+          data: updateData,
         });
       }
       return NextResponse.json({ success: true, message: "Tüm şirketler başarıyla güncellendi" });
@@ -67,9 +77,16 @@ export async function PATCH(req: NextRequest) {
     const currentSettings = JSON.parse(tenant?.settingsJson || "{}");
     const mergedSettings = { ...currentSettings, ...newSettings };
 
+    const updateData: any = {
+      settingsJson: JSON.stringify(mergedSettings),
+    };
+    if (capacityWarningLimit !== undefined) {
+      updateData.capacityWarningLimit = parseInt(capacityWarningLimit);
+    }
+
     await prisma.tenant.update({
       where: { id: targetTenantId },
-      data: { settingsJson: JSON.stringify(mergedSettings) },
+      data: updateData,
     });
 
     return NextResponse.json({ success: true });

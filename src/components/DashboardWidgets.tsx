@@ -690,9 +690,22 @@ export function HeaderWidgetSummary() {
         .catch(() => {});
     };
     fetchAll();
-    const interval = setInterval(fetchAll, 300000); 
-    return () => clearInterval(interval);
   }, [prefs]);
+
+  useEffect(() => {
+    if (!prefs || !data) return;
+    const fetchInterval = () => {
+      const url = `/api/live-info?lat=${prefs.weather?.lat || 41.013}&lon=${prefs.weather?.lon || 28.949}&types=weather,traffic`;
+      fetch(url)
+        .then(res => res.json())
+        .then(d => {
+          setData((prev: any) => (prev ? { ...prev, ...d } : d));
+        })
+        .catch(() => {});
+    };
+    const interval = setInterval(fetchInterval, 600000); // 10 minutes (600,000 ms)
+    return () => clearInterval(interval);
+  }, [prefs, !!data]);
 
   const getWeatherIcon = (cond: string) => {
     if (!cond) return <Sun className="w-4 h-4 text-amber-500" />;
@@ -721,7 +734,7 @@ export function HeaderWidgetSummary() {
                             trafficLoc.toLowerCase().includes("körfez"));
 
   return (
-    <div className="hidden lg:flex items-center gap-8 mr-6 border-r border-slate-200 dark:border-slate-800 pr-6">
+    <div className="hidden lg:flex items-center gap-6">
       {prefs.weather?.enabled && (
         <div onClick={() => openModal("WEATHER")} className="flex flex-col items-end cursor-pointer group">
           <div className="flex items-center gap-2.5 text-[13.8px] font-black text-slate-800 dark:text-white group-hover:text-blue-500 transition-colors italic">
@@ -1809,3 +1822,5 @@ function TrafficRouteMap({
     />
   );
 }
+
+

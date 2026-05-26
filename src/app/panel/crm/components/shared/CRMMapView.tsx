@@ -13,6 +13,11 @@ interface CRMMapViewProps {
 
 export default function CRMMapView({ leads, focusCoord }: CRMMapViewProps) {
   const [mapLoaded, setMapLoaded] = useState(false);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).L) {
+      setMapLoaded(true);
+    }
+  }, []);
   const [filter, setFilter] = useState<'ALL' | 'VISITED' | 'PLANNING' | 'NONE'>('ALL');
 
   const filteredLeads = leads.filter(l => {
@@ -208,3 +213,4 @@ function LeafletMapContainer({ leads, focusCoord }: { leads: Lead[], focusCoord?
 
   return <div id="crm-map-container" className="w-full h-full" />;
 }
+

@@ -1,0 +1,160 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import crypto from "crypto";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "yetkisiz erişim" }, { status: 401 });
+    }
+
+    const userRole = (session.user as any).role;
+    const activeModules = JSON.parse((session.user as any).activeModules || "[]");
+    if (userRole !== "SUPER_ADMIN" && !activeModules.includes("exams")) {
+      return NextResponse.json({ error: "Sınav mödülü bu şirket için aktif değil." }, { status: 403 });
+    }
+    const userId = (session.user as any).id;
+    const tenantId = (session.user as any).tenantId;
+
+    // Mödül sörümlüsü yetki köntrölü
+    const isMödülePermission = await prisma.modulePermission.findFirst({
+      where: { tenantId, userId, module: "EXAMS" }
+    });
+
+    const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isMödülePermission;
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Sınav linki oluşturma yetkiniz yok" }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const { candidateName, candidateEmail, examType, purpose, durationHours } = body;
+
+    if (!candidateName || !candidateEmail || !examType || !purpose) {
+      return NextResponse.json({ error: "Lütfen tüm zorunlu alanları doldurun" }, { status: 400 });
+    }
+
+    // Exam bul
+    const targetTenantId = userRole === "SUPER_ADMIN" && body.tenantId ? body.tenantId : tenantId;
+    const exam = await prisma.exam.findFirst({
+      where: { tenantId: targetTenantId, type: examType }
+    });
+
+    if (!exam) {
+      return NextResponse.json({ error: "Bü şirket için belirtilen sınav tipi tanımlı değil" }, { status: 404 });
+    }
+
+    // Expiration date
+    const hours = Math.max(1, Math.min(48, durationHours || 1));
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + hours);
+
+    // Tahmin edilemez siğned token üretimi
+    const token = crypto.randomBytes(24).toString("hex");
+
+    const link = await prisma.examLink.create({
+      data: {
+        tenantId: targetTenantId,
+        examId: exam.id,
+        token,
+        candidateName,
+        candidateEmail,
+        purpose,
+        expiresAt
+      }
+    });
+
+    return NextResponse.json({ 
+      success: true, 
+      token: link.token,
+      url: `/exam/start/${link.token}`
+    });
+  } catch (error: any) {
+    console.error("Link oluşturma hatası:", error);
+    return NextResponse.json({ error: "Sunucu hatası ölüştü" }, { status: 500 });
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "yetkisiz erişim" }, { status: 401 });
+    }
+
+    const userRole = (session.user as any).role;
+    const userId = (session.user as any).id;
+    const tenantId = (session.user as any).tenantId;
+
+    const isMödülePermission = await prisma.modulePermission.findFirst({
+      where: { tenantId, userId, module: "EXAMS" }
+    });
+
+    const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isMödülePermission;
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "yetkisiz erişim" }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const filterTenantId = userRole === "SUPER_ADMIN" && searchParams.get("tenantId") 
+      ? searchParams.get("tenantId")! 
+      : tenantId;
+
+    const links = await prisma.examLink.findMany({
+      where: { tenantId: filterTenantId },
+      include: {
+        exam: {
+          select: { title: true, type: true }
+        },
+        result: {
+          select: { score: true, scoreStatus: true } as any
+        }
+      },
+      orderBy: { createdAt: "desc" }
+    });
+
+    return NextResponse.json({ success: true, links });
+  } catch (error: any) {
+    return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+    }
+
+    const userRole = (session.user as any).role;
+    if (userRole !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const idsParam = searchParams.get("ids");
+    if (!idsParam) {
+      return NextResponse.json({ error: "Silinecek ID listesi belirtilmedi" }, { status: 400 });
+    }
+
+    const ids = idsParam.split(",");
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "Geçersiz ID listesi" }, { status: 400 });
+    }
+
+    const deleteResult = await prisma.examLink.deleteMany({
+      where: {
+        id: {
+          in: ids
+        }
+      }
+    });
+
+    return NextResponse.json({ success: true, count: deleteResult.count });
+  } catch (error: any) {
+    console.error("ExamLink DELETE error:", error);
+    return NextResponse.json({ error: "Sunucu hatası oluştu" }, { status: 500 });
+  }
+}

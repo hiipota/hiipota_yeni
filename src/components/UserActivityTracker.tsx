@@ -30,7 +30,7 @@ export default function UserActivityTracker() {
         signOut({ callbackUrl: "/?reason=kicked", redirect: true });
       }
     } catch (e) {
-      console.error("Heartbeat failed", e);
+      console.warn("Heartbeat failed", e);
     }
   }, [session, pathname]);
 

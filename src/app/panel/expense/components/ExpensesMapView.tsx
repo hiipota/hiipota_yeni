@@ -36,6 +36,11 @@ export default function ExpensesMapView({
   isResponsible,
   getApproverNames
 }: ExpensesMapViewProps) {
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).L) {
+      setMapLoaded(true);
+    }
+  }, [setMapLoaded]);
   
   const filteredMapExpenses = expenses.filter(e => {
     const hasCoord = e.latitude && e.longitude;
@@ -253,3 +258,4 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
   return <div id="leaflet-container" className="w-full h-full" />;
 }
+

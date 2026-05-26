@@ -1,4 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
+﻿const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 async function main() {
@@ -130,7 +130,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(),
-      expenseDate: new Date(Date.now() - 86400000 * 2) 
+      expenseDate: new Date(Date.now() - 86400000 * 2),
+      latitude: 41.0422,
+      longitude: 29.0073
     },
     { 
       title: 'Taksi - Şişli/Levent Arası', 
@@ -142,7 +144,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(),
-      expenseDate: new Date(Date.now() - 86400000 * 5) 
+      expenseDate: new Date(Date.now() - 86400000 * 5),
+      latitude: 41.0606,
+      longitude: 28.9877
     },
     { 
       title: 'Ekip Yemeği - Kadıköy Moda', 
@@ -153,7 +157,9 @@ async function main() {
       budgetCode: 'BDG-03',
       status: 'PENDING',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date(Date.now() - 86400000 * 1) 
+      expenseDate: new Date(Date.now() - 86400000 * 1),
+      latitude: 40.9910,
+      longitude: 29.0270
     },
     { 
       title: 'Aylık Otopark Aboneliği - Ataşehir Ofis', 
@@ -164,7 +170,9 @@ async function main() {
       budgetCode: 'BDG-03',
       status: 'APPROVED',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date()
+      expenseDate: new Date(),
+      latitude: 40.9847,
+      longitude: 29.1067
     },
     { 
       title: 'Yabancı Müşteri Ağırlama - Sarıyer Boğaz', 
@@ -175,7 +183,9 @@ async function main() {
       budgetCode: 'BDG-02',
       status: 'PENDING',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date(Date.now() - 86400000 * 3) 
+      expenseDate: new Date(Date.now() - 86400000 * 3),
+      latitude: 41.1667,
+      longitude: 29.0500
     },
     { 
       title: 'Havaalanı Transfer - Sabiha Gökçen (VIP)', 
@@ -187,7 +197,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(Date.now() - 86400000 * 1),
-      expenseDate: new Date(Date.now() - 86400000 * 4) 
+      expenseDate: new Date(Date.now() - 86400000 * 4),
+      latitude: 40.9000,
+      longitude: 29.2833
     },
     { 
       title: 'Proje Toplantısı İkram - Maslak Plaza', 
@@ -198,7 +210,9 @@ async function main() {
       budgetCode: 'BDG-01',
       status: 'APPROVED',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date(Date.now() - 86400000 * 2) 
+      expenseDate: new Date(Date.now() - 86400000 * 2),
+      latitude: 41.1127,
+      longitude: 29.0224
     },
     { 
       title: 'Metrobüs ve Marmaray Ulaşım Giderleri - İstanbul', 
@@ -210,7 +224,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(),
-      expenseDate: new Date(Date.now() - 86400000 * 7) 
+      expenseDate: new Date(Date.now() - 86400000 * 7),
+      latitude: 41.0182,
+      longitude: 28.9744
     },
 
     // --- ANADOLU (2 Adet) ---
@@ -224,7 +240,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(),
-      expenseDate: new Date(Date.now() - 86400000 * 10) 
+      expenseDate: new Date(Date.now() - 86400000 * 10),
+      latitude: 39.9208,
+      longitude: 32.8541
     },
     { 
       title: 'Saha Denetimi Araç Kiralama - Kayseri', 
@@ -235,7 +253,9 @@ async function main() {
       budgetCode: 'BDG-02',
       status: 'PENDING',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date(Date.now() - 86400000 * 1) 
+      expenseDate: new Date(Date.now() - 86400000 * 1),
+      latitude: 38.7205,
+      longitude: 35.4826
     },
 
     // --- YURTDIŞI (EUR/USD) (2 Adet) ---
@@ -248,7 +268,9 @@ async function main() {
       budgetCode: 'BDG-01',
       status: 'PENDING',
       paymentStatus: 'UNPAID',
-      expenseDate: new Date(Date.now() - 86400000 * 3) 
+      expenseDate: new Date(Date.now() - 86400000 * 3),
+      latitude: 52.5200,
+      longitude: 13.4050
     },
     { 
       title: 'Müşteri İş Yemeği - San Francisco (350 USD)', 
@@ -260,7 +282,9 @@ async function main() {
       status: 'APPROVED',
       paymentStatus: 'PAID',
       paidAt: new Date(),
-      expenseDate: new Date(Date.now() - 86400000 * 6) 
+      expenseDate: new Date(Date.now() - 86400000 * 6),
+      latitude: 37.7749,
+      longitude: -122.4194
     }
   ];
 

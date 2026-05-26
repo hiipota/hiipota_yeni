@@ -3,7 +3,7 @@ import {
   Megaphone, Wallet, CreditCard, ShieldCheck, Clock, CalendarDays, 
   Car, Users2, ClipboardList, Settings, Kanban, PieChart, Database, 
   Shield, BarChart, Activity, Building2, BrainCircuit, Package, Brain,
-  FileText, FileCheck, Palmtree, Radar, ArrowLeftRight, Timer, UserCheck, Handshake
+  FileText, FileCheck, Palmtree, Radar, ArrowLeftRight, Timer, UserCheck, Handshake, ShoppingBasket
 } from "lucide-react";
 
 export const MENU_DEFINITIONS: Record<string, any> = {
@@ -28,7 +28,9 @@ export const MENU_DEFINITIONS: Record<string, any> = {
   visitors: { name: "Ziyaretçi Yönetimi", href: "/panel/visitors", icon: UserCheck, isCore: true },
   reports: { name: "Raporlar", href: "/panel/reports", icon: PieChart, isCore: true },
   surveys: { name: "Çalışan Memnuniyeti Anketi", href: "/panel/surveys", icon: Brain, isCore: false },
+  marketplace: { name: "Pazar Yeri Sepeti", href: "/panel/marketplace", icon: ShoppingBasket, isCore: false },
   crm: { name: "Müşteri İlişkileri Yönetimi CRM", href: "/panel/crm", icon: Handshake, isCore: false },
+  exams: { name: "Sınav Modülü", href: "/panel/exams", icon: ClipboardCheck, isCore: false },
 };
 
 export const TOGGLEABLE_MODULES = Object.entries(MENU_DEFINITIONS)

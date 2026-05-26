@@ -70,7 +70,8 @@ export async function sendMail(
   to: string,
   subject: string,
   htmlBody: string,
-  settings?: SmtpSettings | null
+  settings?: SmtpSettings | null,
+  cc?: string
 ): Promise<MailSendResult> {
   if (DEV_MODE || !settings?.host) {
     console.log("📧 [MAIL SİMÜLASYON]", { to, subject });
@@ -89,6 +90,7 @@ export async function sendMail(
     await transporter.sendMail({
       from: `"${settings.fromName}" <${settings.fromEmail}>`,
       to,
+      cc,
       subject,
       html: htmlBody,
     });

@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+﻿import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
 const prisma: any = new PrismaClient()
@@ -368,7 +368,16 @@ async function main() {
     }
 
     // 5. Masraf Kayıtları (En az 4)
+    const seedLocs = [
+      { lat: 41.1127, lng: 29.0224 }, // Maslak
+      { lat: 41.0422, lng: 29.0073 }, // Besiktas
+      { lat: 40.9910, lng: 29.0270 }, // Kadikoy
+      { lat: 41.0606, lng: 28.9877 }, // Sisli
+      { lat: 41.0267, lng: 29.0150 }, // Uskudar
+      { lat: 40.9780, lng: 28.8710 }  // Bakirkoy
+    ];
     for (let i = 0; i < 6; i++) {
+      const loc = seedLocs[i % seedLocs.length];
       await prisma.expense.create({
         data: {
           tenantId: tenant.id,
@@ -377,7 +386,9 @@ async function main() {
           amount: 500 + (i * 250),
           currency: "TRY",
           category: "Ulaşım/Yemek",
-          status: i % 3 === 0 ? "APPROVED" : "PENDING"
+          status: i % 3 === 0 ? "APPROVED" : "PENDING",
+          latitude: loc.lat,
+          longitude: loc.lng
         }
       });
     }
@@ -959,7 +970,9 @@ async function seedFixedTestData(passwordHash: string) {
       amount: 1250.50,
       currency: 'TRY',
       category: 'Yemek',
-      status: 'PENDING'
+      status: 'PENDING',
+      latitude: 41.0422,
+      longitude: 29.0073
     }
   });
 

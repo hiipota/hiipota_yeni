@@ -13,6 +13,18 @@ export async function GET() {
   const user = session.user as any;
   const tenantId = user.tenantId;
 
+  const userPermissions = user.permissions 
+    ? (typeof user.permissions === 'string' ? JSON.parse(user.permissions) : user.permissions) 
+    : [];
+
+  const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const isCompanyAdmin = user.role === "COMPANY_ADMIN";
+  const hasPermission = (p: string) => isSuperAdmin || isCompanyAdmin || userPermissions.includes(p);
+
+  const canApproveLeaves = hasPermission("leave.approve") || hasPermission("LEAVE_APPROVE_1") || hasPermission("LEAVE_APPROVE_2");
+  const canApproveExpenses = hasPermission("expense.approve") || hasPermission("EXPENSE_APPROVE_1") || hasPermission("EXPENSE_APPROVE_2");
+  const canApproveOvertime = hasPermission("overtime.approve") || hasPermission("OVERTIME_APPROVE") || hasPermission("LEAVE_APPROVE_1") || hasPermission("EXPENSE_APPROVE_1");
+
   // Find the employee record for the current user
   const currentEmployee = await prisma.employee.findFirst({
     where: { userId: user.id, tenantId },
@@ -27,7 +39,7 @@ export async function GET() {
   }
 
   // 1. Leave Approvals
-  const pendingLeaves = await prisma.leaveApproval.findMany({
+  const pendingLeaves = canApproveLeaves ? await prisma.leaveApproval.findMany({
     where: {
       approverId: currentEmployee?.id || "admin-view",
       status: "PENDING",
@@ -43,7 +55,7 @@ export async function GET() {
         }
       }
     }
-  });
+  }) : [];
 
   // Calculate clashes for each leave request
   const leavesWithClashes = await Promise.all(pendingLeaves.map(async (l) => {
@@ -62,7 +74,7 @@ export async function GET() {
   }));
 
   // 2. Expenses
-  const pendingExpenses = await prisma.expense.findMany({
+  const pendingExpenses = canApproveExpenses ? await prisma.expense.findMany({
     where: {
       status: "PENDING",
       tenantId,
@@ -73,10 +85,10 @@ export async function GET() {
         select: { firstName: true, lastName: true, photoUrl: true, department: true }
       }
     }
-  });
+  }) : [];
 
   // 3. Overtime
-  const pendingOvertime = await prisma.overtimePreApproval.findMany({
+  const pendingOvertime = canApproveOvertime ? await prisma.overtimePreApproval.findMany({
     where: {
       status: "PENDING",
       tenantId,
@@ -87,7 +99,7 @@ export async function GET() {
         select: { firstName: true, lastName: true, photoUrl: true, department: true }
       }
     }
-  });
+  }) : [];
 
   // 4. Workflow Steps
   const pendingWorkflows = await prisma.workflowStepInstance.findMany({
@@ -192,7 +204,7 @@ export async function GET() {
 
   // 5. History (Approved or Rejected)
   const [historyLeaves, historyExpenses, historyOvertime] = await Promise.all([
-    prisma.leaveApproval.findMany({
+    canApproveLeaves ? prisma.leaveApproval.findMany({
       where: {
         approverId: currentEmployee?.id || "admin-view",
         status: { in: ["APPROVED", "REJECTED"] },
@@ -208,8 +220,8 @@ export async function GET() {
       },
       take: 50,
       orderBy: { updatedAt: "desc" }
-    }),
-    prisma.expense.findMany({
+    }) : Promise.resolve([]),
+    canApproveExpenses ? prisma.expense.findMany({
       where: {
         status: { in: ["APPROVED", "REJECTED"] },
         tenantId,
@@ -220,8 +232,8 @@ export async function GET() {
       },
       take: 50,
       orderBy: { updatedAt: "desc" }
-    }),
-    prisma.overtimePreApproval.findMany({
+    }) : Promise.resolve([]),
+    canApproveOvertime ? prisma.overtimePreApproval.findMany({
       where: {
         status: { in: ["APPROVED", "REJECTED"] },
         tenantId,
@@ -232,7 +244,7 @@ export async function GET() {
       },
       take: 50,
       orderBy: { updatedAt: "desc" }
-    })
+    }) : Promise.resolve([])
   ]);
 
   const history = [
