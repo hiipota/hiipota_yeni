@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -159,9 +159,9 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
         }
 
         if (modId === "performance") {
-          modules = modules.filter((m) => m !== "performance" && m !== "performance360");
+          modules = modules.filter((m: string) => m !== "performance" && m !== "performance360");
         } else {
-          modules = modules.filter((m) => m !== modId);
+          modules = modules.filter((m: string) => m !== modId);
         }
     } else {
         if (modId === "performance360" && !modules.includes("performance")) {

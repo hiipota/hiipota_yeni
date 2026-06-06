@@ -21,12 +21,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       customFieldValues: { include: { definition: true } },
       documents: true,
       offboardingRecord: true,
+      employmentHistories: true,
       subordinates1: { select: { id: true, firstName: true, lastName: true, title: true, department: true, photoUrl: true } },
       subordinates2: { select: { id: true, firstName: true, lastName: true, title: true, department: true, photoUrl: true } },
+      leaveApprovals1: { select: { id: true, firstName: true, lastName: true, title: true, department: true, photoUrl: true } },
+      leaveApprovals2: { select: { id: true, firstName: true, lastName: true, title: true, department: true, photoUrl: true } },
     },
   });
 
-  if (!employee) return NextResponse.json({ error: "Personel bulunamadı" }, { status: 404 });
+  if (!employee) return NextResponse.json({ error: "Personel bulunamadıı" }, { status: 404 });
 
   const isSuperAdmin = session.user.role === "SUPER_ADMIN";
 
@@ -60,7 +63,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const existing = await prisma.employee.findUnique({ where: { id: params.id } });
-  if (!existing) return NextResponse.json({ error: "Personel bulunamadı" }, { status: 404 });
+  if (!existing) return NextResponse.json({ error: "Personel bulunamadıı" }, { status: 404 });
 
   const isSuperAdmin = session.user.role === "SUPER_ADMIN";
   const canEdit = isSuperAdmin || session.user.role === "COMPANY_ADMIN" || session.user.role === "HR_ADMIN";
@@ -111,6 +114,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       seniorityDate: body.seniorityDate ? new Date(body.seniorityDate) : null,
       terminationDate: body.terminationDate ? new Date(body.terminationDate) : null,
       contractType: body.contractType || null,
+      workMode: body.workMode || null,
+      hrNotes: body.hrNotes || null,
       salary: body.salary ? parseFloat(String(body.salary)) : null,
       iban: body.iban || null,
       leaveApprover1Id: body.leaveApprover1Id || null,

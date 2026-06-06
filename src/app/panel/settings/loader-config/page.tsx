@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
-  Zap, Trophy, Car, Image as ImageIcon, Loader2, Sparkles, RefreshCw, Rocket, Flame, Heart, Star, Plane, Ghost, Orbit, User as UserIcon, Cat, Dog, Turtle, Rabbit,
+  Zap, Trophy, Car, Image as ImageIcon, Loader2, Sparkles, RefreshCw, Rocket, Flame, Heart, Star, Plane, Ghost, Orbit, User as UserIcon, Cat, Dog, Turtle, Rabbit, Train,
   Volume2, Palette, Sliders, CheckCircle2
 } from "lucide-react";
 import ModuleBanner from "@/components/ModuleBanner";
+import { getLoaderIcon, barStylesMap, playLoaderChime, loaderKeyframes } from "@/utils/loaderConstants";
 
 
-const TurkishFlagIcon = ({ className = "w-5.5 h-5.5" }: { className?: string }) => {
+const TurkishFlagIcon = ({ className = "w-7 h-7" }: { className?: string }) => {
   return (
     <div className={`relative rounded-full overflow-hidden flex items-center justify-center bg-[#e30a17] shrink-0 border border-red-700/20 shadow-[0_2px_5px_rgba(0,0,0,0.2)] ${className}`}>
       <svg viewBox="0 0 100 100" className="w-[85%] h-[85%] select-none pointer-events-none">
@@ -41,7 +42,10 @@ export default function LoaderConfigPage() {
   const [loaderBarStyle, setLoaderBarStyle] = useState<string>("tr");
   const [loaderBarTrail, setLoaderBarTrail] = useState<boolean>(false);
   const [loaderSoundEnabled, setLoaderSoundEnabled] = useState<boolean>(false);
+  const [loaderSoundType, setLoaderSoundType] = useState<string>("chime");
+  const [loaderSoundVolume, setLoaderSoundVolume] = useState<number>(50);
   const [loaderSpeed, setLoaderSpeed] = useState<string>("normal");
+  const [loaderPerformanceMode, setLoaderPerformanceMode] = useState<boolean>(false);
   const [applyAll, setApplyAll] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [initialLoading, setInitialLoading] = useState<boolean>(true);
@@ -91,7 +95,10 @@ export default function LoaderConfigPage() {
           setLoaderBarStyle(settings.loaderBarStyle || "tr");
           setLoaderBarTrail(settings.loaderBarTrail || false);
           setLoaderSoundEnabled(settings.loaderSoundEnabled || false);
+          setLoaderSoundType(settings.loaderSoundType || "chime");
+          setLoaderSoundVolume(settings.loaderSoundVolume ?? 50);
           setLoaderSpeed(settings.loaderSpeed || "normal");
+          setLoaderPerformanceMode(settings.loaderPerformanceMode || false);
         }
       } catch (err) {
         console.error("Ayarlar yüklenemedi:", err);
@@ -125,7 +132,7 @@ export default function LoaderConfigPage() {
 
   // Dynamic preview loop logic to simulate progress bar and play sound at 100%
   useEffect(() => {
-    const duration = loaderSpeed === "slow" ? 8000 : loaderSpeed === "fast" ? 2000 : 4000;
+    let speedVal = Number(loaderSpeed); if (isNaN(speedVal)) speedVal = 50; const duration = 8000 - ((speedVal - 1) * (7500 / 99));
     const intervalTime = 50;
     const step = (100 / (duration / intervalTime));
 
@@ -143,31 +150,10 @@ export default function LoaderConfigPage() {
     }, intervalTime);
 
     return () => clearInterval(interval);
-  }, [loaderSpeed, loaderSoundEnabled]);
+  }, [loaderSpeed, loaderSoundEnabled, loaderSoundType, loaderSoundVolume]);
 
   const playPreviewChime = () => {
-    try {
-      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContext) return;
-      const ctx = new AudioContext();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(800, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.15);
-      
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-      
-      osc.start();
-      osc.stop(ctx.currentTime + 0.15);
-    } catch (e) {
-      console.error("Chime error:", e);
-    }
+    playLoaderChime(loaderSoundType, loaderSoundVolume);
   };
 
   const handleSave = async () => {
@@ -187,6 +173,8 @@ export default function LoaderConfigPage() {
           loaderBarStyle,
           loaderBarTrail,
           loaderSoundEnabled,
+          loaderSoundType,
+          loaderSoundVolume,
           loaderSpeed
         }),
       });
@@ -216,12 +204,115 @@ export default function LoaderConfigPage() {
 
     const iconOptions = [
     {
+      id: "swan",
+      name: "Zarif Kuğu",
+      desc: "Su dalgaları eşliğinde süzülen asil bir kuğu.",
+      category: "Büyülü",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <svg viewBox="0 0 64 64" className="w-6 h-6 text-white drop-shadow-md animate-bounce" style={{ animationDuration: '3s' }}>
+            <path d="M 20 40 C 10 40 10 50 20 50 C 30 50 35 45 40 40 C 45 35 45 20 50 15 C 55 10 60 15 55 20 C 50 25 45 40 30 50 C 15 60 5 50 10 40 Z" fill="#f8fafc" />
+            <circle cx="51" cy="17" r="1.5" fill="#0f172a" />
+            <path d="M 54 18 Q 58 20 56 22 L 53 19 Z" fill="#fb923c" />
+          </svg>
+        </div>
+      ),
+    },
+    {
+      id: "shooting_star",
+      name: "Kayan Yıldız",
+      desc: "Arkasından yıldız tozları saçan büyülü bir yıldız.",
+      category: "Büyülü",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <svg viewBox="0 0 64 64" className="w-6 h-6 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.8)] animate-pulse">
+            <path d="M 32 10 L 38 25 L 54 25 L 41 35 L 46 50 L 32 40 L 18 50 L 23 35 L 10 25 L 26 25 Z" fill="currentColor" />
+          </svg>
+        </div>
+      ),
+    },
+    {
+      id: "butterfly",
+      name: "Mistik Kelebek",
+      desc: "Kanat çırparak uçan mor, sihirli bir kelebek.",
+      category: "Büyülü",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <svg viewBox="0 0 64 64" className="w-6 h-6 drop-shadow-md">
+            <path d="M 32 32 Q 10 10 5 30 Q 15 40 32 32 Z" fill="#d946ef" opacity="0.8" />
+            <path d="M 32 32 Q 54 10 59 30 Q 49 40 32 32 Z" fill="#c026d3" opacity="0.8" />
+            <rect x="31" y="25" width="2" height="15" rx="1" fill="#4a044e" />
+          </svg>
+        </div>
+      ),
+    },    {
+      id: "arrow",
+      name: "Hedefe Giden Ok",
+      desc: "Yaydan çıkmış, hedefe doğru hızla ilerleyen ok.",
+      category: "Klasik",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <svg viewBox="0 0 100 100" className="w-6 h-6 text-slate-700 drop-shadow-md animate-pulse">
+            <line x1="10" y1="50" x2="80" y2="50" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+            <polygon points="80,35 100,50 80,65" fill="currentColor" />
+            <line x1="15" y1="50" x2="0" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            <line x1="25" y1="50" x2="10" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            <line x1="15" y1="50" x2="0" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            <line x1="25" y1="50" x2="10" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+        </div>
+      ),
+    },    {
+      id: "magic_carpet",
+      name: "Uçan Halı",
+      desc: "Doğu masallarından fırlamış süzülen sihirli halı.",
+      category: "Eğlenceli",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <svg viewBox="0 0 64 32" className="w-6 h-6 drop-shadow-md animate-bounce" style={{ animationDuration: '2s' }}>
+            <path d="M4 20 Q 20 8, 32 20 T 60 20 L 58 24 Q 42 12, 30 24 T 2 24 Z" fill="#8b5cf6" />
+            <path d="M8 21 Q 20 11, 32 21 T 56 21" stroke="#fbbf24" strokeWidth="1.5" fill="none" />
+            <line x1="4" y1="20" x2="1" y2="22" stroke="#fbbf24" strokeWidth="1" />
+            <line x1="2" y1="24" x2="0" y2="26" stroke="#fbbf24" strokeWidth="1" />
+            <line x1="60" y1="20" x2="63" y2="22" stroke="#fbbf24" strokeWidth="1" />
+            <line x1="58" y1="24" x2="61" y2="26" stroke="#fbbf24" strokeWidth="1" />
+          </svg>
+          <Sparkles className="absolute -top-1 right-0 w-2 h-2 text-yellow-400 animate-pulse" />
+        </div>
+      ),
+    },
+    {
+      id: "steam_train",
+      name: "Buharlı Tren (Sağa)",
+      desc: "Dumanı tüten, sağa doğru giden nostaljik tren.",
+      category: "Eğlenceli",
+      icon: (
+        <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+          <div className="absolute -top-1 right-2 w-1 h-1 bg-stone-400 rounded-full animate-ping opacity-70" style={{ animationDuration: '1s' }} />
+          <div className="absolute -top-3 right-3 w-1.5 h-1.5 bg-stone-400 rounded-full animate-ping opacity-50" style={{ animationDuration: '1s', animationDelay: '0.3s' }} />
+          <div className="absolute -top-5 right-4 w-2 h-2 bg-stone-400 rounded-full animate-ping opacity-30" style={{ animationDuration: '1s', animationDelay: '0.6s' }} />
+          <span className="text-xl inline-block transform -scale-x-100 animate-bounce">🚂</span>
+        </div>
+      ),
+    },
+    {
+      id: "train",
+      name: "Tren",
+      desc: "İlerleyen sevimli bir tren simgesi.",
+      category: "Eğlenceli",
+      icon: (
+        <div className="w-7 h-7 text-stone-600 flex items-center justify-center drop-shadow animate-bounce">
+          <Train className="w-4.5 h-4.5" />
+        </div>
+      ),
+    },
+    {
       id: "logo",
       name: "Şirket Logosu",
       desc: "Şirketinizin yüklediği logo. (Süper Admin için Türk Bayrağı)",
       category: "Klasik",
       icon: isSuperAdmin ? (
-        <TurkishFlagIcon className="w-5.5 h-5.5" />
+        <TurkishFlagIcon className="w-7 h-7" />
       ) : logoUrl ? (
         <div className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center shadow animate-pulse">
           <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-0.5" />
@@ -237,7 +328,7 @@ export default function LoaderConfigPage() {
       name: "Türk Bayrağı",
       desc: "Kırmızı zemin üzerine beyaz ay-yıldızlı Türk bayrağı.",
       category: "Klasik",
-      icon: <TurkishFlagIcon className="w-5.5 h-5.5" />,
+      icon: <TurkishFlagIcon className="w-7 h-7" />,
     },
     {
       id: "cat",
@@ -404,6 +495,53 @@ export default function LoaderConfigPage() {
 
   const barStyleOptions = [
     {
+      id: "aurora",
+      name: "Kuzey Işıkları",
+      desc: "Mor, yeşil ve mavi tonların büyülü dalgalanması.",
+      style: {
+        background: "linear-gradient(90deg, #10b981, #3b82f6, #8b5cf6, #14b8a6, #10b981)",
+        backgroundSize: "400% 100%",
+      },
+      previewClass: "animate-bar-aurora",
+      badges: ["Büyülü", "Premium"]
+    },
+    {
+      id: "liquid_gold",
+      name: "Erimiş Altın",
+      desc: "Zengin, ışıl ışıl ve premium altın akışı.",
+      style: {
+        background: "linear-gradient(135deg, #fbbf24 0%, #b45309 50%, #fbbf24 100%)",
+        backgroundSize: "200% 200%",
+        boxShadow: "0 0 10px rgba(251, 191, 36, 0.4)",
+      },
+      previewClass: "animate-bar-gold",
+      badges: ["VIP", "Lüks"]
+    },
+    {
+      id: "galactic",
+      name: "Galaktik Geçit",
+      desc: "Uzayda hiper hızda ilerlerken kayan yıldızlar.",
+      style: {
+        backgroundColor: "#020617",
+        backgroundImage: "radial-gradient(circle, #ffffff 1px, transparent 1px), radial-gradient(circle, #93c5fd 1px, transparent 1px)",
+        backgroundSize: "20px 20px, 30px 30px",
+        backgroundPosition: "0 0, 15px 15px",
+      },
+      previewClass: "animate-bar-stars",
+      badges: ["Kozmik", "Derin"]
+    },
+    {
+      id: "train_track",
+      name: "Tren Yolu",
+      desc: "Ahşap traversli klasik demiryolu görünümü.",
+      style: {
+        backgroundImage: "linear-gradient(to bottom, transparent 2px, #cbd5e1 2px, #cbd5e1 4px, transparent 4px, transparent 6px, #cbd5e1 6px, #cbd5e1 8px, transparent 8px), repeating-linear-gradient(90deg, transparent 0px, transparent 6px, #451a03 6px, #451a03 12px)",
+        backgroundColor: "#292524",
+      },
+      previewClass: "animate-bar-stripes",
+      badges: ["Tematik", "Eğlenceli"]
+    },
+    {
       id: "tr",
       name: "Kırmızı - Beyaz (Türkiye)",
       desc: "Kırmızı-beyaz milli takım ve bayrak renklerinde akan şeritler.",
@@ -483,8 +621,95 @@ export default function LoaderConfigPage() {
 
     const renderPreviewIcon = (isTrail = false) => {
     switch (loaderIcon) {
+      case "swan":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            <svg viewBox="0 0 64 64" className={"w-6 h-6 text-white drop-shadow-md " + (!isTrail ? "animate-bounce" : "")} style={{ animationDuration: '3s' }}>
+              <path d="M 20 40 C 10 40 10 50 20 50 C 30 50 35 45 40 40 C 45 35 45 20 50 15 C 55 10 60 15 55 20 C 50 25 45 40 30 50 C 15 60 5 50 10 40 Z" fill="#f8fafc" />
+              <circle cx="51" cy="17" r="1.5" fill="#0f172a" />
+              <path d="M 54 18 Q 58 20 56 22 L 53 19 Z" fill="#fb923c" />
+            </svg>
+            {!isTrail && (
+              <>
+                <div className="absolute -bottom-1 left-2 w-4 h-0.5 border-b border-blue-400/50 rounded-[50%] animate-ping opacity-60" style={{ animationDuration: '2s' }} />
+                <div className="absolute -bottom-1.5 left-1 w-6 h-1 border-b border-blue-300/40 rounded-[50%] animate-ping opacity-40" style={{ animationDuration: '2s', animationDelay: '0.5s' }} />
+              </>
+            )}
+          </div>
+        );
+      case "shooting_star":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            <svg viewBox="0 0 64 64" className={"w-6 h-6 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.8)] " + (!isTrail ? "animate-pulse" : "")}>
+              <path d="M 32 10 L 38 25 L 54 25 L 41 35 L 46 50 L 32 40 L 18 50 L 23 35 L 10 25 L 26 25 Z" fill="currentColor" />
+            </svg>
+            {!isTrail && (
+              <>
+                <div className="absolute top-1/2 -left-4 w-6 h-0.5 bg-gradient-to-r from-transparent to-yellow-400 rounded-full" />
+                <Sparkles className="absolute -top-2 -left-2 w-3 h-3 text-yellow-200 animate-spin" style={{ animationDuration: '3s' }} />
+                <Sparkles className="absolute -bottom-2 -left-3 w-2 h-2 text-yellow-100 animate-spin" style={{ animationDuration: '2s' }} />
+              </>
+            )}
+          </div>
+        );
+      case "butterfly":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            <svg viewBox="0 0 64 64" className="w-6 h-6 drop-shadow-md">
+              <g className={!isTrail ? "animate-flap" : ""}>
+                <path d="M 32 32 Q 10 10 5 30 Q 15 40 32 32 Z" fill="#d946ef" opacity="0.8" />
+                <path d="M 32 32 Q 10 50 15 60 Q 25 50 32 32 Z" fill="#c026d3" opacity="0.8" />
+              </g>
+              <g className={!isTrail ? "animate-flap-reverse" : ""}>
+                <path d="M 32 32 Q 54 10 59 30 Q 49 40 32 32 Z" fill="#d946ef" opacity="0.8" />
+                <path d="M 32 32 Q 54 50 49 60 Q 39 50 32 32 Z" fill="#c026d3" opacity="0.8" />
+              </g>
+              <rect x="31" y="25" width="2" height="15" rx="1" fill="#4a044e" />
+            </svg>
+          </div>
+        );      case "arrow":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            <svg viewBox="0 0 100 100" className={"w-6 h-6 text-slate-700 drop-shadow-md " + (!isTrail ? "animate-pulse" : "")}>
+              <line x1="10" y1="50" x2="80" y2="50" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+              <polygon points="80,35 100,50 80,65" fill="currentColor" />
+              <line x1="15" y1="50" x2="0" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+              <line x1="25" y1="50" x2="10" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+              <line x1="15" y1="50" x2="0" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+              <line x1="25" y1="50" x2="10" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+            </svg>
+          </div>
+        );      case "magic_carpet":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            <svg viewBox="0 0 64 32" className={"w-6 h-6 drop-shadow-md " + (!isTrail ? "animate-bounce" : "")} style={{ animationDuration: '2s' }}>
+              <path d="M4 20 Q 20 8, 32 20 T 60 20 L 58 24 Q 42 12, 30 24 T 2 24 Z" fill="#8b5cf6" />
+              <path d="M8 21 Q 20 11, 32 21 T 56 21" stroke="#fbbf24" strokeWidth="1.5" fill="none" />
+              <line x1="4" y1="20" x2="1" y2="22" stroke="#fbbf24" strokeWidth="1" />
+              <line x1="2" y1="24" x2="0" y2="26" stroke="#fbbf24" strokeWidth="1" />
+              <line x1="60" y1="20" x2="63" y2="22" stroke="#fbbf24" strokeWidth="1" />
+              <line x1="58" y1="24" x2="61" y2="26" stroke="#fbbf24" strokeWidth="1" />
+            </svg>
+            {!isTrail && <Sparkles className="absolute -top-1 right-0 w-2 h-2 text-yellow-400 animate-pulse" />}
+          </div>
+        );
+      case "steam_train":
+        return (
+          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
+            {!isTrail && (
+              <>
+                <div className="absolute -top-1 right-2 w-1 h-1 bg-stone-400 rounded-full animate-ping opacity-70" style={{ animationDuration: '1s' }} />
+                <div className="absolute -top-3 right-3 w-1.5 h-1.5 bg-stone-400 rounded-full animate-ping opacity-50" style={{ animationDuration: '1s', animationDelay: '0.3s' }} />
+                <div className="absolute -top-5 right-4 w-2 h-2 bg-stone-400 rounded-full animate-ping opacity-30" style={{ animationDuration: '1s', animationDelay: '0.6s' }} />
+              </>
+            )}
+            <span className={"text-xl inline-block transform -scale-x-100 " + (!isTrail ? "animate-bounce" : "")}>🚂</span>
+          </div>
+        );
+      case "train":
+        return <div className={"w-7 h-7 text-stone-600 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Train className="w-4 h-4" /></div>;
       case "flag_tr":
-        return <TurkishFlagIcon className={isTrail ? "w-5 h-5" : "w-6.5 h-6.5"} />;
+        return <TurkishFlagIcon className={isTrail ? "w-5 h-5" : "w-7 h-7"} />;
       case "cat":
         return <div className={`w-7 h-7 text-amber-600 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Cat className="w-4.5 h-4.5" /></div>;
       case "dog":
@@ -538,7 +763,7 @@ export default function LoaderConfigPage() {
     }
   };
 
-  const selectedBarStyleObj = barStyleOptions.find(o => o.id === loaderBarStyle) || barStyleOptions[0];
+  const selectedBarStyleObj = barStylesMap[loaderBarStyle] || barStylesMap["default"];
 
   return (
     <div className="space-y-6">
@@ -772,62 +997,38 @@ export default function LoaderConfigPage() {
                     </div>
                   </div>
 
-                  {/* Ses Ayarı */}
-                  <div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      id="loaderSoundEnabled"
-                      checked={loaderSoundEnabled}
-                      onChange={(e) => setLoaderSoundEnabled(e.target.checked)}
-                      className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer mt-0.5"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-4">
-                        <label htmlFor="loaderSoundEnabled" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none block">
-                          Sayfa Geçişi Tamamlandığında Ses Çal
-                        </label>
-                        <button
-                          type="button"
-                          onClick={playPreviewChime}
-                          className="flex items-center gap-1 px-2 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-lg text-[9px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider hover:bg-slate-50 transition-all shadow-sm"
-                        >
-                          <Volume2 className="w-3 h-3 text-indigo-500" /> Test Et
-                        </button>
+                                    {/* Ses Ayarı */}
+                  <div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 flex flex-col gap-4">
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        id="loaderSoundEnabled"
+                        checked={loaderSoundEnabled}
+                        onChange={(e) => setLoaderSoundEnabled(e.target.checked)}
+                        className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer mt-0.5"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-4">
+                          <label htmlFor="loaderSoundEnabled" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none block">
+                            Sayfa Geçişi Tamamlandığında Ses Çal
+                          </label>
+                          <button
+                            type="button"
+                            onClick={playPreviewChime}
+                            className="flex items-center gap-1 px-2 py-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-lg text-[9px] font-black text-slate-600 dark:text-slate-300 uppercase tracking-wider hover:bg-slate-50 transition-all shadow-sm"
+                          >
+                            <Volume2 className="w-3 h-3 text-indigo-500" /> Test Et
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                          Sayfa yüklenmesi başarıyla bittiğinde hafif, modern veya nostaljik bir ses çalacaktır.
+                        </p>
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-                        Sayfa yüklenmesi başarıyla bittiğinde hafif, modern ve profesyonel bir başarı tınısı çalacaktır.
-                      </p>
                     </div>
+                    {loaderSoundEnabled && (<div className="ml-7 flex flex-col gap-5 mt-4"><div className="grid grid-cols-2 gap-3">{[{id: "chime", label: "Çınlama"}, {id: "flight_attendant", label: "Uçak Sesi"}, {id: "train", label: "Tren"}, {id: "arrow", label: "Ok"}, {id: "wind_chime", label: "Rüzgar Çanı"}, {id: "magic", label: "Sihir"}, {id: "zen", label: "Zen"}].map((s) => (<button key={s.id} type="button" onClick={() => setLoaderSoundType(s.id)} className={"w-full py-4 px-2 text-[10px] md:text-xs font-black uppercase tracking-wider rounded-xl border text-center transition-all select-none flex items-center justify-center min-h-[50px] " + (loaderSoundType === s.id ? "bg-indigo-600 border-indigo-600 text-white shadow-md transform scale-[1.02]" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-white/5 dark:text-slate-300 dark:hover:bg-slate-700 hover:scale-[1.02]")}>{s.label}</button>))}</div><div className="bg-slate-50/50 dark:bg-white/[0.02] p-4 rounded-xl border border-slate-100 dark:border-white/5"><div className="flex items-center justify-between mb-2"><label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Ses Seviyesi</label><span className="text-xs font-black text-indigo-600 dark:text-indigo-400">%{loaderSoundVolume}</span></div><input type="range" min="0" max="100" value={loaderSoundVolume} onChange={(e) => setLoaderSoundVolume(Number(e.target.value))} onMouseUp={playPreviewChime} onTouchEnd={playPreviewChime} className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-600" /></div></div>)}
                   </div>
 
-                  {/* Hız Ayarı */}
-                  <div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 space-y-2">
-                    <div>
-                      <h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 select-none">Yükleme Simülasyon Hızı</h5>
-                      <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
-                        Sayfa geçişleri sırasında çubuğun dolma hızını belirleyin.
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      {["slow", "normal", "fast"].map((s) => {
-                        const label = s === "slow" ? "Yavaş (0.5x)" : s === "fast" ? "Hızlı (2.0x)" : "Normal (1.0x)";
-                        return (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => setLoaderSpeed(s)}
-                            className={"flex-1 py-1.5 px-2.5 text-[9px] font-black uppercase tracking-wider rounded-xl border text-center transition-all select-none " + (
-                              loaderSpeed === s
-                                ? "bg-indigo-600 border-indigo-600 text-white shadow"
-                                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-white/5 dark:text-slate-300 dark:hover:bg-slate-700"
-                            )}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {/* Hız Ayarı */}<div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 space-y-4"><div><h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 select-none uppercase tracking-wider">Yükleme Simülasyon Hızı</h5><p className="text-[10px] text-slate-400 mt-1 leading-relaxed">Sayfa geçişleri sırasında çubuğun dolma hızını belirleyin. (1: En Yavaş, 100: En Hızlı)</p></div><div className="pt-2"><div className="flex items-center justify-between mb-2"><span className="text-[10px] font-bold text-slate-400">Yavaş</span><span className="text-sm font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-md">{Number(loaderSpeed) || 50}</span><span className="text-[10px] font-bold text-slate-400">Hızlı</span></div><input type="range" min="1" max="100" value={Number(loaderSpeed) || 50} onChange={(e) => setLoaderSpeed(String(e.target.value))} className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-600" /></div></div>
                 </div>
               </div>
             )}
@@ -858,7 +1059,7 @@ export default function LoaderConfigPage() {
               <div className="py-6 px-3 bg-slate-50/50 dark:bg-black/10 rounded-2xl border border-slate-100 dark:border-white/5 relative flex flex-col items-center justify-center">
                 <div className="relative h-2.5 bg-slate-200/50 dark:bg-white/10 rounded-full w-full overflow-visible">
                   <div
-                    className={"absolute left-0 top-0 bottom-0 rounded-full flex items-center " + selectedBarStyleObj.previewClass}
+                    className={"absolute left-0 top-0 bottom-0 rounded-full flex items-center " + selectedBarStyleObj.className}
                     style={{ 
                       width: previewProgress + "%", 
                       ...selectedBarStyleObj.style,
@@ -937,25 +1138,7 @@ export default function LoaderConfigPage() {
 
       </div>
 
-      <style jsx global>{`
-        @keyframes progressStripes {
-          from { background-position: 0 0; }
-          to { background-position: 40px 0; }
-        }
-        @keyframes rainbowMove {
-          0% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-          100% { background-position: 0% 50%; }
-        }
-        .animate-bar-stripes {
-          background-size: 40px 40px;
-          animation: progressStripes 1s linear infinite !important;
-        }
-        .animate-bar-rainbow {
-          background-size: 200% auto;
-          animation: rainbowMove 3s ease infinite !important;
-        }
-      `}</style>
+      <style dangerouslySetInnerHTML={{ __html: loaderKeyframes }} />
     </div>
   );
 }

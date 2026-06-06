@@ -11,18 +11,32 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const tenantId = session.user.tenantId;
+    const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
+    const queryTenantId = searchParams.get('tenantId');
+    const targetTenantId = isSuperAdmin ? (queryTenantId || undefined) : session.user.tenantId;
     const category = searchParams.get('category');
     const status = searchParams.get('status') || 'PUBLISHED';
+    const unread = searchParams.get('unread') === 'true';
 
-    if (!tenantId) {
+    if (!isSuperAdmin && !session.user.tenantId) {
       return NextResponse.json({ error: 'Tenant ID required' }, { status: 400 });
     }
 
     const where: any = {
-      tenantId,
       isDeleted: false,
     };
+
+    if (targetTenantId) {
+      where.tenantId = targetTenantId;
+    }
+
+    if (unread) {
+      where.logs = {
+        none: {
+          userId: session.user.id
+        }
+      };
+    }
 
     if (category && category !== 'ALL') {
       where.category = category;
@@ -35,6 +49,11 @@ export async function GET(request: Request) {
     const announcements = await prisma.announcement.findMany({
       where,
       include: {
+        tenant: {
+          select: {
+            name: true
+          }
+        },
         _count: {
           select: {
             likes: true,
@@ -67,7 +86,8 @@ export async function GET(request: Request) {
          ...acc,
          isRead,
          isLiked,
-         isConfirmed
+         isConfirmed,
+         company: acc.tenant?.name || 'Süper Admin / Genel'
       };
     });
 

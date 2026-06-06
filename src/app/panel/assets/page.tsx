@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { 
   Briefcase, Plus, Box, CheckCircle2, AlertCircle, 
@@ -25,6 +26,7 @@ export default function AssetsPage() {
   const { data: session } = useSession();
   const role = session?.user?.role;
   const isSuperAdmin = role === "SUPER_ADMIN";
+  const isCompanyAdmin = role === "COMPANY_ADMIN";
   const isAdmin = role === "SUPER_ADMIN" || role === "COMPANY_ADMIN";
   
   const [selectedTenantId, setSelectedTenantId] = useState<string | null>("all");
@@ -117,7 +119,7 @@ export default function AssetsPage() {
         );
       }
     },
-    { key: "serialNumber", label: "SERİ NO", width: "120px", visible: true, render: (val: string) => <span className="font-mono text-[9px] opacity-70">{val || "—"}</span> },
+    { key: "serialNumber", label: "SERİ NO", width: "120px", visible: true, render: (val: string) => <span className="font-mono text-[9px] opacity-70">{val || "â€”"}</span> },
     {
       key: "status",
       label: "DURUM",
@@ -178,15 +180,15 @@ export default function AssetsPage() {
                  <Wrench className="w-2.5 h-2.5" /> Bak: {new Date(row.nextMaintenance).toLocaleDateString('tr-TR')}
                </div>
             )}
-            {!row.warrantyExpiry && !row.nextMaintenance && <span className="text-slate-300">—</span>}
+            {!row.warrantyExpiry && !row.nextMaintenance && <span className="text-slate-300">â€”</span>}
           </div>
         );
       }
     },
-    { key: "costCenter", label: "MALİYET M.", width: "100px", visible: true, render: (val: string) => <span className="text-[10px] font-black opacity-60 uppercase">{val || "—"}</span> },
+    { key: "costCenter", label: "MALİYET M.", width: "100px", visible: true, render: (val: string) => <span className="text-[10px] font-black opacity-60 uppercase">{val || "â€”"}</span> },
     { key: "condition", label: "KONDİSYON", width: "150px", visible: true, render: (val: string) => <span className="truncate block opacity-60 normal-case">{val}</span> },
-    { key: "purchasePrice", label: "ALIŞ FİYATI", width: "120px", visible: false, render: (val: any) => val ? `${new Intl.NumberFormat("tr-TR").format(val)} ₺` : "—" },
-    { key: "createdAt", label: "KAYIT TARİHİ", width: "120px", visible: false, render: (val: any) => val ? new Date(val).toLocaleDateString('tr-TR') : "—" },
+    { key: "purchasePrice", label: "ALIŞ FİYATI", width: "120px", visible: false, render: (val: any) => val ? `${new Intl.NumberFormat("tr-TR").format(val)} â‚º` : "â€”" },
+    { key: "createdAt", label: "KAYIT TARİHİ", width: "120px", visible: false, render: (val: any) => val ? new Date(val).toLocaleDateString('tr-TR') : "â€”" },
     { key: "id", label: "VARLIK ID", width: "100px", visible: false }
   ], [isSuperAdmin]);
 
@@ -204,31 +206,57 @@ export default function AssetsPage() {
           onSearch={(q) => setSearch(q)}
           searchPlaceholder="Cihaz, seri no veya açıklama ara..."
           rightContent={
-            isAdmin && (
-              <div className="flex items-center gap-3">
-                {/* Super Admin selector inside banner box as requested */}
-                {isSuperAdmin && (
-                  <div className="relative group">
-                    <div className="absolute inset-0 bg-white/5 rounded-2xl blur group-hover:blur-md transition-all"></div>
-                    <TenantSelector selectedTenantId={selectedTenantId} onSelect={setSelectedTenantId} />
-                  </div>
-                )}
-                <button 
-                  onClick={() => setShowSettingsModal(true)}
-                  className="w-12 h-12 bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl flex items-center justify-center transition-all group active:scale-95"
-                  title="Modül Ayarları"
-                >
-                  <Filter className="w-5 h-5 text-white group-hover:rotate-180 transition-transform duration-500" />
-                </button>
-                <button 
-                  onClick={() => setShowAddModal(true)}
-                  className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-[10px] uppercase italic transition-all shadow-xl shadow-indigo-600/20 active:scale-95 flex items-center gap-2 group relative z-10"
-                >
-                  <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-                  Zimmet Ekle
-                </button>
-              </div>
-            )
+                          isAdmin && (
+                <div className="flex items-center gap-3">
+                  {/* Super Admin selector inside banner box as requested */}
+                  {isSuperAdmin && (
+                    <div className="relative group">
+                      <div className="absolute inset-0 bg-white/5 rounded-2xl blur group-hover:blur-md transition-all"></div>
+                      <TenantSelector selectedTenantId={selectedTenantId} onSelect={setSelectedTenantId} />
+                    </div>
+                  )}
+
+                  {(isCompanyAdmin || (isSuperAdmin && selectedTenantId && selectedTenantId !== 'all')) && (
+                    <div className="flex flex-col items-center justify-center -mt-1">
+                      <Link 
+                        href="/panel/settings/module-managers"
+                        className="px-5 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black text-[10px] uppercase italic transition-all border border-white/20 shadow-sm flex items-center gap-2 group active:scale-95"
+                      >
+                        <Wrench className="w-4 h-4 group-hover:rotate-45 transition-transform" />
+                        Modül Yetkilisi Ata
+                      </Link>
+                      {statsData?.moduleManagerName && (
+                        <span className="text-[9px] font-bold text-white/80 mt-1 uppercase tracking-wider">
+                          Yetkili: {statsData.moduleManagerName}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <button 
+                    onClick={() => setShowSettingsModal(true)}
+                    className="w-12 h-12 bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl flex items-center justify-center transition-all group active:scale-95"
+                    title="Modül Ayarları"
+                  >
+                    <Filter className="w-5 h-5 text-white group-hover:rotate-180 transition-transform duration-500" />
+                  </button>
+                  <button 
+                    onClick={() => setShowAddModal(true)}
+                    className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-[10px] uppercase italic transition-all shadow-xl shadow-indigo-600/20 active:scale-95 flex items-center gap-2 group relative z-10"
+                  >
+                    <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
+                    Zimmet Ekle
+                  </button>
+                  
+                  <Link 
+                    href="/panel/reports"
+                    className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase italic transition-all shadow-xl shadow-emerald-500/20 active:scale-95 flex items-center gap-2 group relative z-10"
+                  >
+                    <Box className="w-4 h-4 group-hover:-translate-y-1 transition-transform" />
+                    Envanter Raporu
+                  </Link>
+                </div>
+              )
           }
         />
       </div>
@@ -305,3 +333,4 @@ export default function AssetsPage() {
     </div>
   );
 }
+

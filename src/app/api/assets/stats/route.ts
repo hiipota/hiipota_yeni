@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -99,9 +99,32 @@ export async function GET(req: NextRequest) {
   });
 
   // En çok zimmetli personel sıralaması
-  const topEmployees = Object.values(employeeAssignments)
+    const topEmployees = Object.values(employeeAssignments)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
+
+  let moduleManagerName = null;
+  if (tenantId && tenantId !== "all") {
+    const t = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { moduleManagers: true }
+    });
+    if (t?.moduleManagers) {
+      try {
+        const mgrs = JSON.parse(t.moduleManagers);
+        const mId = mgrs["assets"] || mgrs["ASSETS"] || mgrs["asset"] || mgrs["ASSET"] || mgrs["VARLIK_YONETIMI"];
+        if (mId) {
+          const mUser = await prisma.user.findUnique({
+            where: { id: mId },
+            select: { firstName: true, lastName: true }
+          });
+          if (mUser) {
+            moduleManagerName = "${mUser.firstName} ";
+          }
+        }
+      } catch (e) {}
+    }
+  }
 
   // Kategori istatistiklerini array formatına getirelim
   const categories = Object.keys(categoryData).map(key => ({
@@ -124,6 +147,9 @@ export async function GET(req: NextRequest) {
     categories,
     conditions: Object.keys(conditionCounts).map(k => ({ name: k, count: conditionCounts[k] })),
     departments: Object.keys(departmentAssignments).map(k => ({ name: k, count: departmentAssignments[k] })),
-    topEmployees
+    topEmployees,
+    moduleManagerName
   });
 }
+
+

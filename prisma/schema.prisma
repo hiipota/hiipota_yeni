@@ -58,11 +58,15 @@ model Tenant {
   updatedAt                  DateTime                    @updatedAt
   criticalStockLevels        String?                     @default("{}")
   announcementConfirmationCc String?
+  billingCustomText          String?
+  billingVisibleUntil        DateTime?
   accessMatrices             AccessMatrix[]
   activities                 Activity[]
   announcements              Announcement[]
   announcementMailTemplates  AnnouncementMailTemplate[]
   anomalies                  Anomaly[]
+  approvalDelegations        ApprovalDelegation[]
+  approvalMailTemplates      ApprovalMailTemplate[]
   assets                     Asset[]                     @relation("TenantAssets")
   assetMailTemplates         AssetMailTemplate[]
   auditReports               AuditReport[]
@@ -76,10 +80,10 @@ model Tenant {
   corporateCards             CorporateCard[]
   crmActivities              CrmActivity[]
   crmLeads                   CrmLead[]
-  crmReminders               CrmReminder[]
+  crmMailTemplates           CrmMailTemplate[]
   crmOffers                  CrmOffer[]
   crmPipelineStages          CrmPipelineStage[]
-  crmMailTemplates           CrmMailTemplate[]
+  crmReminders               CrmReminder[]
   customFieldDefs            CustomFieldDefinition[]
   customOnboardingDocs       CustomOnboardingDocument[]
   dataDestructionRecords     DataDestructionRecord[]
@@ -109,10 +113,18 @@ model Tenant {
   evalSmsSettings            EvalSmsSetting[]
   evaluationTemplates        EvalTemplate[]
   evaluationSettings         EvaluationSettings?
+  exams                      Exam[]
+  examLinks                  ExamLink[]
+  examOtps                   ExamOtp[]
+  examQrCodes                ExamQrCode[]
+  examResults                ExamResult[]
   expenses                   Expense[]
   expenseLimits              ExpenseLimit[]
   expenseMailTemplates       ExpenseMailTemplate[]
   externalReviewers          ExternalReviewer[]
+  fleetMailTemplates         FleetMailTemplate[]
+  fleetSettings              FleetSettings?
+  fuelIntegrationLogs        FuelIntegrationLog[]
   gorev_durumlari            GorevDurumu[]
   HipotaInteraction          HipotaInteraction[]
   leaveApprovalFlows         LeaveApprovalFlow[]
@@ -128,6 +140,12 @@ model Tenant {
   leaveRequests              LeaveRequest[]
   leaveTypes                 LeaveType[]
   leaveVersions              LeaveVersion[]
+  marketplaceItems           MarketplaceItem[]
+  marketplaceLogs            MarketplaceLog[]
+  marketplaceSettings        MarketplaceSettings?
+  Meeting                    Meeting[]
+  MeetingSeries              MeetingSeries[]
+  modulePermissions          ModulePermission[]
   ndaDocuments               NdaDocument[]
   offboardingRecords         OffboardingRecord[]
   onboardingSettings         OnboardingDocumentSetting[]
@@ -144,20 +162,32 @@ model Tenant {
   performanceReviews         PerformanceReview[]
   personnelMailTemplates     PersonnelMailTemplate[]
   positions                  Position[]
+  Procedure                  Procedure[]
+  ProcedureCategory          ProcedureCategory[]
+  ProcedureLog               ProcedureLog[]
   projeler                   Proje[]
+  projeMailAyarlari          ProjeMailAyari?
+  projeSablonlari            ProjeSablonu[]
   publicHolidays             PublicHoliday[]
   sessionLogs                SessionLog[]
+  standardRejectionReasons   StandardRejectionReason[]
   successionPlans            SuccessionPlan[]
   surveys                    Survey[]
+  surveyMailTemplates        SurveyMailTemplate[]
   systemLogs                 SystemLog[]
   templatePermissions        TemplatePermission[]
   tickets                    Ticket[]
   ticketTemplates            TicketTemplate[]
+  TrainingCategory           TrainingCategory[]
+  TrainingNeedsAuditLog      TrainingNeedsAuditLog[]
+  TrainingNeedsMailTemplate  TrainingNeedsMailTemplate[]
+  TrainingNeedsPeriod        TrainingNeedsPeriod[]
+  TrainingNeedsResponse      TrainingNeedsResponse[]
   users                      User[]
   visitors                   Visitor[]
-  visitorConfig              VisitorConfig?
-  visitorBlacklist           VisitorBlacklist[]
   visitorAppointments        VisitorAppointment[]
+  visitorBlacklist           VisitorBlacklist[]
+  visitorConfig              VisitorConfig?
   visitorMailTemplates       VisitorMailTemplate[]
   workflowPermissions        WorkflowDefaultAssignee[]
   workflowEmailTemplates     WorkflowEmailTemplate[]
@@ -165,25 +195,6 @@ model Tenant {
   workflowTemplates          WorkflowTemplate[]
   cmaAnketleri               CmaAnket[]
   cmaSettings                CmaSirketAyar?
-  approvalDelegations        ApprovalDelegation[]
-  standardRejectionReasons   StandardRejectionReason[]
-  approvalMailTemplates      ApprovalMailTemplate[]
-  projeSablonlari            ProjeSablonu[]
-  projeMailAyarlari          ProjeMailAyari?
-  surveyMailTemplates        SurveyMailTemplate[]
-  fleetSettings              FleetSettings?
-  fleetMailTemplates         FleetMailTemplate[]
-  fuelIntegrationLogs        FuelIntegrationLog[]
-
-  marketplaceItems         MarketplaceItem[]
-  marketplaceSettings      MarketplaceSettings?
-  marketplaceLogs          MarketplaceLog[]
-  exams                    Exam[]
-  examLinks                ExamLink[]
-  examResults              ExamResult[]
-  modulePermissions        ModulePermission[]
-  examQrCodes              ExamQrCode[]
-  examOtps                 ExamOtp[]
 
   @@index([slug])
 }
@@ -230,9 +241,25 @@ model User {
   gorev_atamalari          GorevAtama[]
   gorev_yorumlari          GorevYorum[]
   cancelledLeaveRequests   LeaveRequest[]
+  marketplaceComplaints    MarketplaceComplaint[]    @relation("MarketplaceComplaintReporter")
+  marketplaceConsent       MarketplaceConsent?       @relation("MarketplaceConsentUser")
+  marketplaceConvSeller    MarketplaceConversation[] @relation("MarketplaceConvSeller")
+  marketplaceConvBuyer     MarketplaceConversation[] @relation("MarketplaceConvBuyer")
+  marketplaceItems         MarketplaceItem[]         @relation("MarketplaceItemOwner")
+  marketplaceLogs          MarketplaceLog[]          @relation("MarketplaceLogUser")
+  marketplaceMessages      MarketplaceMessage[]      @relation("MarketplaceMsgSender")
+  marketplaceOffers        MarketplaceOffer[]        @relation("MarketplaceOfferSender")
+  MeetingAuditLog          MeetingAuditLog[]
+  MeetingNote              MeetingNote[]
+  MeetingParticipant       MeetingParticipant[]
+  modulePermissions        ModulePermission[]
   notifications            Notification[]
   passwordHistory          PasswordHistory[]
   passwordResets           PasswordResetToken[]
+  Procedure                Procedure[]
+  ProcedureLog             ProcedureLog[]
+  ProcedureRead            ProcedureRead[]
+  ProcedureVersion         ProcedureVersion[]
   proje_olusturucu         Proje[]
   sessionLogs              SessionLog[]
   stepAssignments          StepAssignee[]
@@ -243,6 +270,7 @@ model User {
   ticketsToApprove         Ticket[]                  @relation("TicketApprover")
   ticketMessages           TicketMessage[]
   ticketStatusChanges      TicketStatusHistory[]
+  TrainingNeedsAuditLog    TrainingNeedsAuditLog[]
   otps                     TwoFactorOtp[]
   tenant                   Tenant?                   @relation(fields: [tenantId], references: [id])
   workflowDefaultAssignees WorkflowDefaultAssignee[]
@@ -250,16 +278,6 @@ model User {
   stepExecutions           WorkflowStepInstance[]    @relation("StepExecutor")
   workflowTokens           WorkflowToken[]
   zaman_kayitlari          ZamanKaydi[]
-
-  marketplaceItems         MarketplaceItem[]         @relation("MarketplaceItemOwner")
-  marketplaceConvBuyer     MarketplaceConversation[] @relation("MarketplaceConvBuyer")
-  marketplaceConvSeller    MarketplaceConversation[] @relation("MarketplaceConvSeller")
-  marketplaceMessages      MarketplaceMessage[]      @relation("MarketplaceMsgSender")
-  marketplaceOffers        MarketplaceOffer[]        @relation("MarketplaceOfferSender")
-  marketplaceComplaints    MarketplaceComplaint[]    @relation("MarketplaceComplaintReporter")
-  marketplaceConsent       MarketplaceConsent?       @relation("MarketplaceConsentUser")
-  marketplaceLogs          MarketplaceLog[]          @relation("MarketplaceLogUser")
-  modulePermissions        ModulePermission[]
 
   @@index([tenantId])
 }
@@ -343,14 +361,19 @@ model Employee {
   firstManagerId         String?
   reportingManagerId     String?
   userId                 String?                  @unique
+  workMode               String?
+  hrNotes                String?
+  employmentHistories    EmploymentHistory[]
   createdAt              DateTime                 @default(now())
   updatedAt              DateTime                 @updatedAt
   extensionPhone         String?
   qrDataConfigJson       String                   @default("{}")
   qrCodeData             String?
-  jobDescription         String?
   offboardingChecklist   String                   @default("[]")
+  jobDescription         String?
   accessMatrices         AccessMatrix[]
+  delegatedTo            ApprovalDelegation[]     @relation("DelegatedTo")
+  delegatedFrom          ApprovalDelegation[]     @relation("DelegatedFrom")
   assets                 Asset[]
   assetAssignments       AssetAssignment[]
   bankAccounts           BankAccount[]
@@ -388,11 +411,10 @@ model Employee {
   reviewsAsEmployee      PerformanceReview[]      @relation("ReviewSubject")
   reviewsAsReviewer      PerformanceReview[]      @relation("ReviewReviewer")
   successionPlans        SuccessionPlan[]
+  surveyResponses        SurveyResponse[]
+  TrainingNeedsResponse  TrainingNeedsResponse[]
   userConsents           UserConsent[]
   workflowInstances      WorkflowInstance[]
-  delegatedFrom          ApprovalDelegation[]     @relation("DelegatedFrom")
-  delegatedTo            ApprovalDelegation[]     @relation("DelegatedTo")
-  surveyResponses        SurveyResponse[]
 
   @@index([tenantId])
   @@index([email])
@@ -413,8 +435,8 @@ model EmployeeJobHistory {
   jobDescriptionOld String?
   jobDescriptionNew String?
   createdAt         DateTime  @default(now())
-  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   changedBy         User?     @relation("JobHistoryChanger", fields: [changedById], references: [id])
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
   @@index([changeType])
@@ -760,19 +782,19 @@ model VehicleDetail {
   nextServiceDate     DateTime?
   currentKm           Int?
   documents           String             @default("[]")
-  asset               Asset              @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  fuelLogs            VehicleFuelLog[]
-  tollLogs            VehicleTollLog[]
   damageLogs          VehicleDamageLog[]
+  asset               Asset              @relation(fields: [assetId], references: [id], onDelete: Cascade)
   fineLogs            VehicleFineLog[]
-  tireLogs            VehicleTireLog[]
   fuelCards           VehicleFuelCard[]
+  fuelLogs            VehicleFuelLog[]
+  tireLogs            VehicleTireLog[]
+  tollLogs            VehicleTollLog[]
 }
 
 model VehicleFuelCard {
   id              String        @id @default(cuid())
   vehicleDetailId String
-  provider        String // Shell, Opet, Petrol Ofisi
+  provider        String
   cardNumber      String        @unique
   isActive        Boolean       @default(true)
   expiryDate      DateTime?
@@ -784,7 +806,7 @@ model FuelIntegrationLog {
   id              String   @id @default(cuid())
   tenantId        String
   provider        String
-  status          String // SUCCESS, FAILED
+  status          String
   recordsImported Int      @default(0)
   errorMessage    String?
   executedAt      DateTime @default(now())
@@ -824,7 +846,7 @@ model VehicleDamageLog {
   vehicleDetailId String
   date            DateTime      @default(now())
   description     String
-  status          String        @default("PENDING") // PENDING, REPAIRED, PERT
+  status          String        @default("PENDING")
   repairCost      Float?
   images          String        @default("[]")
   reportUrl       String?
@@ -849,8 +871,8 @@ model VehicleFineLog {
 model VehicleTireLog {
   id              String        @id @default(cuid())
   vehicleDetailId String
-  type            String // SUMMER, WINTER
-  status          String // ON_VEHICLE, IN_STORAGE
+  type            String
+  status          String
   storageLocation String?
   changeDate      DateTime      @default(now())
   condition       String?
@@ -874,7 +896,7 @@ model FleetSettings {
 model FleetMailTemplate {
   id        String   @id @default(cuid())
   tenantId  String?
-  type      String // SERVICE_REMINDER, INSURANCE_EXPIRY, LEASE_EXPIRY, FINE_NOTIFICATION
+  type      String
   subject   String
   body      String
   isActive  Boolean  @default(true)
@@ -1086,8 +1108,8 @@ model Expense {
   pdfFormUrl        String?
   isCritical        Boolean   @default(false)
   standardReasonId  String?
-  employee          Employee  @relation(fields: [employeeId], references: [id])
   tenant            Tenant    @relation(fields: [tenantId], references: [id])
+  employee          Employee  @relation(fields: [employeeId], references: [id])
 
   @@index([tenantId])
   @@index([employeeId])
@@ -1637,10 +1659,10 @@ model LeaveRequest {
   approvals            LeaveApproval[]
   backupAssignment     LeaveBackup?
   documents            LeaveDocument[]
-  cancellingUser       User?           @relation(fields: [cancelledBy], references: [id])
-  leaveType            LeaveType       @relation(fields: [leaveTypeId], references: [id])
-  employee             Employee        @relation("LeaveRequester", fields: [employeeId], references: [id])
   tenant               Tenant          @relation(fields: [tenantId], references: [id])
+  employee             Employee        @relation("LeaveRequester", fields: [employeeId], references: [id])
+  leaveType            LeaveType       @relation(fields: [leaveTypeId], references: [id])
+  cancellingUser       User?           @relation(fields: [cancelledBy], references: [id])
 
   @@index([tenantId])
   @@index([employeeId])
@@ -1772,8 +1794,8 @@ model OvertimePreApproval {
   updatedAt        DateTime             @updatedAt
   isCritical       Boolean              @default(false)
   standardReasonId String?
-  employee         Employee             @relation(fields: [employeeId], references: [id])
   tenant           Tenant               @relation(fields: [tenantId], references: [id])
+  employee         Employee             @relation(fields: [employeeId], references: [id])
   realization      OvertimeRealization?
 
   @@index([tenantId])
@@ -2338,29 +2360,37 @@ model OnboardingDocumentTemplate {
 }
 
 model OnboardingDocumentSetting {
-  id         String                     @id @default(cuid())
-  tenantId   String
-  templateId String
-  status     String                     @default("MANDATORY")
-  createdAt  DateTime                   @default(now())
-  updatedAt  DateTime                   @updatedAt
-  tenant     Tenant                     @relation(fields: [tenantId], references: [id])
-  template   OnboardingDocumentTemplate @relation(fields: [templateId], references: [id])
+  id                String                     @id @default(cuid())
+  tenantId          String
+  templateId        String
+  status            String                     @default("MANDATORY")
+  order             Int                        @default(0)
+  customDescription String?
+  hasExpiry         Boolean                    @default(false)
+  expiryWarningDays Int                        @default(15)
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  tenant            Tenant                     @relation(fields: [tenantId], references: [id])
+  template          OnboardingDocumentTemplate @relation(fields: [templateId], references: [id])
 
   @@unique([tenantId, templateId])
   @@index([tenantId])
 }
 
 model CustomOnboardingDocument {
-  id            String                   @id @default(cuid())
-  tenantId      String
-  name          String
-  description   String?
-  status        String                   @default("MANDATORY")
-  createdAt     DateTime                 @default(now())
-  updatedAt     DateTime                 @updatedAt
-  tenant        Tenant                   @relation(fields: [tenantId], references: [id])
-  employeeFiles EmployeeOnboardingFile[]
+  id                String                   @id @default(cuid())
+  tenantId          String
+  name              String
+  description       String?
+  status            String                   @default("MANDATORY")
+  order             Int                      @default(0)
+  hasExpiry         Boolean                  @default(false)
+  expiryWarningDays Int                      @default(15)
+  isArchived        Boolean                  @default(false)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id])
+  employeeFiles     EmployeeOnboardingFile[]
 
   @@index([tenantId])
 }
@@ -2423,8 +2453,8 @@ model Visitor {
   appointmentId    String?
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
-  tenant           Tenant              @relation(fields: [tenantId], references: [id])
   appointment      VisitorAppointment? @relation(fields: [appointmentId], references: [id])
+  tenant           Tenant              @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
   @@index([checkIn])
@@ -2456,8 +2486,8 @@ model VisitorAppointment {
   status      String    @default("PENDING")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
-  tenant      Tenant    @relation(fields: [tenantId], references: [id])
   visitors    Visitor[]
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
   @@index([plannedDate])
@@ -2502,11 +2532,11 @@ model Proje {
   sirket_id        String    @map("şirket_id")
   createdAt        DateTime  @default(now()) @map("oluşturulma_tarihi")
   updatedAt        DateTime  @updatedAt
-  gorevler         Gorev[]
   ekler            String    @default("[]") @map("ekler")
   tamamlanma_orani Int       @default(0) @map("tamamlanma_oranı")
-  tenant           Tenant    @relation(fields: [sirket_id], references: [id])
+  gorevler         Gorev[]
   olusturucu       User      @relation(fields: [olusturucu_id], references: [id])
+  tenant           Tenant    @relation(fields: [sirket_id], references: [id])
 
   @@index([sirket_id])
 }
@@ -2526,13 +2556,13 @@ model Gorev {
   tamamlanma_orani Int          @default(0) @map("tamamlanma_oranı")
   createdAt        DateTime     @default(now()) @map("oluşturulma_tarihi")
   updatedAt        DateTime     @updatedAt
+  ekler            String       @default("[]") @map("ekler")
   alt_gorevler     AltGorev[]
-  proje            Proje        @relation(fields: [proje_id], references: [id], onDelete: Cascade)
   olusturan        User         @relation("GorevOlusturan", fields: [olusturan_id], references: [id])
+  proje            Proje        @relation(fields: [proje_id], references: [id], onDelete: Cascade)
   atananlar        GorevAtama[]
   yorumlar         GorevYorum[]
   zaman_kayitlari  ZamanKaydi[]
-  ekler            String       @default("[]") @map("ekler")
 
   @@index([proje_id])
 }
@@ -2596,9 +2626,9 @@ model ProjeSablonu {
   sablon_adi    String         @map("şablon_adı")
   aciklama      String?        @map("açıklama")
   kategori      String?
-  gorev_setleri GorevSablonu[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  gorev_setleri GorevSablonu[]
   tenant        Tenant         @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
@@ -2610,31 +2640,28 @@ model GorevSablonu {
   gorev_adi  String       @map("görev_adı")
   aciklama   String?      @map("açıklama")
   oncelik    String       @default("Orta")
-  gun_offset Int          @default(0) // Proje başlangıcından kaç gün sonra?
-  sure_gun   Int          @default(1) // Kaç gün sürer?
+  gun_offset Int          @default(0)
+  sure_gun   Int          @default(1)
   sablon     ProjeSablonu @relation(fields: [sablon_id], references: [id], onDelete: Cascade)
 }
 
 model ProjeMailAyari {
-  id              String  @id @default(cuid())
-  tenantId        String  @unique @map("şirket_id")
-  yeni_gorev_konu String? @map("yeni_görev_konu")
-  yeni_gorev_body String? @map("yeni_görev_body")
-  gecikme_konu    String? @map("gecikme_konu")
-  gecikme_body    String? @map("gecikme_body")
-  tamamlandi_konu String? @map("tamamlandı_konu")
-  tamamlandi_body String? @map("tamamlandı_body")
-  mention_konu    String? @map("mention_konu")
-  mention_body    String? @map("mention_body")
-
-  // Modül Özellik Toggles
-  ai_destegi_aktif       Boolean @default(true) @map("ai_desteği_aktif")
-  zaman_cizelgesi_aktif  Boolean @default(true) @map("zaman_çizelgesi_aktif")
-  ekip_yuk_analizi_aktif Boolean @default(true) @map("ekip_yük_analizi_aktif")
-  dosya_paylasimi_aktif  Boolean @default(true) @map("dosya_paylaşımı_aktif")
-
-  updatedAt DateTime @updatedAt
-  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  id                     String   @id @default(cuid())
+  tenantId               String   @unique @map("şirket_id")
+  yeni_gorev_konu        String?  @map("yeni_görev_konu")
+  yeni_gorev_body        String?  @map("yeni_görev_body")
+  gecikme_konu           String?  @map("gecikme_konu")
+  gecikme_body           String?  @map("gecikme_body")
+  tamamlandi_konu        String?  @map("tamamlandı_konu")
+  tamamlandi_body        String?  @map("tamamlandı_body")
+  mention_konu           String?  @map("mention_konu")
+  mention_body           String?  @map("mention_body")
+  ai_destegi_aktif       Boolean  @default(true) @map("ai_desteği_aktif")
+  zaman_cizelgesi_aktif  Boolean  @default(true) @map("zaman_çizelgesi_aktif")
+  ekip_yuk_analizi_aktif Boolean  @default(true) @map("ekip_yük_analizi_aktif")
+  dosya_paylasimi_aktif  Boolean  @default(true) @map("dosya_paylaşımı_aktif")
+  updatedAt              DateTime @updatedAt
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
 }
@@ -2662,16 +2689,16 @@ model Survey {
   isAnonymous      Boolean          @default(false)
   startDate        DateTime?
   endDate          DateTime?
-  aiReport         String? // Store AI analysis result
-  previousSurveyId String? // For benchmarking
+  aiReport         String?
+  previousSurveyId String?
   createdById      String
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
+  previousSurvey   Survey?          @relation("Benchmarking", fields: [previousSurveyId], references: [id])
+  nextSurveys      Survey[]         @relation("Benchmarking")
   tenant           Tenant           @relation(fields: [tenantId], references: [id])
   questions        SurveyQuestion[]
   responses        SurveyResponse[]
-  previousSurvey   Survey?          @relation("Benchmarking", fields: [previousSurveyId], references: [id], onDelete: SetNull)
-  nextSurveys      Survey[]         @relation("Benchmarking")
 
   @@index([tenantId])
   @@index([status])
@@ -2679,8 +2706,8 @@ model Survey {
 
 model SurveyMailTemplate {
   id        String   @id @default(cuid())
-  tenantId  String? // Null means global default
-  type      String // INVITATION, REMINDER, COMPLETION
+  tenantId  String?
+  type      String
   subject   String
   body      String
   isActive  Boolean  @default(true)
@@ -2712,8 +2739,8 @@ model SurveyResponse {
   employeeId  String?
   submittedAt DateTime       @default(now())
   answers     SurveyAnswer[]
-  survey      Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
   employee    Employee?      @relation(fields: [employeeId], references: [id])
+  survey      Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
 
   @@index([surveyId])
 }
@@ -2932,8 +2959,8 @@ model CrmLead {
   activities     CrmActivity[]
   assignedTo     User?         @relation("CrmLeadAssignedTo", fields: [assignedToId], references: [id])
   tenant         Tenant        @relation(fields: [tenantId], references: [id])
-  reminders      CrmReminder[]
   offers         CrmOffer[]
+  reminders      CrmReminder[]
 
   @@index([tenantId])
   @@index([status])
@@ -3004,8 +3031,8 @@ model CrmOffer {
   pdfUrl     String?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
-  lead       CrmLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
   tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead       CrmLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([leadId])
@@ -3088,9 +3115,9 @@ model ApprovalDelegation {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-  fromEmployee   Employee @relation("DelegatedFrom", fields: [fromEmployeeId], references: [id])
-  toEmployee     Employee @relation("DelegatedTo", fields: [toEmployeeId], references: [id])
   tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  toEmployee     Employee @relation("DelegatedTo", fields: [toEmployeeId], references: [id])
+  fromEmployee   Employee @relation("DelegatedFrom", fields: [fromEmployeeId], references: [id])
 
   @@index([tenantId])
 }
@@ -3098,7 +3125,7 @@ model ApprovalDelegation {
 model StandardRejectionReason {
   id        String   @id @default(cuid())
   tenantId  String?
-  module    String // LEAVE, EXPENSE, OVERTIME, etc.
+  module    String
   reason    String
   createdAt DateTime @default(now())
   tenant    Tenant?  @relation(fields: [tenantId], references: [id])
@@ -3109,7 +3136,7 @@ model StandardRejectionReason {
 model ApprovalMailTemplate {
   id        String   @id @default(cuid())
   tenantId  String?
-  type      String // NEW_APPROVAL, POKE_NOTIFICATION, DELEGATION_START
+  type      String
   subject   String
   body      String
   isActive  Boolean  @default(true)
@@ -3121,38 +3148,32 @@ model ApprovalMailTemplate {
   @@index([tenantId])
 }
 
-
-// ==========================================
-// PAZAR YERİ SEPETİ MODÜLÜ MODELLERİ
-// ==========================================
-
 model MarketplaceItem {
-  id                 String                 @id @default(cuid())
+  id                 String                    @id @default(cuid())
   tenantId           String
   ownerId            String
   category           String
   customCategory     String?
   title              String
-  summary            String                 // Ön bilgilendirme metni
-  description        String                 // Ayrıntılı açıklama
+  summary            String
+  description        String
   price              Float
-  negotiable         Boolean                @default(false)
-  photos             String                 @default("[]") // JSON string array of URLs
-  video              String?                // Opsiyonel video URL
-  durationDays       Int                    @default(30)
-  externalVisibility Boolean                @default(false) // Şirket dışı görünürlük
-  status             String                 @default("ACTIVE") // ACTIVE, CLOSED, INACTIVE
-  closeReason        String?                // Ürün/Hizmet Satıldı, vb.
-  closeDescription   String?                // İsteğe bağlı kapatma açıklaması
-  viewsCount         Int                    @default(0)
-  createdAt          DateTime               @default(now())
+  negotiable         Boolean                   @default(false)
+  photos             String                    @default("[]")
+  video              String?
+  durationDays       Int                       @default(30)
+  externalVisibility Boolean                   @default(false)
+  status             String                    @default("ACTIVE")
+  closeReason        String?
+  closeDescription   String?
+  viewsCount         Int                       @default(0)
+  createdAt          DateTime                  @default(now())
   expiresAt          DateTime
-  updatedAt          DateTime               @updatedAt
-
-  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  owner              User                   @relation("MarketplaceItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  conversations      MarketplaceConversation[]
+  updatedAt          DateTime                  @updatedAt
   complaints         MarketplaceComplaint[]
+  conversations      MarketplaceConversation[]
+  owner              User                      @relation("MarketplaceItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  tenant             Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([ownerId])
@@ -3166,10 +3187,9 @@ model MarketplaceConversation {
   sellerId  String
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
-
-  item      MarketplaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  seller    User                 @relation("MarketplaceConvSeller", fields: [sellerId], references: [id], onDelete: Cascade)
   buyer     User                 @relation("MarketplaceConvBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
-  seller     User                 @relation("MarketplaceConvSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  item      MarketplaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
   messages  MarketplaceMessage[]
   offers    MarketplaceOffer[]
 
@@ -3186,9 +3206,8 @@ model MarketplaceMessage {
   content        String
   isRead         Boolean                 @default(false)
   createdAt      DateTime                @default(now())
-
-  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User                    @relation("MarketplaceMsgSender", fields: [senderId], references: [id], onDelete: Cascade)
+  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId])
   @@index([senderId])
@@ -3199,13 +3218,12 @@ model MarketplaceOffer {
   conversationId String
   senderId       String
   amount         Float
-  status         String                  @default("PENDING") // PENDING, ACCEPTED, REJECTED, COUNTERED
+  status         String                  @default("PENDING")
   counterAmount  Float?
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
-
-  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         User                    @relation("MarketplaceOfferSender", fields: [senderId], references: [id], onDelete: Cascade)
+  conversation   MarketplaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId])
   @@index([senderId])
@@ -3215,14 +3233,13 @@ model MarketplaceComplaint {
   id         String          @id @default(cuid())
   itemId     String
   reporterId String
-  reason     String          // Sahte ilan, Uygunsuz içerik, Hakaret, Yanıltıcı bilgi, Spam, Yasaklı ürün, Dolandırıcılık şüphesi
+  reason     String
   note       String?
-  status     String          @default("PENDING") // PENDING, RESOLVED, DISMISSED
+  status     String          @default("PENDING")
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
-
+  reporter   User            @relation("MarketplaceComplaintReporter", fields: [reporterId], references: [id], onDelete: Cascade)
   item       MarketplaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  reporter   User                    @relation("MarketplaceComplaintReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@index([itemId])
   @@index([reporterId])
@@ -3234,7 +3251,6 @@ model MarketplaceSettings {
   externalVisibilityEnabled Boolean  @default(false)
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
-
   tenant                    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
@@ -3259,7 +3275,6 @@ model MarketplaceConsent {
   acceptedAt DateTime @default(now())
   ipAddress  String?
   userAgent  String?
-
   user       User     @relation("MarketplaceConsentUser", fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -3267,60 +3282,52 @@ model MarketplaceLog {
   id        String   @id @default(cuid())
   tenantId  String
   userId    String
-  action    String   // CREATE_ITEM, UPDATE_ITEM, DELETE_ITEM, SEND_MESSAGE, OFFER_ACTION, COMPLAINT_ACTION, ADMIN_ACTION, VISIBILITY_CHANGE
-  details   String   // JSON string details
+  action    String
+  details   String
   ipAddress String?
   createdAt DateTime @default(now())
-
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user      User     @relation("MarketplaceLogUser", fields: [userId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([userId])
 }
 
-
-// ==========================================
-// EXAMS MODULE MODELS
-// ==========================================
-
 model Exam {
   id          String         @id @default(cuid())
   tenantId    String
   title       String
-  type        String         // ENGLISH, GERMAN, GENERAL_KNOWLEDGE, GENERAL_ABILITY
+  type        String
   maxDuration Int            @default(50)
   maxScore    Int            @default(100)
   isActive    Boolean        @default(true)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
-  
   tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  questions   ExamQuestion[]
   links       ExamLink[]
+  questions   ExamQuestion[]
   results     ExamResult[]
 
   @@index([tenantId])
 }
 
 model ExamQuestion {
-  id             String       @id @default(cuid())
-  examId         String
-  questionText   String
-  paragraphText  String?
-  optionA        String
-  optionB        String
-  optionC        String
-  optionD        String
-  optionE        String
-  correctOption  String       // A, B, C, D, E
-  difficulty     String       // EASY, MEDIUM, HARD
-  orderNo        Int
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  exam           Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
-  answers        ExamAnswer[]
+  id            String       @id @default(cuid())
+  examId        String
+  questionText  String
+  paragraphText String?
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  optionE       String
+  correctOption String
+  difficulty    String
+  orderNo       Int
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  answers       ExamAnswer[]
+  exam          Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
 
   @@index([examId])
 }
@@ -3332,16 +3339,15 @@ model ExamLink {
   token          String      @unique
   candidateName  String
   candidateEmail String
-  purpose        String      // RECRUITMENT, INTERNAL_ASSESSMENT, ELECTIVE_TEST
+  purpose        String
   isUsed         Boolean     @default(false)
   expiresAt      DateTime
   createdAt      DateTime    @default(now())
   usedAt         DateTime?
   ipAddress      String?
   userAgent      String?
-
-  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   exam           Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   result         ExamResult?
 
   @@index([tenantId])
@@ -3365,13 +3371,12 @@ model ExamResult {
   aiAnalysis      String?
   isSubmitted     Boolean           @default(false)
   createdAt       DateTime          @default(now())
-
-  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  exam            Exam              @relation(fields: [examId], references: [id], onDelete: Cascade)
-  link            ExamLink?         @relation(fields: [linkId], references: [id], onDelete: Cascade)
-  otp             ExamOtp?          @relation(fields: [otpId], references: [id], onDelete: SetNull)
   answers         ExamAnswer[]
   logs            ExamLog[]
+  otp             ExamOtp?          @relation(fields: [otpId], references: [id])
+  link            ExamLink?         @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  exam            Exam              @relation(fields: [examId], references: [id], onDelete: Cascade)
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   securityLogs    ExamSecurityLog[]
 
   @@index([tenantId])
@@ -3379,15 +3384,14 @@ model ExamResult {
 }
 
 model ExamAnswer {
-  id                String       @id @default(cuid())
-  resultId          String
-  questionId        String
-  selectedOption    String?      // A, B, C, D, E veya null
-  isCorrect         Boolean
-  timeSpentSeconds  Int          @default(0)
-
-  result            ExamResult   @relation(fields: [resultId], references: [id], onDelete: Cascade)
-  question          ExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  id               String       @id @default(cuid())
+  resultId         String
+  questionId       String
+  selectedOption   String?
+  isCorrect        Boolean
+  timeSpentSeconds Int          @default(0)
+  question         ExamQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  result           ExamResult   @relation(fields: [resultId], references: [id], onDelete: Cascade)
 
   @@index([resultId])
   @@index([questionId])
@@ -3396,10 +3400,9 @@ model ExamAnswer {
 model ExamLog {
   id        String     @id @default(cuid())
   resultId  String
-  logType   String     // MOUSE_MOVE, IDLE, FAST_ANSWER, BENCHMARK_ANOMALY
+  logType   String
   details   String
   createdAt DateTime   @default(now())
-
   result    ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
 
   @@index([resultId])
@@ -3408,11 +3411,10 @@ model ExamLog {
 model ExamSecurityLog {
   id            String     @id @default(cuid())
   resultId      String
-  violationType String     // TAB_CHANGE, FULLSCREEN_EXIT, COPY, PASTE, RIGHT_CLICK, DEV_TOOLS, PRINT_SCREEN
+  violationType String
   warningNumber Int?
   details       String
   createdAt     DateTime   @default(now())
-
   result        ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
 
   @@index([resultId])
@@ -3422,12 +3424,11 @@ model ModulePermission {
   id        String   @id @default(cuid())
   tenantId  String
   userId    String
-  module    String   // EXAMS
-  role      String   // MANAGER
+  module    String
+  role      String
   createdAt DateTime @default(now())
-
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, userId, module])
   @@index([tenantId])
@@ -3435,51 +3436,432 @@ model ModulePermission {
 }
 
 model TenantBackup {
-  id          String    @id @default(cuid())
-  tenantId    String
-  tenantName  String
-  tenantSlug  String
-  backupPath  String
-  size        Int       @default(0)
-  deletedAt   DateTime  @default(now())
-  expiresAt   DateTime
-  isPurged    Boolean   @default(false)
-  purgedAt    DateTime?
+  id         String    @id @default(cuid())
+  tenantId   String
+  tenantName String
+  tenantSlug String
+  backupPath String
+  size       Int       @default(0)
+  deletedAt  DateTime  @default(now())
+  expiresAt  DateTime
+  isPurged   Boolean   @default(false)
+  purgedAt   DateTime?
 }
 
 model ExamQrCode {
-  id          String   @id @default(cuid())
-  tenantId    String
-  token       String   @unique
-  expiresAt   DateTime
-  isActive    Boolean  @default(true)
-  isScanned   Boolean  @default(false)
-  scannedAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id        String    @id @default(cuid())
+  tenantId  String
+  token     String    @unique
+  expiresAt DateTime
+  isActive  Boolean   @default(true)
+  isScanned Boolean   @default(false)
+  scannedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
 
 model ExamOtp {
-  id              String            @id @default(cuid())
+  id              String       @id @default(cuid())
   tenantId        String
-  code            String            @unique
+  code            String       @unique
   expiresAt       DateTime
-  isUsed          Boolean           @default(false)
+  isUsed          Boolean      @default(false)
   usedAt          DateTime?
-  isLocked        Boolean           @default(false)
+  isLocked        Boolean      @default(false)
   lockedAt        DateTime?
   lockReason      String?
   candidateName   String?
   candidateEmail  String?
   examsSequence   String
-  restDurationMin Int               @default(5)
+  restDurationMin Int          @default(5)
   terminalId      String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
   breakExpiresAt  DateTime?
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-
-  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   results         ExamResult[]
+}
+
+model Meeting {
+  id                   String                 @id
+  tenantId             String
+  seriesId             String?
+  title                String
+  purpose              String
+  type                 String
+  status               String                 @default("UPCOMING")
+  startTime            DateTime
+  endTime              DateTime
+  locationType         String
+  location             String?
+  agendaText           String?
+  onlineMeetingUrl     String?
+  reminderSetting      String?
+  recurrenceRule       String?
+  templateName         String?
+  externalParticipants String?
+  attachments          String?
+  labels               String?
+  privacyLevel         String                 @default("PUBLIC")
+  category             String?
+  durationMinutes      Int?
+  healthScore          Float?
+  isDeleted            Boolean                @default(false)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime
+  parentMeetingId      String?
+  MeetingSeries        MeetingSeries?         @relation(fields: [seriesId], references: [id])
+  Tenant               Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  MeetingAgendaItem    MeetingAgendaItem[]
+  MeetingAuditLog      MeetingAuditLog[]
+  MeetingChecklistItem MeetingChecklistItem[]
+  MeetingNote          MeetingNote[]
+  MeetingParticipant   MeetingParticipant[]
+
+  @@index([seriesId])
+  @@index([tenantId])
+}
+
+model MeetingAgendaItem {
+  id        String  @id
+  meetingId String
+  title     String
+  duration  Int?
+  orderNo   Int
+  completed Boolean @default(false)
+  Meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+}
+
+model MeetingAuditLog {
+  id        String   @id
+  meetingId String
+  userId    String
+  action    String
+  details   String
+  createdAt DateTime @default(now())
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([meetingId])
+}
+
+model MeetingChecklistItem {
+  id        String  @id
+  meetingId String
+  itemText  String
+  completed Boolean @default(false)
+  userId    String?
+  Meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+}
+
+model MeetingNote {
+  id                  String    @id
+  meetingId           String
+  category            String    @default("INFO")
+  content             String
+  title               String?
+  orderNo             Int       @default(0)
+  flag                String?
+  assigneeId          String?
+  deadline            DateTime?
+  convertedTaskId     String?
+  status              String    @default("OPEN")
+  carriedForwardCount Int       @default(0)
+  User                User?     @relation(fields: [assigneeId], references: [id])
+  Meeting             Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([assigneeId])
+  @@index([meetingId])
+}
+
+model MeetingParticipant {
+  id               String  @id
+  meetingId        String
+  userId           String
+  role             String  @default("ATTENDEE")
+  attendance       String  @default("PENDING")
+  attended         Boolean @default(false)
+  speakTimeSeconds Int     @default(0)
+  reminderEnabled  Boolean @default(true)
+  User             User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Meeting          Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([meetingId])
+}
+
+model MeetingSeries {
+  id             String    @id
+  tenantId       String
+  title          String
+  recurrenceRule String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime
+  Meeting        Meeting[]
+  Tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Procedure {
+  id                                                             String                @id
+  tenantId                                                       String
+  categoryId                                                     String
+  authorId                                                       String
+  title                                                          String
+  slug                                                           String
+  content                                                        String?
+  fileUrl                                                        String?
+  department                                                     String?
+  roleRestriction                                                String?
+  status                                                         String                @default("DRAFT")
+  version                                                        Int                   @default(1)
+  isMandatory                                                    Boolean               @default(false)
+  mandatoryDeadline                                              DateTime?
+  expiresAt                                                      DateTime?
+  readTimeEstimate                                               Int                   @default(0)
+  createdAt                                                      DateTime              @default(now())
+  updatedAt                                                      DateTime
+  User                                                           User                  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  ProcedureCategory                                              ProcedureCategory     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  Tenant                                                         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  ProcedureLog                                                   ProcedureLog[]
+  ProcedurePermission                                            ProcedurePermission[]
+  ProcedureRead                                                  ProcedureRead[]
+  ProcedureRelation_ProcedureRelation_toProcedureIdToProcedure   ProcedureRelation[]   @relation("ProcedureRelation_toProcedureIdToProcedure")
+  ProcedureRelation_ProcedureRelation_fromProcedureIdToProcedure ProcedureRelation[]   @relation("ProcedureRelation_fromProcedureIdToProcedure")
+  ProcedureVersion                                               ProcedureVersion[]
+
+  @@unique([tenantId, slug])
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([tenantId])
+}
+
+model ProcedureCategory {
+  id        String      @id
+  tenantId  String
+  name      String
+  slug      String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime
+  Procedure Procedure[]
+  Tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+model ProcedureLog {
+  id          String     @id
+  tenantId    String
+  procedureId String?
+  userId      String
+  action      String
+  details     String
+  createdAt   DateTime   @default(now())
+  User        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Procedure   Procedure? @relation(fields: [procedureId], references: [id])
+  Tenant      Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([procedureId])
+  @@index([tenantId])
+}
+
+model ProcedurePermission {
+  id          String    @id
+  procedureId String
+  type        String
+  targetId    String
+  createdAt   DateTime  @default(now())
+  Procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  @@index([procedureId])
+}
+
+model ProcedureRead {
+  id           String    @id
+  procedureId  String
+  userId       String
+  openedAt     DateTime  @default(now())
+  readDuration Int       @default(0)
+  isConfirmed  Boolean   @default(false)
+  confirmedAt  DateTime?
+  User         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Procedure    Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  @@unique([procedureId, userId])
+  @@index([userId])
+  @@index([procedureId])
+}
+
+model ProcedureRelation {
+  id                                                     String    @id
+  fromProcedureId                                        String
+  toProcedureId                                          String
+  Procedure_ProcedureRelation_toProcedureIdToProcedure   Procedure @relation("ProcedureRelation_toProcedureIdToProcedure", fields: [toProcedureId], references: [id], onDelete: Cascade)
+  Procedure_ProcedureRelation_fromProcedureIdToProcedure Procedure @relation("ProcedureRelation_fromProcedureIdToProcedure", fields: [fromProcedureId], references: [id], onDelete: Cascade)
+
+  @@unique([fromProcedureId, toProcedureId])
+  @@index([toProcedureId])
+  @@index([fromProcedureId])
+}
+
+model ProcedureTemplate {
+  id        String   @id
+  name      String
+  category  String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model ProcedureVersion {
+  id          String    @id
+  procedureId String
+  version     Int
+  title       String
+  content     String?
+  fileUrl     String?
+  changeLog   String?
+  updatedById String
+  createdAt   DateTime  @default(now())
+  User        User      @relation(fields: [updatedById], references: [id], onDelete: Cascade)
+  Procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  @@index([updatedById])
+  @@index([procedureId])
+}
+
+model TrainingCategory {
+  id           String         @id
+  tenantId     String?
+  name         String
+  Tenant       Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  TrainingItem TrainingItem[]
+
+  @@index([tenantId])
+}
+
+model TrainingItem {
+  id                                                                                       String                   @id
+  categoryId                                                                               String
+  name                                                                                     String
+  description                                                                              String
+  level                                                                                    String                   @default("Orta Seviye")
+  duration                                                                                 String                   @default("1 Gün")
+  TrainingCategory                                                                         TrainingCategory         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  TrainingNeedsSelection_TrainingNeedsSelection_managerAlternativeTrainingIdToTrainingItem TrainingNeedsSelection[] @relation("TrainingNeedsSelection_managerAlternativeTrainingIdToTrainingItem")
+  TrainingNeedsSelection_TrainingNeedsSelection_trainingItemIdToTrainingItem               TrainingNeedsSelection[] @relation("TrainingNeedsSelection_trainingItemIdToTrainingItem")
+
+  @@index([categoryId])
+}
+
+model TrainingNeedsAuditLog {
+  id        String   @id
+  tenantId  String
+  userId    String
+  action    String
+  details   String
+  createdAt DateTime @default(now())
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tenantId])
+}
+
+model TrainingNeedsMailTemplate {
+  id        String   @id
+  tenantId  String?
+  type      String
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  Tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, type])
+  @@index([tenantId])
+}
+
+model TrainingNeedsPeriod {
+  id                    String                  @id
+  tenantId              String
+  name                  String
+  startDate             DateTime
+  endDate               DateTime
+  scope                 String
+  scopeValue            String                  @default("[]")
+  priorityTypes         String
+  managerDescription    String
+  reminderInterval      Int                     @default(5)
+  participationStatus   String                  @default("EXPECTED")
+  status                String                  @default("DRAFT")
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime
+  Tenant                Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  TrainingNeedsResponse TrainingNeedsResponse[]
+
+  @@index([tenantId])
+}
+
+model TrainingNeedsResponse {
+  id                     String                   @id
+  tenantId               String
+  periodId               String
+  employeeId             String
+  status                 String                   @default("DRAFT")
+  additionalRequest      String?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime
+  Employee               Employee                 @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  TrainingNeedsPeriod    TrainingNeedsPeriod      @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  Tenant                 Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  TrainingNeedsSelection TrainingNeedsSelection[]
+
+  @@index([employeeId])
+  @@index([periodId])
+  @@index([tenantId])
+}
+
+model TrainingNeedsSelection {
+  id                                                                             String                @id
+  responseId                                                                     String
+  trainingItemId                                                                 String
+  reason                                                                         String
+  order                                                                          Int                   @default(0)
+  isApprovedByManager                                                            Boolean?
+  managerAlternativeTrainingId                                                   String?
+  managerReasonDropdown                                                          String?
+  managerFreeText                                                                String?
+  TrainingItem_TrainingNeedsSelection_managerAlternativeTrainingIdToTrainingItem TrainingItem?         @relation("TrainingNeedsSelection_managerAlternativeTrainingIdToTrainingItem", fields: [managerAlternativeTrainingId], references: [id])
+  TrainingItem_TrainingNeedsSelection_trainingItemIdToTrainingItem               TrainingItem          @relation("TrainingNeedsSelection_trainingItemIdToTrainingItem", fields: [trainingItemId], references: [id], onDelete: Cascade)
+  TrainingNeedsResponse                                                          TrainingNeedsResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([managerAlternativeTrainingId])
+  @@index([trainingItemId])
+  @@index([responseId])
+}
+
+model EmploymentHistory {
+  id          String   @id @default(cuid())
+  employeeId  String
+  companyName String
+  startDate   DateTime
+  endDate     DateTime?
+  sector      String?
+  position    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  Employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
 }

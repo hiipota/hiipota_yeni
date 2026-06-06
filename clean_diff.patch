@@ -1,0 +1,1099 @@
+﻿diff --git a/src/app/panel/exams/page.tsx b/src/app/panel/exams/page.tsx
+index 8ba1ae5..2e08bf6 100644
+--- a/src/app/panel/exams/page.tsx
++++ b/src/app/panel/exams/page.tsx
+@@ -2,14 +2,17 @@
+ 
+ import { useEffect, useState } from "react";
+ import { useSession } from "next-auth/react";
+-import { Shield, Link2, FileText, CheckCircle2, AlertTriangle, Users, Award, ClipboardList, Trash2, Search, ExternalLink, Download, BarChart2 } from "lucide-react";
++import { Shield, Link2, FileText, CheckCircle2, AlertTriangle, Users, Award, ClipboardList, Trash2, Search, ExternalLink, Download, BarChart2, Check, ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal } from "lucide-react";
+ import toast, { Toaster } from "react-hot-toast";
+ 
+ export default function ExamsAdminPage() {
+-  const { data: session } = useSession();
+-  const [activeTab, setActiveTab] = useState<"results" | "create" | "permissions">("results");
++  const { data: session, status } = useSession();
++  const [activeTab, setActiveTab] = useState<"results" | "create" | "permissions" | "questions" | "report">("report");
+   const [loading, setLoading] = useState(true);
+ 
++  const isCompanyAdmin = (session?.user as any)?.role === "COMPANY_ADMIN";
++  const hasExamsPermission = (session?.user as any)?.hasExamsPermission;
++
+   const [results, setResults] = useState<any[]>([]);
+   const [summary, setSummary] = useState<any>({ totalExams: 0, avgScore: 0, avgTrustScore: 100 });
+   const [links, setLinks] = useState<any[]>([]);
+@@ -27,7 +30,6 @@ export default function ExamsAdminPage() {
+   });
+   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+ 
+-  const [newPermissionUserId, setNewPermissionUserId] = useState("");
+   const [tenantUsers, setTenantUsers] = useState<any[]>([]);
+ 
+   const [selectedResult, setSelectedResult] = useState<any>(null);
+@@ -38,6 +40,397 @@ export default function ExamsAdminPage() {
+   const [tenants, setTenants] = useState<any[]>([]);
+   const [selectedTenantId, setSelectedTenantId] = useState("");
+ 
++  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
++  const [userSearchQuery, setUserSearchQuery] = useState("");
++  
++  const [allQuestions, setAllQuestions] = useState<any[]>([]);
++  const [loadingQuestions, setLoadingQuestions] = useState(false);
++
++  // REPORT STATES
++  const [reportList, setReportList] = useState<any[]>([]);
++  const [loadingReport, setLoadingReport] = useState(false);
++  const [reportSearchQuery, setReportSearchQuery] = useState("");
++  const [reportStatusFilter, setReportStatusFilter] = useState("");
++  const [showColumnSettings, setShowColumnSettings] = useState(false);
++
++  const [columnDefs, setColumnDefs] = useState([
++    { id: "candidateName", label: "Aday Ad─▒" },
++    { id: "candidateEmail", label: "Aday E-postas─▒" },
++    { id: "companyName", label: "┼Şirket" },
++    { id: "examTitle", label: "S─▒nav" },
++    { id: "createdAt", label: "Link Olu┼şturma" },
++    { id: "completedAt", label: "Sonu├ğlanma / Biti┼ş Tarihi" },
++    { id: "status", label: "S─▒nav Durumu" },
++    { id: "durationMinutes", label: "├ç├Âz├╝m S├╝resi" },
++    { id: "score", label: "Puan" },
++    { id: "correctCount", label: "Do─şru" },
++    { id: "wrongCount", label: "Yanl─▒┼ş" },
++    { id: "emptyCount", label: "Bo┼ş" },
++    { id: "trustScore", label: "G├╝venlik Skoru" },
++    { id: "aiAnalysis", label: "G├╝venlik Yorumu (AI)" }
++  ]);
++
++  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_widths");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return {
++      candidateName: 150,
++      candidateEmail: 180,
++      companyName: 120,
++      examTitle: 150,
++      createdAt: 130,
++      completedAt: 130,
++      status: 120,
++      durationMinutes: 90,
++      score: 80,
++      correctCount: 80,
++      wrongCount: 80,
++      emptyCount: 80,
++      trustScore: 90,
++      aiAnalysis: 200
++    };
++  });
++
++  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_visible_columns");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return [
++      "candidateName", "candidateEmail", "companyName", "examTitle", 
++      "createdAt", "completedAt", "status", "durationMinutes", 
++      "score", "correctCount", "wrongCount", "emptyCount", "trustScore", "aiAnalysis"
++    ];
++  });
++
++  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_sort");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return { key: "createdAt", direction: "desc" };
++  });
++
++  const saveWidths = (widths: Record<string, number>) => {
++    setColumnWidths(widths);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_widths", JSON.stringify(widths));
++    }
++  };
++
++  const toggleColumn = (colId: string) => {
++    let next;
++    if (visibleColumns.includes(colId)) {
++      if (visibleColumns.length <= 1) return;
++      next = visibleColumns.filter(c => c !== colId);
++    } else {
++      next = [...visibleColumns, colId];
++    }
++    setVisibleColumns(next);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_visible_columns", JSON.stringify(next));
++    }
++    // Save visibility to server preferences
++    fetch("/api/user/preferences", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        preferences: {
++          exam_report_visible_columns: next
++        }
++      })
++    }).catch(() => {});
++  };
++
++  const handleSort = (key: string) => {
++    let direction: "asc" | "desc" = "asc";
++    if (sortConfig.key === key && sortConfig.direction === "asc") {
++      direction = "desc";
++    }
++    const newConfig = { key, direction };
++    setSortConfig(newConfig);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_sort", JSON.stringify(newConfig));
++    }
++  };
++
++  const getSortedReport = (data: any[]) => {
++    if (!sortConfig.key) return data;
++    const sorted = [...data].sort((a, b) => {
++      let valA = a[sortConfig.key];
++      let valB = b[sortConfig.key];
++
++      if (sortConfig.key === "createdAt" || sortConfig.key === "completedAt") {
++        valA = valA ? new Date(valA).getTime() : 0;
++        valB = valB ? new Date(valB).getTime() : 0;
++      }
++
++      if (valA === null || valA === undefined) return 1;
++      if (valB === null || valB === undefined) return -1;
++
++      if (typeof valA === "string") {
++        return sortConfig.direction === "asc"
++          ? valA.localeCompare(valB)
++          : valB.localeCompare(valA);
++      } else {
++        return sortConfig.direction === "asc"
++          ? (valA as number) - (valB as number)
++          : (valB as number) - (valA as number);
++      }
++    });
++    return sorted;
++  };
++
++  const handleResizeStart = (e: React.MouseEvent, colId: string) => {
++    e.preventDefault();
++    const startX = e.pageX;
++    const startWidth = columnWidths[colId] || 100;
++
++    const handleMouseMove = (moveEvent: MouseEvent) => {
++      const newWidth = Math.max(50, startWidth + (moveEvent.pageX - startX));
++      saveWidths({
++        ...columnWidths,
++        [colId]: newWidth
++      });
++    };
++
++    const handleMouseUp = () => {
++      document.removeEventListener("mousemove", handleMouseMove);
++      document.removeEventListener("mouseup", handleMouseUp);
++    };
++
++    document.addEventListener("mousemove", handleMouseMove);
++    document.addEventListener("mouseup", handleMouseUp);
++  };
++
++  const handleMoveColumn = (index: number, direction: number) => {
++    const nextIndex = index + direction;
++    if (nextIndex < 0 || nextIndex >= columnDefs.length) return;
++    
++    const newDefs = [...columnDefs];
++    const temp = newDefs[index];
++    newDefs[index] = newDefs[nextIndex];
++    newDefs[nextIndex] = temp;
++    
++    setColumnDefs(newDefs);
++    
++    const orderIds = newDefs.map(c => c.id);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_column_order", JSON.stringify(orderIds));
++    }
++    
++    // Save order to server preferences
++    fetch("/api/user/preferences", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        preferences: {
++          exam_report_column_order: orderIds
++        }
++      })
++    }).catch(() => {});
++  };
++
++  const fetchReportData = (tenantId?: string) => {
++    setLoadingReport(true);
++    const url = tenantId ? "/api/exams/report?tenantId=" + tenantId : "/api/exams/report";
++    fetch(url)
++      .then(res => res.ok ? res.json() : { success: false, report: [] })
++      .then(data => {
++        if (data.success) {
++          setReportList(data.report);
++        }
++      })
++      .finally(() => setLoadingReport(false));
++  };
++
++  // Load preferences on mount
++  useEffect(() => {
++    if (session) {
++      fetch("/api/user/preferences")
++        .then(res => res.ok ? res.json() : { preferences: {} })
++        .then(data => {
++          const serverOrder = data.preferences?.exam_report_column_order;
++          const serverVisibility = data.preferences?.exam_report_visible_columns;
++          
++          if (serverOrder && Array.isArray(serverOrder)) {
++            setColumnDefs(prev => {
++              const ordered = [...prev].sort((a, b) => {
++                const idxA = serverOrder.indexOf(a.id);
++                const idxB = serverOrder.indexOf(b.id);
++                if (idxA === -1 && idxB === -1) return 0;
++                if (idxA === -1) return 1;
++                if (idxB === -1) return -1;
++                return idxA - idxB;
++              });
++              return ordered;
++            });
++          }
++          if (serverVisibility && Array.isArray(serverVisibility)) {
++            setVisibleColumns(serverVisibility);
++          }
++        })
++        .catch(() => {});
++    }
++  }, [session]);
++
++  useEffect(() => {
++    fetchResults();
++    fetchLinks();
++  }, []);
++
++  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_widths");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return {
++      candidateName: 150,
++      candidateEmail: 180,
++      companyName: 120,
++      examTitle: 150,
++      createdAt: 130,
++      completedAt: 130,
++      status: 120,
++      durationMinutes: 90,
++      score: 80,
++      correctCount: 80,
++      wrongCount: 80,
++      emptyCount: 80,
++      trustScore: 90,
++      aiAnalysis: 200
++    };
++  });
++
++  const [visibleColumns, setVisibleColumns] = useState<string[]>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_visible_columns");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return [
++      "candidateName", "candidateEmail", "companyName", "examTitle", 
++      "createdAt", "completedAt", "status", "durationMinutes", 
++      "score", "correctCount", "wrongCount", "emptyCount", "trustScore", "aiAnalysis"
++    ];
++  });
++
++  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>(() => {
++    if (typeof window !== "undefined") {
++      const saved = localStorage.getItem("exam_report_sort");
++      if (saved) {
++        try { return JSON.parse(saved); } catch (e) {}
++      }
++    }
++    return { key: "createdAt", direction: "desc" };
++  });
++
++  const saveWidths = (widths: Record<string, number>) => {
++    setColumnWidths(widths);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_widths", JSON.stringify(widths));
++    }
++  };
++
++  const toggleColumn = (colId: string) => {
++    let next;
++    if (visibleColumns.includes(colId)) {
++      if (visibleColumns.length <= 1) return;
++      next = visibleColumns.filter(c => c !== colId);
++    } else {
++      next = [...visibleColumns, colId];
++    }
++    setVisibleColumns(next);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_visible_columns", JSON.stringify(next));
++    }
++  };
++
++  const handleSort = (key: string) => {
++    let direction: "asc" | "desc" = "asc";
++    if (sortConfig.key === key && sortConfig.direction === "asc") {
++      direction = "desc";
++    }
++    const newConfig = { key, direction };
++    setSortConfig(newConfig);
++    if (typeof window !== "undefined") {
++      localStorage.setItem("exam_report_sort", JSON.stringify(newConfig));
++    }
++  };
++
++  const getSortedReport = (data: any[]) => {
++    if (!sortConfig.key) return data;
++    const sorted = [...data].sort((a, b) => {
++      let valA = a[sortConfig.key];
++      let valB = b[sortConfig.key];
++
++      if (sortConfig.key === "createdAt" || sortConfig.key === "completedAt") {
++        valA = valA ? new Date(valA).getTime() : 0;
++        valB = valB ? new Date(valB).getTime() : 0;
++      }
++
++      if (valA === null || valA === undefined) return 1;
++      if (valB === null || valB === undefined) return -1;
++
++      if (typeof valA === "string") {
++        return sortConfig.direction === "asc"
++          ? valA.localeCompare(valB)
++          : valB.localeCompare(valA);
++      } else {
++        return sortConfig.direction === "asc"
++          ? (valA as number) - (valB as number)
++          : (valB as number) - (valA as number);
++      }
++    });
++    return sorted;
++  };
++
++  const handleResizeStart = (e: React.MouseEvent, colId: string) => {
++    e.preventDefault();
++    const startX = e.pageX;
++    const startWidth = columnWidths[colId] || 100;
++
++    const handleMouseMove = (moveEvent: MouseEvent) => {
++      const newWidth = Math.max(50, startWidth + (moveEvent.pageX - startX));
++      saveWidths({
++        ...columnWidths,
++        [colId]: newWidth
++      });
++    };
++
++    const handleMouseUp = () => {
++      document.removeEventListener("mousemove", handleMouseMove);
++      document.removeEventListener("mouseup", handleMouseUp);
++    };
++
++    document.addEventListener("mousemove", handleMouseMove);
++    document.addEventListener("mouseup", handleMouseUp);
++  };
++
++  const fetchReportData = (tenantId?: string) => {
++    setLoadingReport(true);
++    const url = tenantId ? "/api/exams/report?tenantId=" + tenantId : "/api/exams/report";
++    fetch(url)
++      .then(res => res.ok ? res.json() : { success: false, report: [] })
++      .then(data => {
++        if (data.success) {
++          setReportList(data.report);
++        }
++      })
++      .finally(() => setLoadingReport(false));
++  };
++
+   useEffect(() => {
+     fetchResults();
+     fetchLinks();
+@@ -62,6 +455,7 @@ export default function ExamsAdminPage() {
+     if (!isSuperAdmin) {
+       fetchPermissions();
+       fetchTenantUsers();
++      fetchReportData();
+     }
+   }, [isSuperAdmin]);
+ 
+@@ -69,9 +463,93 @@ export default function ExamsAdminPage() {
+     if (isSuperAdmin && selectedTenantId) {
+       fetchPermissions(selectedTenantId);
+       fetchTenantUsers(selectedTenantId);
++      fetchReportData(selectedTenantId);
+     }
+   }, [isSuperAdmin, selectedTenantId]);
+ 
++  useEffect(() => {
++    if (activeTab === "questions" && isSuperAdmin) {
++      fetchAllQuestions();
++    }
++  }, [activeTab, isSuperAdmin]);
++
++  const filteredUsers = tenantUsers.filter((u: any) => {
++    const fullName = (u.firstName || "" + " " + u.lastName || "").toLowerCase();
++    const query = userSearchQuery.toLowerCase();
++    return fullName.includes(query) || (u.email && u.email.toLowerCase().includes(query)) || (u.username && u.username.toLowerCase().includes(query));
++  });
++
++  const fetchAllQuestions = () => {
++    setLoadingQuestions(true);
++    fetch("/api/admin/exams/questions")
++      .then(res => res.ok ? res.json() : { success: false, questions: [] })
++      .then(data => {
++        if (data.success) {
++          setAllQuestions(data.questions);
++        }
++      })
++      .finally(() => setLoadingQuestions(false));
++  };
++
++  const handleCopyLink = (token: string) => {
++    const fullUrl = window.location.origin + "/exam/start/" + token;
++    navigator.clipboard.writeText(fullUrl)
++      .then(() => toast.success("S─▒nav linki panoya kopyaland─▒!"))
++      .catch(() => toast.error("Link kopyalanamad─▒."));
++  };
++
++  const getExpirationInfo = (row: any) => {
++    if (row.isUsed) {
++      return {
++        label: "Tamamland─▒",
++        dateText: row.completedAt ? new Date(row.completedAt).toLocaleString("tr-TR") : "-",
++        badgeClass: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
++      };
++    }
++
++    const expiresDate = new Date(row.expiresAt);
++    const now = new Date();
++    const diffMs = expiresDate.getTime() - now.getTime();
++
++    if (diffMs < 0) {
++      return {
++        label: "S├╝resi Doldu (S─▒nav Yap─▒lmad─▒)",
++        dateText: expiresDate.toLocaleString("tr-TR"),
++        badgeClass: "bg-rose-500/10 text-rose-400 border-rose-500/20"
++      };
++    }
++
++    const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
++    const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
++    let remainingText = "";
++    if (diffHrs > 24) {
++      const days = Math.floor(diffHrs / 24);
++      remainingText = days + " g├╝n " + (diffHrs % 24) + " saat";
++    } else if (diffHrs > 0) {
++      remainingText = diffHrs + " saat " + diffMins + " dk";
++    } else {
++      remainingText = diffMins + " dk";
++    }
++
++    return {
++      label: "Aktif (Kalan: " + remainingText + ")",
++      dateText: expiresDate.toLocaleString("tr-TR"),
++      badgeClass: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20"
++    };
++  };
++
++  const filteredReport = reportList.filter(row => {
++    const query = reportSearchQuery.toLowerCase();
++    const matchesSearch = 
++      row.candidateName.toLowerCase().includes(query) || 
++      row.candidateEmail.toLowerCase().includes(query) || 
++      row.examTitle.toLowerCase().includes(query) ||
++      (row.companyName && row.companyName.toLowerCase().includes(query));
++
++    const matchesStatus = reportStatusFilter ? row.status === reportStatusFilter : true;
++    return matchesSearch && matchesStatus;
++  });
++
+   const fetchResults = () => {
+     setLoading(true);
+     fetch("/api/exams/results")
+@@ -94,7 +572,7 @@ export default function ExamsAdminPage() {
+   };
+ 
+   const fetchPermissions = (tenantId?: string) => {
+-    const url = tenantId ? `/api/exams/permissions?tenantId=${tenantId}` : "/api/exams/permissions";
++    const url = tenantId ? "/api/exams/permissions?tenantId=" + tenantId : "/api/exams/permissions";
+     fetch(url)
+       .then(res => res.ok ? res.json() : { success: false, permissions: [] })
+       .then(data => {
+@@ -103,7 +581,10 @@ export default function ExamsAdminPage() {
+   };
+ 
+   const fetchTenantUsers = (tenantId?: string) => {
+-    const url = tenantId ? `/api/employees?tenantId=${tenantId}` : "/api/employees";
++    let url = "/api/employees?status=ACTIVE&sortBy=fullName&sortOrder=asc";
++    if (tenantId) {
++      url = "/api/employees?tenantId=" + tenantId + "&status=ACTIVE&sortBy=fullName&sortOrder=asc";
++    }
+     fetch(url)
+       .then(res => res.ok ? res.json() : [])
+       .then(data => {
+@@ -147,13 +628,13 @@ export default function ExamsAdminPage() {
+ 
+   const handleAddPermission = async (e: React.FormEvent) => {
+     e.preventDefault();
+-    if (!newPermissionUserId) return;
++    if (selectedUserIds.length === 0) return;
+     try {
+       const res = await fetch("/api/exams/permissions", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({ 
+-          userId: newPermissionUserId,
++          userIds: selectedUserIds,
+           tenantId: isSuperAdmin ? selectedTenantId : undefined
+         })
+       });
+@@ -161,8 +642,8 @@ export default function ExamsAdminPage() {
+       if (data.error) {
+         toast.error(data.error);
+       } else {
+-        toast.success("Mod├╝l sorumlusu ba┼şar─▒yla atand─▒.");
+-        setNewPermissionUserId("");
++        toast.success("S─▒nav sorumlusu/sorumlular─▒ ba┼şar─▒yla atand─▒.");
++        setSelectedUserIds([]); // Clear checkboxes
+         fetchPermissions(isSuperAdmin ? selectedTenantId : undefined);
+       }
+     } catch (e) {
+@@ -174,8 +655,8 @@ export default function ExamsAdminPage() {
+     if (!confirm("Bu kullan─▒c─▒n─▒n s─▒nav sorumlusu yetkisini kald─▒rmak istedi─şinize emin misiniz?")) return;
+     try {
+       const url = isSuperAdmin
+-        ? `/api/exams/permissions?userId=${userId}&tenantId=${selectedTenantId}`
+-        : `/api/exams/permissions?userId=${userId}`;
++        ? "/api/exams/permissions?userId=" + userId + "&tenantId=" + selectedTenantId
++        : "/api/exams/permissions?userId=" + userId;
+       const res = await fetch(url, {
+         method: "DELETE"
+       });
+@@ -241,10 +722,10 @@ export default function ExamsAdminPage() {
+       });
+ 
+       doc.setFontSize(14);
+-      doc.text("S─▒nav Sonucu ve Skor Analizi", 15, doc.lastAutoTable.finalY + 15);
++      doc.text("S─▒nav Sonucu ve Skor Analizi", 15, (doc as any).lastAutoTable.finalY + 15);
+ 
+       (autoTable as any)(doc, {
+-        startY: doc.lastAutoTable.finalY + 20,
++        startY: (doc as any).lastAutoTable.finalY + 20,
+         head: [["Parametre", "Deger"]],
+         body: [
+           ["Dogru Say─▒s─▒", result.correctCount],
+@@ -258,12 +739,12 @@ export default function ExamsAdminPage() {
+       });
+ 
+       doc.setFontSize(14);
+-      doc.text("AI G├╝venlik ve Davran─▒┼ş Analizi", 15, doc.lastAutoTable.finalY + 15);
++      doc.text("AI G├╝venlik ve Davran─▒┼ş Analizi", 15, (doc as any).lastAutoTable.finalY + 15);
+       
+       doc.setFontSize(10);
+       doc.setTextColor(71, 85, 105);
+       const splitText = doc.splitTextToSize(result.aiAnalysis || "Veri yok", 180);
+-      doc.text(splitText, 15, doc.lastAutoTable.finalY + 22);
++      doc.text(splitText, 15, (doc as any).lastAutoTable.finalY + 22);
+ 
+       doc.save(`${result.candidateName.replace(/\s+/g, "_")}_sinav_raporu.pdf`);
+       toast.success("PDF Raporu ba┼şar─▒yla indirildi.");
+@@ -285,6 +766,20 @@ export default function ExamsAdminPage() {
+     return matchesSearch && matchesType;
+   });
+ 
++  if (status === "loading") {
++    return <div className="p-8 text-center text-xs text-slate-400">Y├╝kleniyor...</div>;
++  }
++
++  if (!isSuperAdmin && !isCompanyAdmin && !hasExamsPermission) {
++    return (
++      <div className="p-8 text-center bg-slate-900 border border-white/5 rounded-3xl max-w-md mx-auto my-12 space-y-4">
++        <AlertTriangle className="w-12 h-12 text-rose-400 mx-auto" />
++        <h3 className="text-lg font-black text-white">Yetkisiz Eri┼şim</h3>
++        <p className="text-xs text-slate-400">Bu sayfay─▒ g├Âr├╝nt├╝lemek i├ğin yetkiniz bulunmamaktad─▒r.</p>
++      </div>
++    );
++  }
++
+   return (
+     <div className="space-y-6 text-white font-sans">
+       <Toaster position="top-right" />
+@@ -296,20 +791,246 @@ export default function ExamsAdminPage() {
+           <p className="text-slate-400 text-xs mt-1">S─▒nav linkleri olu┼şturun, aday g├╝venlik analizlerini ve s─▒nav sonu├ğlar─▒n─▒ detayl─▒ca raporlay─▒n.</p>
+         </div>
+         <div className="flex gap-2">
+-          {["results", "create", "permissions"].map((tab) => (
++          {[
++            { id: "report", label: "Detayl─▒ Takip Raporu" },
++            { id: "results", label: "S─▒nav Sonu├ğlar─▒" },
++            { id: "create", label: "S─▒nav Linki Olu┼ştur" },
++            { id: "permissions", label: "Mod├╝l Sorumlular─▒" },
++            ...(isSuperAdmin ? [{ id: "questions", label: "Soru Havuzu" }] : [])
++          ].map((tab) => (
+             <button
+-              key={tab}
+-              onClick={() => setActiveTab(tab as any)}
+-              className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
+-                activeTab === tab ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 border border-white/5 hover:text-white'
+-              }`}
++              key={tab.id}
++              onClick={() => setActiveTab(tab.id as any)}
++              className={"px-4 py-2.5 rounded-xl font-bold text-xs transition-all " + (
++                activeTab === tab.id ? 'bg-indigo-600 text-white' : 'bg-slate-950 text-slate-400 border border-white/5 hover:text-white'
++              )}
+             >
+-              {tab === "results" ? "S─▒nav Sonu├ğlar─▒" : tab === "create" ? "S─▒nav Linki Olu┼ştur" : "Mod├╝l Sorumlular─▒"}
++              {tab.label}
+             </button>
+           ))}
+         </div>
+       </div>
+ 
++      {/* 5. SEKME: DETAYLI TAK─░P RAPORU */}
++      {activeTab === "report" && (
++        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
++          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/5 pb-4">
++            <div>
++              <h3 className="text-lg font-black tracking-tight">Detayl─▒ S─▒nav Takip Raporu</h3>
++              <p className="text-xs text-slate-400 mt-1">Yarat─▒lan s─▒nav linkleri ve sonu├ğlanan s─▒nav verilerini tek bir ekranda izleyin. Kolon ba┼şl─▒klar─▒n─▒ t─▒klayarak s─▒ralayabilir, geni┼şliklerini s├╝r├╝kleyerek de─şi┼ştirebilirsiniz.</p>
++            </div>
++            
++            <div className="flex gap-3 items-center w-full md:w-auto">
++              <div className="relative flex-1 md:flex-initial">
++                <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
++                <input
++                  type="text"
++                  placeholder="Aday, S─▒nav veya ┼Şirket Ara..."
++                  value={reportSearchQuery}
++                  onChange={(e) => setReportSearchQuery(e.target.value)}
++                  className="bg-slate-950 border border-white/5 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all w-full md:w-64"
++                />
++              </div>
++
++              <select
++                value={reportStatusFilter}
++                onChange={(e) => setReportStatusFilter(e.target.value)}
++                className="bg-slate-950 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
++              >
++                <option value="">T├╝m Durumlar</option>
++                <option value="Aktif (Ba┼şlanmad─▒)">Aktif (Ba┼şlanmad─▒)</option>
++                <option value="Tamamland─▒">Tamamland─▒</option>
++                <option value="S├╝resi Doldu">S├╝resi Doldu</option>
++              </select>
++
++              <div className="relative">
++                <button
++                  onClick={() => setShowColumnSettings(!showColumnSettings)}
++                  className="p-2.5 bg-slate-950 border border-white/5 hover:border-indigo-500 hover:text-indigo-400 text-slate-400 rounded-xl transition-all"
++                  title="Kolonlar─▒ ├ûzelle┼ştir"
++                >
++                  <SlidersHorizontal className="w-4 h-4" />
++                </button>
++
++                {showColumnSettings && (
++                  <div className="absolute right-0 mt-2 w-64 bg-slate-950 border border-white/10 rounded-2xl p-4 shadow-xl z-50 space-y-3">
++                    <div className="text-xs font-black uppercase text-slate-400 pb-2 border-b border-white/5">
++                      Kolonlar─▒ G├Âster/Gizle
++                    </div>
++                    <div className="max-h-60 overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-slate-800">
++                      columnDefs.map((col, index) => {
++                        const isChecked = visibleColumns.includes(col.id);
++                        return (
++                          <div key={col.id} className="flex items-center justify-between p-1 hover:bg-white/5 rounded-lg transition-all">
++                            <label className="flex items-center gap-3 cursor-pointer select-none flex-1">
++                              <input
++                                type="checkbox"
++                                checked={isChecked}
++                                onChange={() => toggleColumn(col.id)}
++                                className="rounded border-white/10 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
++                              />
++                              <span className="text-xs text-slate-300">{col.label}</span>
++                            </label>
++                            
++                            <div className="flex items-center gap-1">
++                              <button
++                                type="button"
++                                onClick={() => handleMoveColumn(index, -1)}
++                                disabled={index === 0}
++                                className="p-1 hover:bg-white/10 text-slate-500 hover:text-white rounded disabled:opacity-30 text-[10px]"
++                                title="Sola Ta┼ş─▒"
++                              >
++                                &larr;
++                              </button>
++                              <button
++                                type="button"
++                                onClick={() => handleMoveColumn(index, 1)}
++                                disabled={index === columnDefs.length - 1}
++                                className="p-1 hover:bg-white/10 text-slate-500 hover:text-white rounded disabled:opacity-30 text-[10px]"
++                                title="Sa─şa Ta┼ş─▒"
++                              >
++                                &rarr;
++                              </button>
++                            </div>
++                          </div>
++                        );
++                      })
++                    </div>
++                    <button
++                      onClick={() => setShowColumnSettings(false)}
++                      className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-lg transition-all"
++                    >
++                      Kapat
++                    </button>
++                  </div>
++                )}
++              </div>
++            </div>
++          </div>
++
++          {loadingReport ? (
++            <div className="text-center py-12 text-slate-400 text-sm">Rapor y├╝kleniyor...</div>
++          ) : filteredReport.length === 0 ? (
++            <div className="text-center py-12 text-slate-400 text-sm">G├Âsterilecek veri bulunamad─▒.</div>
++          ) : (
++            <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
++              <table className="w-full border-collapse text-left text-xs text-slate-300 table-fixed">
++                <thead>
++                  <tr className="bg-slate-950 text-slate-500 border-b border-white/5">
++                    columnDefs
++                      .filter(col => visibleColumns.includes(col.id))
++                      .map(col => {
++                        const isSorted = sortConfig.key === col.id;
++                        return (
++                          <th
++                            key={col.id}
++                            style={{ width: columnWidths[col.id] || 150 }}
++                            className="p-4 font-bold relative group select-none"
++                          >
++                            <div
++                              onClick={() => handleSort(col.id)}
++                              className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
++                            >
++                              <span>{col.label}</span>
++                              {isSorted ? (
++                                sortConfig.direction === "asc" ? (
++                                  <ArrowUp className="w-3.5 h-3.5 text-indigo-400" />
++                                ) : (
++                                  <ArrowDown className="w-3.5 h-3.5 text-indigo-400" />
++                                )
++                              ) : (
++                                <ArrowUpDown className="w-3 h-3 text-slate-700 group-hover:text-slate-500 transition-colors" />
++                              )}
++                            </div>
++                            
++                            <div
++                              onMouseDown={(e) => handleResizeStart(e, col.id)}
++                              className="absolute right-0 top-0 bottom-0 w-1 bg-white/5 hover:bg-indigo-500 cursor-col-resize z-10 select-none transition-colors"
++                            />
++                          </th>
++                        );
++                      })}
++                  </tr>
++                </thead>
++                <tbody className="divide-y divide-white/5 bg-slate-900/20">
++                  {getSortedReport(filteredReport).map((row) => {
++                    const cells = {
++                      candidateName: () => <span className="font-bold text-white">{row.candidateName}</span>,
++                      candidateEmail: () => (
++                        <div className="flex items-center gap-2">
++                          <span className="text-slate-400">{row.candidateEmail}</span>
++                          {!row.isUsed && new Date(row.expiresAt) >= new Date() && (
++                            <button
++                              onClick={() => handleCopyLink(row.token)}
++                              className="p-1 hover:bg-indigo-500/10 text-indigo-400 rounded transition-all hover:text-indigo-300"
++                              title="S─▒nav Linkini Kopyala"
++                            >
++                              <Link2 className="w-3.5 h-3.5" />
++                            </button>
++                          )}
++                        </div>
++                      ),
++                      companyName: () => <span className="text-slate-400">{row.companyName || "-"}</span>,
++                      examTitle: () => <span className="text-slate-400">{row.examTitle}</span>,
++                      createdAt: () => <span className="text-slate-500">{new Date(row.createdAt).toLocaleDateString("tr-TR")}</span>,
++                      completedAt: () => {
++                        const info = getExpirationInfo(row);
++                        return <span className="text-slate-500">{info.dateText}</span>;
++                      },
++                      status: () => {
++                        const info = getExpirationInfo(row);
++                        return (
++                          <span className={"px-2 py-0.5 rounded text-[10px] font-bold border " + info.badgeClass}>
++                            {info.label}
++                          </span>
++                        );
++                      },
++                      durationMinutes: () => <span>{row.durationMinutes !== null ? (row.durationMinutes.toFixed(1) + " dk") : "-"}</span>,
++                      score: () => <span className="font-bold text-indigo-400">{row.score !== null ? row.score : "-"}</span>,
++                      correctCount: () => <span className="text-emerald-400 font-bold">{row.isUsed ? row.correctCount : "-"}</span>,
++                      wrongCount: () => <span className="text-rose-400 font-bold">{row.isUsed ? row.wrongCount : "-"}</span>,
++                      emptyCount: () => <span className="text-slate-500">{row.isUsed ? row.emptyCount : "-"}</span>,
++                      trustScore: () => {
++                        if (row.trustScore === null) return "-";
++                        const isSafe = row.trustScore >= 80;
++                        return (
++                          <span className={"font-bold " + (isSafe ? "text-emerald-400" : "text-rose-400")}>
++                            {row.trustScore}%
++                          </span>
++                        );
++                      },
++                      aiAnalysis: () => {
++                        if (!row.aiAnalysis) return <span className="text-slate-600 italic">Yorum Yok</span>;
++                        return (
++                          <span className="text-slate-400 line-clamp-2 hover:line-clamp-none transition-all block max-h-12 overflow-y-auto cursor-pointer" title={row.aiAnalysis}>
++                            {row.aiAnalysis}
++                          </span>
++                        );
++                      }
++                    };
++
++                    return (
++                      <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
++                        {columnDefs
++                          .filter(col => visibleColumns.includes(col.id))
++                          .map(col => {
++                            const renderFn = cells[col.id];
++                            return (
++                              <td key={col.id} className="p-4 align-middle truncate">
++                                {renderFn ? renderFn() : null}
++                              </td>
++                            );
++                          })}
++                      </tr>
++                    );
++                  })}
++                </tbody>
++              </table>
++            </div>
++          )}
++        </div>
++      )}
++
+       {/* Rapor Summary */}
+       {activeTab === "results" && (
+         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+@@ -580,7 +1301,7 @@ export default function ExamsAdminPage() {
+                     value={selectedTenantId}
+                     onChange={(e) => {
+                       setSelectedTenantId(e.target.value);
+-                      setNewPermissionUserId("");
++                      setSelectedUserIds([]);
+                     }}
+                     className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
+                   >
+@@ -593,31 +1314,56 @@ export default function ExamsAdminPage() {
+                   </select>
+                 </div>
+               )}
+-              <div>
+-                <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">┼Şirket ├çal─▒┼şan─▒ Se├ğin</label>
+-                <select
+-                  required
+-                  value={newPermissionUserId}
+-                  onChange={(e) => setNewPermissionUserId(e.target.value)}
++              <div className="space-y-2">
++                <label className="block text-[10px] font-black uppercase text-slate-500">
++                  ┼Şirket ├çal─▒┼şanlar─▒n─▒ Se├ğin
++                </label>
++                <input
++                  type="text"
++                  placeholder="├çal─▒┼şan ara..."
++                  value={userSearchQuery}
++                  onChange={(e) => setUserSearchQuery(e.target.value)}
+                   disabled={isSuperAdmin && !selectedTenantId}
+-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all disabled:opacity-50"
+-                >
+-                  <option value="">
+-                    {isSuperAdmin && !selectedTenantId ? "L├╝tfen ├ûnce ┼Şirket Se├ğin..." : "Se├ğim Yap─▒n─▒z..."}
+-                  </option>
+-                  {tenantUsers.map((u: any) => (
+-                    <option key={u.userId} value={u.userId}>
+-                      {u.firstName} {u.lastName} ({u.email || u.username})
+-                    </option>
+-                  ))}
+-                </select>
++                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all disabled:opacity-50"
++                />
++                
++                <div className="bg-slate-950 border border-white/5 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
++                  {isSuperAdmin && !selectedTenantId ? (
++                    <div className="text-center text-xs text-slate-500 py-4 font-bold">L├╝tfen ├Ânce ┼şirket se├ğin.</div>
++                  ) : filteredUsers.length === 0 ? (
++                    <div className="text-center text-xs text-slate-500 py-4 font-bold">├çal─▒┼şan bulunamad─▒.</div>
++                  ) : (
++                    filteredUsers.map((u: any) => {
++                      const isChecked = selectedUserIds.includes(u.userId);
++                      return (
++                        <label key={u.userId} className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer transition-all">
++                          <input
++                            type="checkbox"
++                            checked={isChecked}
++                            onChange={() => {
++                              if (isChecked) {
++                                setSelectedUserIds(selectedUserIds.filter(id => id !== u.userId));
++                              } else {
++                                setSelectedUserIds([...selectedUserIds, u.userId]);
++                              }
++                            }}
++                            className="rounded border-white/10 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
++                          />
++                          <span className="text-xs text-slate-300">
++                            {u.firstName} {u.lastName} <span className="text-slate-500">({"(" + (u.email || u.username) + ")"})</span>
++                          </span>
++                        </label>
++                      );
++                    })
++                  )}
++                </div>
+               </div>
+               <button
+                 type="submit"
+-                disabled={isSuperAdmin && !selectedTenantId}
+-                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/20 transition-all"
++                disabled={(isSuperAdmin && !selectedTenantId) || selectedUserIds.length === 0}
++                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-800 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/20 transition-all text-xs"
+               >
+-                Sorumlu Olarak Ekle
++                {selectedUserIds.length > 0 ? (selectedUserIds.length + " Sorumlu Olarak Ekle") : "Sorumlu Olarak Ekle"}
+               </button>
+             </form>
+           </div>
+@@ -766,6 +1512,117 @@ export default function ExamsAdminPage() {
+         </div>
+       )}
+ 
++      {/* 4. SEKME: SORU HAVUZU */}
++      {activeTab === "questions" && isSuperAdmin && (
++        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
++          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 pb-4">
++            <div>
++              <h3 className="text-lg font-black tracking-tight">Soru Havuzu Raporu</h3>
++              <p className="text-xs text-slate-400 mt-1">Sistemdeki t├╝m s─▒nav sorular─▒n─▒, zorluk derecelerini ve do─şru cevap anahtarlar─▒n─▒ inceleyin.</p>
++            </div>
++            <button
++              onClick={fetchAllQuestions}
++              disabled={loadingQuestions}
++              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-indigo-600/20"
++            >
++              {loadingQuestions ? "Y├╝kleniyor..." : "Yenile"}
++            </button>
++          </div>
++
++          {loadingQuestions ? (
++            <div className="text-center py-12 text-slate-400 text-sm">Sorular y├╝kleniyor...</div>
++          ) : allQuestions.length === 0 ? (
++            <div className="text-center py-12 text-slate-400 text-sm">Hi├ğ soru bulunamad─▒.</div>
++          ) : (
++            <div className="space-y-8">
++              {["ENGLISH", "GERMAN", "GENERAL_KNOWLEDGE", "GENERAL_ABILITY"].map(type => {
++                const typeQuestions = allQuestions.filter(q => q.exam.type === type);
++                if (typeQuestions.length === 0) return null;
++
++                const getFriendlyTypeName = (t: string) => {
++                  switch (t) {
++                    case "ENGLISH": return "─░ngilizce Dil S─▒nav─▒";
++                    case "GERMAN": return "Almanca Dil S─▒nav─▒";
++                    case "GENERAL_KNOWLEDGE": return "Genel K├╝lt├╝r Testi";
++                    case "GENERAL_ABILITY": return "Genel Yetenek Testi";
++                    default: return t;
++                  }
++                };
++
++                return (
++                  <div key={type} className="space-y-4">
++                    <h4 className="text-sm font-black text-indigo-400 uppercase tracking-wider border-l-4 border-indigo-500 pl-3">
++                      {getFriendlyTypeName(type)} ({typeQuestions.length} Soru)
++                    </h4>
++
++                    <div className="grid grid-cols-1 gap-6">
++                      {typeQuestions.map((q: any) => {
++                        return (
++                          <div key={q.id} className="bg-slate-950 border border-white/5 rounded-2xl p-6 space-y-4">
++                            <div className="flex justify-between items-start gap-4">
++                              <span className="text-[10px] font-black uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-1 rounded-lg">
++                                Soru {q.orderNo}
++                              </span>
++                              <span className={"text-[10px] font-black uppercase px-2.5 py-1 rounded-lg border " + (
++                                q.difficulty === "EASY" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" :
++                                q.difficulty === "MEDIUM" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
++                                "bg-rose-500/10 text-rose-400 border-rose-500/20"
++                              )}>
++                                {q.difficulty === "EASY" ? "Kolay" : q.difficulty === "MEDIUM" ? "Orta" : "Zor"}
++                              </span>
++                            </div>
++
++                            {q.paragraphText && (
++                              <div className="bg-slate-900/50 border border-white/5 rounded-xl p-4 text-xs leading-relaxed text-slate-400">
++                                <div className="text-indigo-400 font-bold mb-2">Okuma Par├ğas─▒ / Paragraf:</div>
++                                {q.paragraphText}
++                              </div>
++                            )}
++
++                            <div className="text-sm font-bold text-white leading-relaxed">{q.questionText}</div>
++
++                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
++                              {["A", "B", "C", "D", "E"].map(option => {
++                                const optionText = q["option" + option];
++                                if (!optionText) return null;
++                                const isCorrect = q.correctOption === option;
++
++                                return (
++                                  <div
++                                    key={option}
++                                    className={"flex items-center gap-3 p-3.5 rounded-xl border transition-all text-xs " + (
++                                      isCorrect 
++                                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 font-bold" 
++                                        : "bg-slate-900/40 border-white/5 text-slate-400"
++                                    )}
++                                  >
++                                    <span className={"w-6 h-6 rounded-lg flex items-center justify-center font-black text-[10px] " + (
++                                      isCorrect 
++                                        ? "bg-emerald-500 text-slate-950" 
++                                        : "bg-slate-950 text-slate-500 border border-white/5"
++                                    )}>
++                                      {option}
++                                    </span>
++                                    <span>{optionText}</span>
++                                    {isCorrect && (
++                                      <Check className="w-4 h-4 text-emerald-400 ml-auto flex-shrink-0" />
++                                    )}
++                                  </div>
++                                );
++                              })}
++                            </div>
++                          </div>
++                        );
++                      })}
++                    </div>
++                  </div>
++                );
++              })}
++            </div>
++          )}
++        </div>
++      )}
++
+     </div>
+   );
+ }

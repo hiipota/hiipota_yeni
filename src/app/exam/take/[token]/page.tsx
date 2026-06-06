@@ -38,7 +38,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
   const [timeLeft, setTimeLeft] = useState(50 * 60); // 50 dakika
   const [maxDuration, setMaxDuration] = useState(50);
   
-  // Guvenlik & İİhlal Takibi
+  // Güvenlik & İİhlal Takibi
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [violations, setViolations] = useState<any[]>([]);
   const [tabViolationCount, setTabViolationCount] = useState(0);
@@ -140,7 +140,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
 
     const handleWindowBlur = () => {
       if (!isFinished && !isTerminated) {
-        handleTabViolation("Sınav penceresi odagı kaybetti.");
+        handleTabViolation("Sınav penceresi odağı kaybetti.");
       }
     };
 
@@ -150,16 +150,16 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         const log = {
           violationType: "TAB_CHANGE",
           warningNumber: nextCount,
-          details: `Guvenlik İİhlali: ${details} (İİhlal No: ${nextCount})`,
+          details: `Güvenlik İİhlali: ${details} (İİhlal No: ${nextCount})`,
           createdAt: new Date().toISOString()
         };
         setViolations(current => [...current, log]);
 
         if (nextCount === 1) {
-          setWarningMessage("Lutfen sınav ekranından ayrılmayınız. 1. guvenlik uyarısı verildi.");
+          setWarningMessage("Lutfen sınav ekranından ayrılmayınız. 1. güvenlik uyarısı verildi.");
           setShowWarningModal(true);
         } else if (nextCount === 2) {
-          setWarningMessage("Tekrar sınav ekranından ayrıldınız. Son bir hakkınız kaldı. Bir sonraki iİhlalde sınavınız otomatik olarak sonlandırılacaktır.");
+          setWarningMessage("Tekrar sınav ekranından ayrıldınız. Son bir hakkınız kaldı. Bir sonraki ihlalde sınavınız otomatik olarak sonlandırılacaktır.");
           setShowWarningModal(true);
         } else if (nextCount >= 3) {
           // Otomatik sonlandır
@@ -233,11 +233,11 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         navigator.clipboard.writeText(""); // Clipboard temizle
         const log = {
           violationType: "PRINT_SCREEN",
-          details: "Kullanıcı ekran goruntusu (Print Screen) almaya calıytı.",
+          details: "Kullanıcı ekran görüntüsü (Print Screen) almaya calıytı.",
           createdAt: new Date().toISOString()
         };
         setViolations(prev => [...prev, log]);
-        toast.error("Ekran goruntusu almak yasaktır!");
+        toast.error("Ekran görüntüsü almak yasaktır!");
       }
     };
 
@@ -254,7 +254,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
     };
   }, []);
 
-  // 5. Pasif Guvenlik (Fare Hareketleri / Hareketsizlik)
+  // 5. Pasif Güvenlik (Fare Hareketleri / Hareketsizlik)
   useEffect(() => {
     const handleMouseMove = () => {
       const now = Date.now();
@@ -454,9 +454,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         setLoading(false);
       } else {
         // Sınav bittiginde tam ekrandan otomatik cıkılmaması tercih edilmiytir.
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
+        // Sınav bittikten sonra tam ekranda kalmaya devam et
         if (data.hasNextExam) {
           toast.success("Sï¿½nav baï¿½arï¿½yla tamamlandï¿½. Dinlenme sayfasï¿½na yï¿½nlendiriliyorsunuz...");
           setTimeout(() => {
@@ -483,7 +481,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white">
         <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="text-sm font-semibold tracking-wider text-slate-400">Veriler Kaydediliyor / yukleniyor...</p>
+        <p className="text-sm font-semibold tracking-wider text-slate-400">Veriler Kaydediliyor / Yükleniyor...</p>
       </div>
     );
   }
@@ -499,15 +497,15 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
           </div>
           <h2 className="text-2xl font-black mb-4 tracking-tight">Sınav İptal Edildi</h2>
           <p className="text-slate-400 text-sm leading-relaxed mb-6">
-            Guvenlik kontrolleri kapsamında ust uste 3 kez sınav sayfasından ayrıldıgınız tespit edilmiytir. Sınavınız guvenlik politikaları geregince otomatik olarak sonlandırılmıytır.
+            Güvenlik kontrolleri kapsamında üst üste 3 kez sınav sayfasından ayrıldığınız tespit edilmiştir. Sınavınız güvenlik politikaları gereğince otomatik olarak sonlandırılmıştır.
           </p>
-          <div className="text-xs text-slate-500 italic">Sınav durumunuz ve iİhlal loglarınız İK departumanına raporlanmıytır.</div>
+          <div className="text-xs text-slate-500 italic">Sınav durumunuz ve iİhlal loglarınız İK departmanına raporlanmıştır.</div>
         </div>
       </div>
     );
   }
 
-  // Sınav Tamamlandıı Arayuzu
+  // Sınav Tamamlandı Arayuzu
   if (isFinished) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-white font-sans">
@@ -516,11 +514,11 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
           <div className="w-16 h-16 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-emerald-500/20">
             <CheckCircle className="w-8 h-8 text-emerald-500" />
           </div>
-          <h2 className="text-2xl font-black mb-4 tracking-tight">Sınav Tamamlandıı</h2>
+          <h2 className="text-2xl font-black mb-4 tracking-tight">Sınav Tamamlandı</h2>
           <p className="text-slate-400 text-sm leading-relaxed mb-6">
-            Sınavınız bayarıyla tamamlanmıytır. Cevaplarınız ve davranıysal loglarınız kaydedilmiytir. Sınav degerlendirme sonucları İnsan Kaynakları ekibimize iletilmiytir.
+            Sınavınız başarıyla tamamlanmıştır. Cevaplarınız ve davranışsal loglarınız kaydedilmiştir. Sınav değerlendirme sonuçları İnsan Kaynakları ekibimize iletilmiştir.
           </p>
-          <div className="text-xs text-slate-500 italic">Katılımınız icin teyekkur ederiz. Sayfayı kapatabilirsiniz.</div>
+          <div className="text-xs text-slate-500 italic">Katılımınız için teşekkür ederiz. Sayfayı kapatabilirsiniz.</div>
         </div>
       </div>
     );
@@ -538,13 +536,19 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
       <header className="h-20 bg-slate-900 border-b border-white/5 flex items-center justify-between px-8 shrink-0">
         <div className="flex items-center gap-3">
           <Shield className="w-5 h-5 text-indigo-400" />
-          <span className="font-extrabold text-sm tracking-wider uppercase">İK Sınav Modulu</span>
+          <span className="font-extrabold text-sm tracking-wider uppercase">İK Sınav Modülü</span>
         </div>
         
         {/* Sure Sayacı */}
-        <div className={`flex items-center gap-3 px-4 py-2 rounded-xl border transition-all duration-300 ${isTimeCritical ? 'bg-red-500/10 border-red-500/30 text-red-500 animate-pulse' : 'bg-slate-950 border-white/5 text-slate-300'}`}>
-          <Clock className="w-4 h-4" />
-          <span className="font-mono font-black text-sm tracking-widest">{formatTime(timeLeft)}</span>
+        <div className="flex items-center gap-6">
+          <div className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <span>Geçen Süre:</span>
+            <span className="font-mono text-white text-sm bg-slate-950 border border-white/5 px-3 py-1.5 rounded-xl">{formatTime(Math.max(0, (maxDuration * 60) - timeLeft))}</span>
+          </div>
+          <div className={`flex items-center gap-3 px-4 py-2 rounded-xl border transition-all duration-300 ${isTimeCritical ? 'bg-red-500/10 border-red-500/30 text-red-500 animate-pulse' : 'bg-slate-950 border-white/5 text-slate-300'}`}>
+            <Clock className="w-4 h-4" />
+            <span className="font-mono font-black text-sm tracking-widest">{formatTime(timeLeft)}</span>
+          </div>
         </div>
       </header>
 
@@ -598,7 +602,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
                   <div className="bg-slate-900/60 border border-white/5 rounded-3xl p-6 leading-relaxed text-sm text-slate-300 max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800">
                     <div className="flex items-center gap-2 text-indigo-400 font-bold text-xs uppercase tracking-wider mb-4">
                       <BookOpen className="w-4 h-4" />
-                      <span>Okuma Parcası / Paragraf</span>
+                      <span>Okuma Parçası / Paragraf</span>
                     </div>
                     {currentQuestion.paragraphText}
                   </div>
@@ -619,14 +623,13 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
 
                   {/* Yıklar */}
                   <div className="space-y-3">
-                    {["A", "B", "C", "D", "E"].map((opt) => {
-                      const optionText = (currentQuestion as any)[`option${opt}`];
-                      const isSelected = answers[currentQuestion.id]?.selectedOption === opt;
+                    {currentQuestion.options?.map((opt: any) => {
+                      const isSelected = answers[currentQuestion.id]?.selectedOption === opt.key;
 
                       return (
                         <button
-                          key={opt}
-                          onClick={() => selectOption(opt)}
+                          key={opt.key}
+                          onClick={() => selectOption(opt.key)}
                           className={`w-full text-left p-4 rounded-2xl border transition-all duration-200 flex items-center gap-4 ${
                             isSelected ? 'bg-indigo-600/10 border-indigo-500 text-indigo-300' :
                             'bg-slate-900 border-white/5 hover:border-slate-800 hover:bg-slate-900/80 text-slate-300'
@@ -636,9 +639,9 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
                             isSelected ? 'bg-indigo-500 border-indigo-500 text-white' :
                             'border-slate-700 bg-slate-950 text-slate-400'
                           }`}>
-                            {opt}
+                            {opt.key}
                           </div>
-                          <span className="text-sm font-semibold">{optionText}</span>
+                          <span className="text-sm font-semibold">{opt.text}</span>
                         </button>
                       );
                     })}
@@ -654,7 +657,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
                     disabled={currentIdx === 0}
                     className="flex items-center gap-2 bg-slate-900 border border-white/5 hover:border-slate-800 text-slate-300 px-5 py-3 rounded-xl font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
-                    <ArrowLeft className="w-4 h-4" /> Onceki
+                    <ArrowLeft className="w-4 h-4" /> Önceki
                   </button>
                   <button
                     onClick={handleNext}
@@ -671,7 +674,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
                     flaggedQuestions.includes(currentQuestion.id) ? 'bg-amber-500/10 border-amber-500/30 text-amber-500' : 'bg-slate-900 border-white/5 text-slate-400 hover:text-slate-300'
                   }`}
                 >
-                  <Flag className="w-4 h-4" /> Soruyu İyaretle
+                  <Flag className="w-4 h-4" /> Soruyu İşaretle
                 </button>
 
                 <button
@@ -696,7 +699,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         </main>
       </div>
 
-      {/* Guvenlik İİhlali Uyarı Modalı */}
+      {/* Güvenlik İİhlali Uyarı Modalı */}
       {showWarningModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6 select-none">
           <div className="max-w-md w-full bg-slate-900 border border-amber-500/20 rounded-3xl p-8 text-center shadow-2xl relative overflow-hidden">
@@ -704,7 +707,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
             <div className="w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-amber-500/20">
               <AlertTriangle className="w-8 h-8 text-amber-500" />
             </div>
-            <h2 className="text-xl font-black mb-4 tracking-tight text-white">Guvenlik Uyarısı</h2>
+            <h2 className="text-xl font-black mb-4 tracking-tight text-white">Güvenlik Uyarısı</h2>
             <p className="text-slate-300 text-sm leading-relaxed mb-6">{warningMessage}</p>
             <button
               onClick={() => {
@@ -713,7 +716,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
               }}
               className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition-all"
             >
-              Tam Ekrana Don ve Sınava Devam Et
+              Tam Ekrana Dön ve Sınava Devam Et
             </button>
           </div>
         </div>
@@ -729,13 +732,13 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
             </div>
             <h2 className="text-xl font-black mb-4 tracking-tight text-white">Tam Ekran Zorunlu</h2>
             <p className="text-slate-300 text-sm leading-relaxed mb-6">
-              Sınav guvenligi geregi tam ekran modundan cıktıgınız tespit edilmiytir. Sınava devam edebilmek icin lutfen ayagıdaki butona basarak tam ekran moduna geri donunuz.
+              Sınav güvenliği gereği tam ekran modundan çıktığınız tespit edilmiştir. Sınava devam edebilmek icin lütfen aşağıdaki butona basarak tam ekran moduna geri dönünüz.
             </p>
             <button
               onClick={triggerFullscreen}
               className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/20 transition-all"
             >
-              Tam Ekran Modunu Baylat
+              Tam Ekran Modunu Başlat
             </button>
           </div>
         </div>

@@ -17,12 +17,12 @@ const lastNames = [
   "Aydın", "Yıldız", "Özkan", "Polat", "Özdemir", "Çetin", "Köse", "Erdoğan", "Yavuz", "Kurt",
   "Aras", "Bulut", "Can", "Dağ", "Eren", "Fırat", "Güneş", "Hazar", "Işık", "Kaplan",
   "Koç", "Mutlu", "Narin", "Orhan", "Özer", "Peker", "Sancak", "Taş", "Uçar", "Ünal",
-  "Vural", "Yalçın", "Zengin", "Aksoy", "Bayrak", "Candan", "Duman", "Erdem", "Gürsoy", "İnan"
+  "Vural", "Yalın", "Zengin", "Aksoy", "Bayrak", "Candan", "Duman", "Erdem", "Gürsoy", "İnan"
 ];
 const companiesList = [
   { name: "TeknoPark Bilişim", slug: "teknopark", logoUrl: "/logos/logo1.png" },
   { name: "Global Lojistik A.Ş.", slug: "global-lojistik", logoUrl: "/logos/logo2.png" },
-  { name: "NetÇözüm Yazılım", slug: "netcozum", logoUrl: "/logos/logo3.png" },
+  { name: "Netçözüm Yazılım", slug: "netcozum", logoUrl: "/logos/logo3.png" },
   { name: "Vadi İnşaat Grubu", slug: "vadi-insaat", logoUrl: "/logos/logo1.png" },
   { name: "Mavi Marmara Gıda", slug: "mavi-marmara", logoUrl: "/logos/logo2.png" },
   { name: "Anadolu Enerji", slug: "anadolu-enerji", logoUrl: "/logos/logo3.png" },

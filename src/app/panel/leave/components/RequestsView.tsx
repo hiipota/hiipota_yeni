@@ -73,6 +73,16 @@ export default function RequestsView({ onOpenDetail, onNew }: Props) {
                <span className="text-[9px] font-bold uppercase italic">{new Date(val).toLocaleDateString("tr-TR")} - {new Date(row.endDate).toLocaleDateString("tr-TR")}</span>
             )},
             { key: "totalDays", label: "SÜRE", width: "80px", render: (val: any) => <span className="text-[9px] font-bold uppercase italic">{val} GÜN</span> },
+            { 
+              key: "remainingBalance", 
+              label: "İzin Bakiyesi", 
+              width: "120px", 
+              render: (val: any) => (
+                <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 rounded-lg italic">
+                  {val !== null && val !== undefined ? `${val} Gün` : "-"}
+                </span>
+              )
+            },
             { key: "currentApprover", label: "BEKLEYEN ONAY", width: "150px", render: (_: any, row: any) => {
               const pending = row.approvals?.[0]?.approver;
               if (!pending || row.status !== "PENDING") return <span className="text-[9px] text-slate-400 italic">-</span>;

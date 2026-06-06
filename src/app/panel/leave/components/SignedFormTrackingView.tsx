@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Eye } from "lucide-react";
+import { clsx } from "clsx";
 
 interface Props {
   onOpenDetail: (id: string) => void;
@@ -64,6 +65,7 @@ export default function SignedFormTrackingView({ onOpenDetail }: Props) {
                    <tr className="border-b border-slate-100 dark:border-white/5 bg-slate-100/50 dark:bg-white/5">
                       <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic">Personel</th>
                       <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic">İşlem / İzin Türü</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic">İzin Bakiyesi</th>
                       <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic">Tarih</th>
                       <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic">Durum</th>
                       <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase italic text-right">İşlem</th>
@@ -83,6 +85,11 @@ export default function SignedFormTrackingView({ onOpenDetail }: Props) {
                             ) : (
                               item.leaveType?.name
                             )}
+                          </td>
+                          <td className="px-8 py-6">
+                            <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 rounded-lg italic">
+                              {item.remainingBalance !== null && item.remainingBalance !== undefined ? `${item.remainingBalance} Gün` : "-"}
+                            </span>
                           </td>
                           <td className="px-8 py-6 text-xs font-bold italic text-indigo-600">
                             {new Date(item.startDate).toLocaleDateString('tr-TR')}

@@ -1,0 +1,1 @@
+const { PrismaClient } = require("@prisma/client"); const prisma = new PrismaClient(); async function main() { const superAdmins = await prisma.user.findMany({ where: { role: "SUPER_ADMIN" }, select: { id: true, username: true } }); console.log(superAdmins); } main().catch(console.error).finally(() => prisma.$disconnect());

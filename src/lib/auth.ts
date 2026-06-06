@@ -22,7 +22,7 @@ export const authOptions: NextAuthOptions = {
       name: "Credentials",
       credentials: {
         email: { label: "E-posta", type: "email" },
-        password: { label: "Åifre", type: "password" },
+        password: { label: "Şifre", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {

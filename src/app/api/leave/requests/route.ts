@@ -153,7 +153,26 @@ export async function GET(req: NextRequest) {
           createdAt: true,
           tenant: { select: { name: true } },
           leaveType: { select: { name: true, color: true, code: true } },
-          employee: { select: { id: true, systemCode: true, firstName: true, lastName: true, department: true, photoUrl: true } },
+          employee: {
+            select: {
+              id: true,
+              systemCode: true,
+              firstName: true,
+              lastName: true,
+              department: true,
+              photoUrl: true,
+              leaveBalances: {
+                select: {
+                  leaveTypeCode: true,
+                  entitledDays: true,
+                  usedDays: true,
+                  pendingDays: true,
+                  carriedOverDays: true,
+                  year: true
+                }
+              }
+            }
+          },
           conflictInfo: true,
           approvals: {
             where: { status: "PENDING" },
@@ -186,8 +205,25 @@ export async function GET(req: NextRequest) {
 
     fs.appendFileSync('requests_debug.log', `[DEBUG] Success! Found ${uniqueRequests.length} unique records (originally ${requests.length}). Total: ${total}\n`);
 
+    const formattedRequests = uniqueRequests.map(r => {
+      const year = new Date(r.startDate).getFullYear();
+      const balanceObj = r.employee.leaveBalances?.find(
+        (b: any) => b.leaveTypeCode === r.leaveType?.code && b.year === year
+      );
+      const remainingBalance = balanceObj 
+        ? (balanceObj.entitledDays + balanceObj.carriedOverDays - balanceObj.usedDays - balanceObj.pendingDays) 
+        : null;
+
+      const { leaveBalances, ...employeeWithoutBalances } = r.employee;
+      return {
+        ...r,
+        employee: employeeWithoutBalances,
+        remainingBalance
+      };
+    });
+
     return NextResponse.json({
-      data: uniqueRequests,
+      data: formattedRequests,
       total,
       page,
       totalPages: Math.ceil(total / limit),

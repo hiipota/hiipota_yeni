@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,15 +8,31 @@ import { logSystem } from "@/lib/system-logger";
 const DEFAULT_MENU_ORDER = [
   "dashboard",
   "employees",
+  "onboarding_settings",
+  "onboarding_tracking",
   "leave",
   "performance",
+  "performance360",
   "assets",
   "announcements",
   "expense",
   "bank",
-  "workflows",
+  "compliance",
+  "approvals",
+  "movements",
   "overtime",
+  "fleet",
+  "tickets",
+  "projects",
+  "visitors",
   "reports",
+  "surveys",
+  "marketplace",
+  "crm",
+  "meetings",
+  "exams",
+  "training_needs",
+  "procedures"
 ];
 
 /** GET /api/admin/menu-order?tenantId=xxx */

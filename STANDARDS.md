@@ -1,4 +1,4 @@
-# Hiipota Yazılım Geliştirme Standartları
+﻿# Hiipota Yazılım Geliştirme Standartları
 
 Bu döküman, projenin performansı ve kullanıcı deneyimi (UX) için kritik olan teknik standartları içerir.
 
@@ -28,3 +28,7 @@ Hareketsizlik takibi veya süre sıfırlama gibi işlemler için `click` event'i
 ---
 
 *Bu standartlara uyulması, projedeki "çift tıklama" sorunlarının kalıcı olarak önlenmesini sağlar.*
+
+
+## 🤖 Yapay Zeka (AI) Geliştirici Kuralları ve Güvenlik Standartları
+Bu projede çalışan yapay zeka geliştirici asistanların uyması gereken sistem kararlılığı, görsel ve işlevsel koruma kuralları ile hata bildirim yönergeleri [AGENT_RULES.md](file:///c:/Users/SAO/.gemini/antigravity/playground/hidden-event/AGENT_RULES.md) dosyasında tanımlanmıştır. Herhangi bir kod değişikliği veya yeni modül ekleme talebi öncesinde bu kurallar mutlaka incelenmeli ve doğrulanmalıdır.

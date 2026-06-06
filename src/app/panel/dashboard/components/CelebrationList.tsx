@@ -1,25 +1,33 @@
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import { clsx } from "clsx";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export async function CelebrationList({ tenantId }: { tenantId: string | null | undefined }) {
-  if (!tenantId) return null;
+  const session = await getServerSession(authOptions);
+  const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
 
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId },
-    select: { settingsJson: true }
-  });
+  if (!tenantId && !isSuperAdmin) return null;
 
-  const settings = JSON.parse(tenant?.settingsJson || "{}");
-  const hcSettings = settings.happinessCorner || {};
-
-  if (!hcSettings.showBirthdays && !hcSettings.showAnniversaries) {
-    return null;
+  let hcSettings = { showBirthdays: true, showAnniversaries: true };
+  if (tenantId) {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { settingsJson: true }
+    });
+    const settings = JSON.parse(tenant?.settingsJson || "{}");
+    hcSettings = settings.happinessCorner || hcSettings;
   }
 
+  if (!hcSettings.showBirthdays && !hcSettings.showAnniversaries) return null;
+
+  const whereClause: any = { employmentStatus: "ACTIVE" };
+  if (tenantId) whereClause.tenantId = tenantId;
+
   const employees = await prisma.employee.findMany({
-    where: { tenantId, employmentStatus: "ACTIVE" },
-    select: { firstName: true, lastName: true, birthDate: true, hireDate: true, photoUrl: true }
+    where: whereClause,
+    select: { firstName: true, lastName: true, birthDate: true, hireDate: true, photoUrl: true, tenant: { select: { name: true } } }
   });
 
   const now = new Date();
@@ -29,12 +37,12 @@ export async function CelebrationList({ tenantId }: { tenantId: string | null | 
   const celebrations = employees.flatMap((emp: any) => {
     const items = [];
     if (hcSettings.showBirthdays && emp.birthDate && emp.birthDate.getMonth() === currentMonth) {
-      items.push({ type: 'BIRTHDAY', name: `${emp.firstName} ${emp.lastName}`, day: emp.birthDate.getDate(), photo: emp.photoUrl });
+      items.push({ type: 'BIRTHDAY', name: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(), day: emp.birthDate.getDate(), photo: emp.photoUrl, tenantName: emp.tenant?.name });
     }
     const refDate = emp.hireDate;
     if (hcSettings.showAnniversaries && refDate && refDate.getMonth() === currentMonth) {
       const years = now.getFullYear() - refDate.getFullYear();
-      if (years > 0) items.push({ type: 'ANNIVERSARY', name: `${emp.firstName} ${emp.lastName}`, day: refDate.getDate(), years, photo: emp.photoUrl });
+      if (years > 0) items.push({ type: 'ANNIVERSARY', name: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(), day: refDate.getDate(), years, photo: emp.photoUrl, tenantName: emp.tenant?.name });
     }
     return items;
   }).sort((a: any, b: any) => a.day - b.day);
@@ -59,7 +67,7 @@ export async function CelebrationList({ tenantId }: { tenantId: string | null | 
             )}>
               {c.photo ? (
                 <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-white/20 shadow-md">
-                  <Image src={c.photo} width={32} height={32} className="w-full h-full object-cover" alt={c.name} />
+                  <img src={c.photo} className="w-full h-full object-cover" alt={c.name} />
                 </div>
               ) : (
                 <div className={clsx(
@@ -76,9 +84,16 @@ export async function CelebrationList({ tenantId }: { tenantId: string | null | 
                     {c.day} {new Date(2000, currentMonth, 1).toLocaleDateString('tr-TR', { month: 'short' })}
                   </span>
                 </div>
-                <p className={clsx("text-[8px] font-black mt-1 uppercase italic truncate", c.day === currentDay ? "text-indigo-200" : "text-indigo-500")}>
-                  {c.type === 'BIRTHDAY' ? '🎂 Doğum Günü' : `🎖️ ${c.years}. Yıl Dönümü`}
-                </p>
+                <div className="flex items-center justify-between mt-1">
+                  <p className={clsx("text-[8px] font-black uppercase italic truncate", c.day === currentDay ? "text-indigo-200" : "text-indigo-500")}>
+                    {c.type === 'BIRTHDAY' ? '🎂 Doğum Günü' : `🎖️ ${c.years}. Yıl Dönümü`}
+                  </p>
+                  {isSuperAdmin && c.tenantName && (
+                    <p className={clsx("text-[7px] font-black uppercase italic truncate max-w-[90px] text-right", c.day === currentDay ? "text-white/80" : "text-slate-400")}>
+                      🏢 {c.tenantName}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           ))}

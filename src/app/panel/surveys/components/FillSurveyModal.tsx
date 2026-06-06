@@ -21,7 +21,7 @@ export function FillSurveyModal({ survey, session, onClose, onSuccess }: FillSur
   const [demographicsFilled, setDemographicsFilled] = useState(false);
 
   const submitAnswers = async () => {
-    const missing = survey.questions.filter((q: any) => q.isRequired && !answers[q.id]);
+    const missing = (survey.questions || []).filter((q: any) => q.isRequired && !answers[q.id]);
     if (missing.length > 0) { 
       toast.error(`${missing.length} zorunlu soru yanıtlanmadı`); 
       return; 
@@ -214,7 +214,7 @@ export function FillSurveyModal({ survey, session, onClose, onSuccess }: FillSur
                  {(currentFillStep + 1) * 25 < (survey.questions?.length || 0) ? (
                    <button 
                      onClick={() => {
-                       const pageQs = survey.questions.slice(currentFillStep * 25, (currentFillStep + 1) * 25);
+                       const pageQs = (survey.questions || []).slice(currentFillStep * 25, (currentFillStep + 1) * 25);
                        const missing = pageQs.filter((pq:any) => pq.isRequired && !answers[pq.id]);
                        if (missing.length > 0) { toast.error(`${missing.length} soru henüz yanıtlanmadı.`); return; }
                        setCurrentFillStep(s => s + 1);

@@ -1,14 +1,13 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { 
   LogOut, User as UserIcon, Search, Lock, ChevronDown, 
-  Menu, Sliders, PieChart, ClipboardList, ShieldCheck, 
+  Menu, PieChart, ClipboardList, ShieldCheck, 
   Activity, Settings, Users, Building2, Shield, Bug 
 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { clsx } from "clsx";
 import IdleTimer from "./IdleTimer";
 import { HeaderWidgetSummary } from "./DashboardWidgets";
@@ -69,6 +68,18 @@ export default function Header() {
       if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current);
       if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current);
     };
+  }, []);
+
+  // Ctrl+K Shortcut for Search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        searchRef.current?.querySelector('input')?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   useEffect(() => {
@@ -146,14 +157,17 @@ export default function Header() {
       return;
     }
 
-    const searchUrl = `/api/search?q=${encodeURIComponent(query)}`;
-    fetch(searchUrl)
-      .then((res) => res.json())
-      .then((data) => {
-        setResults(data.results || []);
-        setShowDropdown(true);
-      })
-      .catch((err) => console.error("Search error:", err));
+    const timer = setTimeout(() => {
+      const searchUrl = `/api/search?q=${encodeURIComponent(query)}`;
+      fetch(searchUrl)
+        .then((res) => res.json())
+        .then((data) => {
+          setResults(data.results || []);
+          setShowDropdown(true);
+        })
+        .catch((err) => console.error("Search error:", err));
+    }, 300);
+    return () => clearTimeout(timer);
   }, [query]);
 
   const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
@@ -190,277 +204,149 @@ export default function Header() {
   };
 
   return (
-    <header className="h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-300 dark:border-white/15 sticky top-0 z-40 transition-all w-full flex items-center px-4 lg:px-6">
-      
-      {/* Hamburger Menu (Mobile Only) */}
-      <button 
-        onClick={toggleMobileSidebar}
-        className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 md:hidden transition-colors mr-3"
-        aria-label="Menüyü Aç"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
-
-      {/* Segmented Bar containing all other menu elements */}
-      <div className="header-segmented-bar flex-1">
+    <header className="sticky top-0 sm:top-2 z-40 w-full pl-0 pr-2 lg:pl-0 lg:pr-6 mb-2 sm:mb-4 transition-all duration-300">
+      <div className="w-full h-12 sm:h-14 bg-white/70 dark:bg-slate-900/70 backdrop-blur-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgb(0,0,0,0.2)] rounded-2xl flex items-center justify-between pl-0 pr-2 sm:pl-0 sm:pr-3 rounded-l-none border border-slate-200/50 dark:border-white/10">
         
-        {/* Reports Dropdown Compartment */}
-        {reportsItems.length > 0 && (
-          <div 
-            className="header-compartment header-compress-item px-3 h-full relative" 
-            ref={reportsMenuRef}
-            onMouseEnter={handleReportsMouseEnter}
-            onMouseLeave={handleReportsMouseLeave}
-          >
-            <button 
-              onClick={() => setIsReportsOpen(!isReportsOpen)}
-              className="flex items-center gap-1.5 h-full text-slate-700 dark:text-slate-200 transition-colors font-black text-xs md:text-sm select-none w-full justify-center hover:text-indigo-600 dark:hover:text-indigo-400"
-            >
-              <PieChart className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span className="hidden sm:inline segment-text">Raporlar</span>
-              <ChevronDown className={clsx("w-3 h-3 opacity-60 transition-transform duration-300 shrink-0", isReportsOpen && "rotate-180")} />
-            </button>
-            
-            {isReportsOpen && (
-              <div 
-                className="absolute top-11 left-0 w-56 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300 before:absolute before:-top-3 before:inset-x-0 before:h-3 before:content-['']"
-              >
-                <ul>
-                  {reportsItems.map((item, idx) => (
-                    <li key={idx}>
-                      <Link
-                        href={item.href}
-                        onClick={() => {
-                          if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current);
-                          setIsReportsOpen(false);
-                        }}
-                        className="flex items-center gap-3 px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
-                      >
-                        <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
-                        <span>{item.name}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+        {/* LEFT SECTION */}
+        <div className="flex items-center h-full gap-0">
+          <button onClick={toggleMobileSidebar} className="h-8 w-8 sm:h-10 sm:w-10 flex items-center justify-center rounded-lg sm:rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 md:hidden transition-colors shrink-0">
+            <Menu className="w-5 h-5" />
+          </button>
 
-        {/* Settings Dropdown Compartment */}
-        {settingsItems.length > 0 && (
-          <div 
-            className="header-compartment header-compress-item px-3 h-full relative" 
-            ref={settingsMenuRef}
-            onMouseEnter={handleSettingsMouseEnter}
-            onMouseLeave={handleSettingsMouseLeave}
-          >
-            <button 
-              onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-              className="flex items-center gap-1.5 h-full text-slate-700 dark:text-slate-200 transition-colors font-black text-xs md:text-sm select-none w-full justify-center hover:text-indigo-600 dark:hover:text-indigo-400"
-            >
-              <Settings className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span className="hidden sm:inline segment-text">Ayarlar</span>
-              <ChevronDown className={clsx("w-3 h-3 opacity-60 transition-transform duration-300 shrink-0", isSettingsOpen && "rotate-180")} />
-            </button>
-            
-            {isSettingsOpen && (
-              <div 
-                className="absolute top-11 left-0 w-60 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 border-t-2 border-t-indigo-500 shadow-2xl rounded-xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-300 before:absolute before:-top-3 before:inset-x-0 before:h-3 before:content-['']"
-              >
-                <ul>
-                  {settingsItems.map((item, idx) => (
-                    <li key={idx}>
-                      <Link
-                        href={item.href}
-                        onClick={() => {
-                          if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current);
-                          setIsSettingsOpen(false);
-                        }}
-                        className="flex items-center gap-3 px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all hover:scale-[1.01] hover:translate-x-1 duration-200"
-                      >
-                        <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
-                        <span>{item.name}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          <div className="flex items-center scale-90 sm:scale-100 origin-left">
+            <IdleTimer />
           </div>
-        )}
 
-        {/* Global Search Compartment */}
-        <div className="header-search-segment header-compartment px-3 h-full relative" ref={searchRef}>
-          <div className="relative w-full flex items-center">
-            <Search className="absolute left-2.5 w-3.5 h-3.5 text-slate-400 transition-colors" />
-            <input 
-              type="text" 
-              placeholder="Personel, duyuru veya zimmet ara..." 
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => { if (results.length > 0) setShowDropdown(true); }}
-              className="w-full bg-transparent text-xs pl-8 pr-2 focus:outline-none dark:text-white"
-            />
-          </div>
-          
-          {showDropdown && query.length >= 2 && (
-            <div className="absolute top-11 left-3 right-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl rounded-xl overflow-hidden z-50 max-h-[32rem] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="px-3 py-2 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Arama Sonuçları</span>
-                <span className="text-[9px] font-bold text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded-xl">{results.length} Sonuç</span>
-              </div>
-              {results.length > 0 ? (
-                <ul className="py-1">
-                  {results.map((r, i) => (
-                    <li key={i}>
-                      <Link href={r.link} onClick={() => setShowDropdown(false)} className="flex items-center gap-3 px-3 py-2 hover:bg-slate-50 dark:hover:bg-white/5 group/result transition-all">
-                        <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold text-xs shrink-0 group-hover/result:scale-110 transition-transform">
-                          {r.type.charAt(0)}
-                        </div>
-                        <div className="flex flex-col flex-1 overflow-hidden">
-                          <span className="text-[9px] font-black text-indigo-500/80 uppercase tracking-widest mb-0.5">{r.type}</span>
-                          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate group-hover/result:text-indigo-600 dark:group-hover/result:text-indigo-400 transition-colors">{r.title}</span>
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="p-8 text-center flex flex-col items-center gap-2">
-                  <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-center">
-                    <Search className="w-5 h-5 text-slate-300" />
+          <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+          {reportsItems.length > 0 && (
+            <>
+              <div className="h-full py-2 relative hidden md:block" ref={reportsMenuRef} onMouseEnter={handleReportsMouseEnter} onMouseLeave={handleReportsMouseLeave}>
+                <button onClick={() => setIsReportsOpen(!isReportsOpen)} className="h-10 px-3 rounded-xl flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out border border-slate-200 dark:border-white/10 transition-colors group text-slate-700 dark:text-slate-300 bg-transparent shrink-0">
+                  <PieChart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-500 opacity-80" />
+                  <span className="text-[10px] sm:text-xs font-semibold whitespace-nowrap">Raporlar</span>
+                  <ChevronDown className={clsx("w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 group-hover:text-indigo-500 transition-transform duration-300 shrink-0", isReportsOpen && "rotate-180")} />
+                </button>
+                {isReportsOpen && (
+                  <div className="absolute top-[calc(100%+0.25rem)] left-0 w-56 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <ul className="flex flex-col">
+                      {reportsItems.map((item, idx) => (
+                        <li key={idx}><Link href={item.href} onClick={() => { if (reportsTimeoutRef.current) clearTimeout(reportsTimeoutRef.current); setIsReportsOpen(false); }} className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-indigo-600 transition-colors mx-2 rounded-xl"><item.icon className="w-4 h-4 shrink-0 opacity-60" /><span>{item.name}</span></Link></li>
+                      ))}
+                    </ul>
                   </div>
-                  <p className="text-xs font-bold text-slate-400">Sonuç bulunamadı.</p>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+              <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+            </>
+          )}
+
+          {settingsItems.length > 0 && (
+            <>
+              <div className="h-full py-2 relative hidden md:block" ref={settingsMenuRef} onMouseEnter={handleSettingsMouseEnter} onMouseLeave={handleSettingsMouseLeave}>
+                <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="h-10 px-3 rounded-xl flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out border border-slate-200 dark:border-white/10 transition-colors group text-slate-700 dark:text-slate-300 bg-transparent shrink-0">
+                  <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-500 opacity-80" />
+                  <span className="text-[10px] sm:text-xs font-semibold whitespace-nowrap">Ayarlar</span>
+                  <ChevronDown className={clsx("w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 group-hover:text-indigo-500 transition-transform duration-300 shrink-0", isSettingsOpen && "rotate-180")} />
+                </button>
+                {isSettingsOpen && (
+                  <div className="absolute top-[calc(100%+0.25rem)] left-0 w-56 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <ul className="flex flex-col">
+                      {settingsItems.map((item, idx) => (
+                        <li key={idx}><Link href={item.href} onClick={() => { if (settingsTimeoutRef.current) clearTimeout(settingsTimeoutRef.current); setIsSettingsOpen(false); }} className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-indigo-600 transition-colors mx-2 rounded-xl"><item.icon className="w-4 h-4 shrink-0 opacity-60" /><span>{item.name}</span></Link></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
 
-        {/* Weather/Traffic Compartment */}
-        <div className="header-compartment header-compress-item px-3 h-full hidden lg:flex items-center">
-          <HeaderWidgetSummary />
+                {/* MIDDLE SECTION */}
+        <div className="flex-1 flex items-center px-1 w-full min-w-[50px] transition-all duration-300">
+          <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+          <div className="relative flex-1 flex items-center h-8 sm:h-10 group" ref={searchRef}>
+            <div className="absolute left-2.5 sm:left-3 z-10 flex items-center justify-center pointer-events-none">
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-indigo-500 transition-colors" />
+            </div>
+            <input type="text" placeholder="Ara (Ctrl+K)..." value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => { if (results.length > 0) setShowDropdown(true); }} className="w-full h-8 sm:h-10 pl-8 sm:pl-9 pr-2 sm:pr-3 text-[10px] sm:text-xs font-medium bg-transparent hover:bg-slate-50 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-xl focus:bg-white dark:focus:bg-slate-900 hover:scale-[1.01] hover:-translate-y-0.5 hover:shadow-sm active:scale-100 transition-all duration-300 outline-none text-slate-700 dark:text-slate-300 placeholder:text-slate-400 cursor-pointer focus:cursor-text" />
+            
+            {showDropdown && query.length >= 2 && (
+              <div className="absolute top-[calc(100%+0.5rem)] left-0 w-full min-w-[280px] max-w-[600px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-2xl rounded-2xl overflow-hidden z-50 max-h-[28rem] flex flex-col animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="px-4 py-2.5 bg-slate-50/50 dark:bg-white/5 border-b border-slate-200 dark:border-white/5 flex items-center justify-between shrink-0">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Arama Sonuçları</span>
+                  <span className="text-[10px] font-bold text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-full">{results.length} Sonuç</span>
+                </div>
+                <div className="overflow-y-auto p-2">
+                  {results.length > 0 ? (
+                    <ul className="flex flex-col gap-1">
+                      {results.map((r, i) => (
+                        <li key={i}><Link href={r.link} onClick={() => setShowDropdown(false)} className="flex items-center gap-3 px-3 py-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl group/result transition-colors"><div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 font-bold text-xs shrink-0 transition-transform">{r.type.charAt(0)}</div><div className="flex flex-col flex-1 overflow-hidden"><span className="text-[9px] font-bold text-indigo-500/80 uppercase tracking-widest leading-none mb-1">{r.type}</span><span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate leading-none">{r.title}</span></div></Link></li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="p-8 text-center flex flex-col items-center gap-2"><div className="w-10 h-10 rounded-full bg-slate-50 dark:bg-white/5 flex items-center justify-center"><Search className="w-4 h-4 text-slate-300" /></div><p className="text-xs font-medium text-slate-400">Sonuç bulunamadı.</p></div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
         </div>
 
-        {/* Toggles Compartment */}
-        <div className="header-compartment header-compress-item px-3 h-full flex items-center">
-          <div className="flex items-center gap-0.5 bg-slate-50 dark:bg-white/5 p-0.5 rounded-xl border border-slate-200 dark:border-white/5">
+        {/* RIGHT SECTION */}
+        <div className="flex items-center h-full gap-0 shrink-0 py-2">
+          
+          <div className="hidden lg:flex items-center h-full">
+            <HeaderWidgetSummary />
+          </div>
+
+          <div className="hidden lg:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+          <div className="hidden sm:flex items-center h-full gap-0">
             <LanguageToggle />
+            <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
             <ThemeToggle />
           </div>
-        </div>
 
-        {/* Notification Bell Compartment */}
-        <div className="header-compartment header-compress-item px-3 h-full flex items-center relative">
-          <NotificationBell />
-        </div>
+          <div className="hidden sm:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
 
-        {/* IdleTimer (Invisible layout component) */}
-        <IdleTimer />
-
-        {/* Profile Card Compartment */}
-        <div className="header-profile-segment header-compartment header-compress-item px-3 h-full relative" ref={profileRef}>
-          <div 
-            className="flex items-center gap-2 cursor-pointer group/profile relative"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsProfileOpen(!isProfileOpen);
-            }}
-          >
-            <div className="relative">
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-600 font-black border border-white dark:border-slate-800 shadow-xl overflow-hidden group-hover/profile:border-indigo-500 transition-all duration-300">
-                {localUser?.photoUrl ? (
-                  <img 
-                    src={localUser.photoUrl} 
-                    alt="Profil" 
-                    className="w-full h-full object-cover group-hover/profile:scale-110 transition-transform duration-500"
-                  />
-                ) : (
-                  <UserIcon className="w-4 h-4" />
-                )}
-              </div>
-              
-              {localUser?.authorizedModules?.length > 0 && (
-                <div className="absolute -top-1 -right-1 z-10">
-                  <div className="w-3 h-3 bg-rose-500 rounded-full border border-white dark:border-slate-800 shadow-lg animate-pulse" />
-                </div>
-              )}
-            </div>
-
-            <div className="hidden md:flex flex-col text-right segment-text ml-2">
-              <p className="text-xs font-black text-slate-800 dark:text-white leading-tight">
-                {localUser?.name || localUser?.email}
-              </p>
-              <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                {localUser?.role === "SUPER_ADMIN" ? (
-                  <span className="px-1.5 py-0.5 bg-indigo-500 text-white rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg shadow-indigo-500/20">
-                    ADMİN
-                  </span>
-                ) : localUser?.role === "COMPANY_ADMIN" ? (
-                  <span className="px-1.5 py-0.5 bg-emerald-500 text-white rounded-xl text-[8px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/25">
-                    ADMİN
-                  </span>
-                ) : (
-                   <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter">
-                    {localUser?.title || "Personel"}
-                  </span>
-                )}
-              </div>
-            </div>
-            
-            <ChevronDown className={clsx("w-3 h-3 text-slate-400 transition-transform duration-300 ml-1.5", isProfileOpen && "rotate-180")} />
+          <div className="flex items-center h-full">
+            <NotificationBell />
           </div>
 
-          {isProfileOpen && (
-            <div className="absolute top-11 right-0 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl rounded-xl py-3 z-50 animate-in fade-in slide-in-from-top-4 duration-300">
-              <div className="px-6 py-4 border-b border-slate-50 dark:border-white/5 mb-2">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Hesap</p>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">{session?.user?.email}</p>
+          <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+          {/* Profile Container */}
+          <div className="h-full relative flex items-center" ref={profileRef}>
+            <div onClick={(e) => { e.stopPropagation(); setIsProfileOpen(!isProfileOpen); }} className="h-8 sm:h-10 px-2 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 dark:border-white/10 flex items-center gap-2 sm:gap-2.5 cursor-pointer group/profile bg-transparent shrink-0 hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out">
+              <div className="hidden md:flex flex-col justify-center text-right">
+                <span className="text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 leading-none truncate max-w-[120px]">{localUser?.name || localUser?.email}</span>
+                <span className="text-[8px] sm:text-[9px] font-medium text-slate-500 dark:text-slate-400 mt-1">{localUser?.role === "SUPER_ADMIN" ? "SÜPER ADMİN" : localUser?.role === "COMPANY_ADMIN" ? "ADMİN" : localUser?.title || "Personel"}</span>
               </div>
-              
-              <div className="px-2 space-y-1">
-                <Link 
-                  href="/panel/profile/change-password" 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsProfileOpen(false);
-                  }}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl transition-all"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-white/5 flex items-center justify-center">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  Şifre Değiştir
-                </Link>
-                
-                <button
-                  onClick={async () => {
-                    try {
-                      await fetch("/api/user/logout-log", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ reason: "MANUAL" }),
-                      });
-                    } catch (e) {
-                      console.error("Logout log failed", e);
-                    }
-                    localStorage.removeItem("user-profile-override");
-                    signOut({ callbackUrl: "/" });
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-all"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/5 flex items-center justify-center">
-                    <LogOut className="w-4 h-4" />
-                  </div>
-                  Çıkış Yap
-                </button>
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500 shadow-sm overflow-hidden group-hover/profile:opacity-90 transition-opacity">
+                {localUser?.photoUrl ? <img src={localUser.photoUrl} alt="Profil" className="w-full h-full object-cover" /> : <UserIcon className="w-4 h-4" />}
               </div>
             </div>
-          )}
+            {isProfileOpen && (
+              <div className="absolute top-[calc(100%+0.5rem)] right-0 w-56 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-xl rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-white/5 mb-2 flex flex-col"><span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Hesap Bilgisi</span><span className="text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">{session?.user?.email}</span></div>
+                <div className="flex flex-col px-2 gap-0">
+                  <Link href="/panel/profile/change-password" onClick={(e) => { e.stopPropagation(); setIsProfileOpen(false); }} className="flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl transition-colors"><Lock className="w-4 h-4 opacity-60" />Şifre Değiştir</Link>
+                  <button onClick={async () => { try { await fetch("/api/user/logout-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "MANUAL" }), }); } catch (e) { } localStorage.removeItem("user-profile-override"); signOut({ callbackUrl: "/" }); }} className="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors"><LogOut className="w-4 h-4 opacity-60" />Çıkış Yap</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
       </div>
     </header>
   );
 }
+
+
+
+
+

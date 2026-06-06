@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { Search, TrendingUp } from "lucide-react";
@@ -65,12 +65,15 @@ export default function PersonnelBalancesView({ isManager }: Props) {
             { key: "remainingBalance", label: "KALAN BAKİYE", width: "120px", render: (val: any) => <span className="font-black text-xs italic text-indigo-600">{val} GÜN</span> },
             { key: "actions", label: "PROJEKSİYON", width: "150px", render: (_: any, row: any) => (
               <button 
-                onClick={() => setSimulatorData({
-                  firstName: row.employee.firstName,
-                  lastName: row.employee.lastName,
-                  hireDate: row.employee.hireDate,
-                  currentBalance: row.remainingBalance
-                })}
+                onClick={() => {
+                  if (!row.employee) return;
+                  setSimulatorData({
+                    firstName: row.employee.firstName,
+                    lastName: row.employee.lastName,
+                    hireDate: row.employee.hireDate,
+                    currentBalance: row.remainingBalance
+                  });
+                }}
                 className="flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 rounded-xl text-[9px] font-black uppercase italic hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
               >
                 <TrendingUp className="w-3 h-3" />

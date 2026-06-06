@@ -24,7 +24,7 @@ export const MENU_DEFINITIONS: Record<string, any> = {
   overtime: { name: "Fazla Mesai", href: "/panel/overtime", icon: Timer, isCore: false },
   fleet: { name: "Filo Yönetimi", href: "/panel/fleet", icon: Car, isCore: false },
   tickets: { name: "Talepler", href: "/panel/tickets", icon: ClipboardList, isCore: true },
-  projects: { name: "Görev & Proje", href: "/panel/projects", icon: Kanban, isCore: false },
+  projects: { name: "Proje Yönetimi", href: "/panel/projects", icon: Kanban, isCore: false },
   visitors: { name: "Ziyaretçi Yönetimi", href: "/panel/visitors", icon: UserCheck, isCore: true },
   reports: { name: "Raporlar", href: "/panel/reports", icon: PieChart, isCore: true },
   surveys: { name: "Çalışan Memnuniyeti Anketi", href: "/panel/surveys", icon: Brain, isCore: false },

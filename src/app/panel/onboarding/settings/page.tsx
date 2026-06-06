@@ -1,559 +1,512 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { 
-  FileText, Shield, AlertCircle, 
-  CheckCircle2, XCircle, Plus, 
-  Trash2, Loader2, Save, Info,
-  ListChecks, Mail, Send, Eye, Zap,
-  Building, Briefcase, UserCheck
+import { useState, useEffect, useCallback } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  GripVertical,
+  Plus,
+  Save,
+  ArrowLeft,
+  Settings2, LayoutGrid,
+  FileText,
+  Clock,
+  ShieldAlert,
+  Loader2,
+  Trash2,
+  EyeOff,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  FileBox, Building2
 } from "lucide-react";
 import { clsx } from "clsx";
-import { toast } from "sonner";
+import Link from "next/link";
+import ModuleBanner from "@/components/ModuleBanner";
 
-export default function OnboardingSettingsPage() {
-  const [activeTab, setActiveTab] = useState<"DOCS" | "CHECKLIST" | "MAIL" | "FEATURES">("DOCS");
-  const [data, setData] = useState<any>({ 
-    globalTemplates: [], 
-    customDocuments: [],
-    checklistTemplates: [],
-    mailTemplates: [],
-    generalSetting: {
-        enableCultureSurvey: false,
-        enableHardwareInventory: true,
-        videoTrackingEnabled: false
+interface DocSetting {
+  id: string;
+  name: string;
+  description: string;
+  status: "MANDATORY" | "OPTIONAL" | "NOT_REQUIRED";
+  order: number;
+  hasExpiry: boolean;
+  expiryWarningDays: number;
+  isCustom: boolean;
+  isArchived?: boolean;
+}
+
+function SortableItem({
+  doc,
+  onEdit,
+}: {
+  doc: DocSetting;
+  onEdit: (doc: DocSetting) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: doc.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  const getStatusBadge = () => {
+    if (doc.isArchived || doc.status === "NOT_REQUIRED") {
+      return (
+        <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-500 text-[10px] font-black uppercase italic flex items-center gap-1">
+          <EyeOff className="w-3 h-3" />
+          İstenmiyor / Arşiv
+        </span>
+      );
     }
-  });
+    if (doc.status === "OPTIONAL") {
+      return (
+        <span className="px-2 py-1 rounded-lg bg-sky-500/10 text-sky-600 text-[10px] font-black uppercase italic flex items-center gap-1">
+          <CheckCircle2 className="w-3 h-3" />
+          Opsiyonel
+        </span>
+      );
+    }
+    return (
+      <span className="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 text-[10px] font-black uppercase italic flex items-center gap-1">
+        <ShieldAlert className="w-3 h-3" />
+        Zorunlu
+      </span>
+    );
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={clsx(
+        "flex items-center gap-3 p-2.5 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl mb-2 transition-all",
+        isDragging && "opacity-50 shadow-2xl scale-[1.02] z-50 ring-2 ring-indigo-500",
+        doc.isArchived && "opacity-60 bg-slate-50 dark:bg-transparent"
+      )}
+    >
+      <div
+        {...attributes}
+        {...listeners}
+        className="cursor-grab active:cursor-grabbing p-1.5 hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg text-slate-400"
+      >
+        <GripVertical className="w-5 h-5" />
+      </div>
+
+      <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center shrink-0">
+        <FileText className="w-4 h-4 text-indigo-500" />
+      </div>
+
+      <div className="flex-1 min-w-0 flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
+          <h4 className={clsx("text-xs font-bold truncate max-w-[180px] sm:max-w-[250px]", doc.isArchived ? "text-slate-500 line-through" : "text-slate-800 dark:text-white")}>
+            {doc.name}
+          </h4>
+          {doc.isCustom && (
+            <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 text-[9px] font-black uppercase italic">
+              Özel
+            </span>
+          )}
+          {doc.hasExpiry && (
+            <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 text-[9px] font-black uppercase italic flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              Süreli
+            </span>
+          )}
+        </div>
+        
+        <div className="group relative flex-1 min-w-0 flex items-center cursor-help">
+          <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate transition-opacity group-hover:opacity-0">
+            {doc.description ? `— ${doc.description}` : ""}
+          </p>
+          {doc.description && (
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-max max-w-[300px] sm:max-w-[500px] opacity-0 pointer-events-none group-hover:opacity-100 transition-all bg-slate-800 text-white text-xs p-2.5 rounded-lg shadow-xl z-50 whitespace-normal font-medium leading-relaxed">
+              {doc.description}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        {getStatusBadge()}
+        <button
+          onClick={() => onEdit(doc)}
+          className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-white/5 dark:hover:bg-white/10 text-indigo-600 dark:text-indigo-400 transition-all"
+          title="Düzenle"
+        >
+          <Settings2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+    const { data: session } = useSession();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [documents, setDocuments] = useState<DocSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
+  // Tenant logic
+  const [tenants, setTenants] = useState<any[]>([]);
+  const [showTenantPicker, setShowTenantPicker] = useState(false);
+  const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
+  const activeTenantId = isSuperAdmin ? (searchParams.get("tenantId") || (session?.user as any)?.tenantId) : (session?.user as any)?.tenantId;
+  const activeTenantName = tenants.find(t => t.id === activeTenantId)?.name || "";
 
-  const fetchSettings = async () => {
-    try {
-      const res = await fetch("/api/onboarding/settings");
-      const d = await res.json();
-      setData({
-        globalTemplates: d.globalTemplates || [],
-        customDocuments: d.customDocuments || [],
-        generalSetting: d.generalSetting || { enableCultureSurvey: false, enableHardwareInventory: true, videoTrackingEnabled: false },
-        checklistTemplates: [
-            { id: "1", title: "Kurumsal Oryantasyon Eğitimi", category: "EĞİTİM", status: "MANDATORY" },
-            { id: "2", title: "Bilgi Güvenliği Farkındalık Testi", category: "BİLGİ İŞLEM", status: "MANDATORY" },
-            { id: "3", title: "İş Sağlığı ve Güvenliği Eğitimi", category: "İSG", status: "MANDATORY" },
-            { id: "4", title: "Yemek Kartı / Multinet Tanımlama", category: "İDARİ İŞLER", status: "OPTIONAL" },
-            { id: "5", title: "Özel Sağlık Sigortası Girişi", category: "İK", status: "OPTIONAL" }
-        ],
-        mailTemplates: d.mailTemplates || [
-            { 
-                type: "WELCOME", 
-                subject: "Ailemize Hoş Geldiniz! 🚀", 
-                body: "Sayın {firstName} {lastName},\n\nHiipota ekibine katıldığınız için mutluyuz! İşe başlama sürecinizi kolaylaştırmak adına ekteki Hoş Geldin Paketini incelemenizi rica ederiz.\n\nSürecinizi Onboarding panelinden takip edebilirsiniz.\n\nBaşarılar dileriz." 
-            },
-            { 
-                type: "DOCUMENT_REMINDER", 
-                subject: "Eksik Evrak Hatırlatması 📋", 
-                body: "Merhaba {firstName},\n\nİşe giriş işlemlerinizin tamamlanabilmesi için sistemde bekleyen eksik evraklarınız bulunmaktadır. Lütfen en kısa sürede yükleme yapınız.\n\nİyi çalışmalar." 
-            }
-        ]
-      });
-    } catch (err) {
-      toast.error("Ayarlar yüklenemedi");
+  useEffect(() => {
+    if (isSuperAdmin) {
+      fetch("/api/admin/tenants").then(r => r.json()).then(d => setTenants(d.tenants || []));
+    }
+  }, [isSuperAdmin]);
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingDoc, setEditingDoc] = useState<DocSetting | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+        try {
+      const url = activeTenantId ? `/api/onboarding/settings?tenantId=${activeTenantId}` : "/api/onboarding/settings";
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.documents) {
+          setDocuments(data.documents);
+        } else if (data.globalTemplates) { // Fallback for old API style
+           const unified = [
+             ...data.globalTemplates.map((t:any) => ({...t, isCustom: false})),
+             ...data.customDocuments.map((t:any) => ({...t, isCustom: true}))
+           ];
+           setDocuments(unified);
+        }
+      } else {
+         if (res.status === 403 || res.status === 401) {
+             toast.error("Yetkisiz erişim");
+             router.push("/panel/onboarding/tracking");
+         }
+      }
+    } catch {
+      toast.error("Veriler yüklenemedi");
     } finally {
       setLoading(false);
     }
+  }, [router, activeTenantId]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (active.id !== over?.id) {
+      setDocuments((items) => {
+        const oldIndex = items.findIndex((i) => i.id === active.id);
+        const newIndex = items.findIndex((i) => i.id === over?.id);
+        
+        const newArray = arrayMove(items, oldIndex, newIndex);
+        // Update order property
+        return newArray.map((item, index) => ({ ...item, order: index }));
+      });
+    }
   };
 
-  const handleGeneralSettingChange = (field: string, value: boolean) => {
-    setData((prev: any) => ({
-      ...prev,
-      generalSetting: { ...prev.generalSetting, [field]: value }
-    }));
-  };
-
-  const handleGlobalStatusChange = (tplId: string, status: string) => {
-    setData((prev: any) => ({
-      ...prev,
-      globalTemplates: prev.globalTemplates.map((t: any) => 
-        t.id === tplId ? { ...t, status } : t
-      )
-    }));
-  };
-
-  const addCustomDoc = () => {
-    setData((prev: any) => ({
-      ...prev,
-      customDocuments: [
-        ...prev.customDocuments,
-        { id: `new-${Date.now()}`, name: "", description: "", status: "MANDATORY", category: "ALL" }
-      ]
-    }));
-  };
-
-  const handleCustomChange = (id: string, field: string, value: string) => {
-    setData((prev: any) => ({
-      ...prev,
-      customDocuments: prev.customDocuments.map((cd: any) => 
-        cd.id === id ? { ...cd, [field]: value } : cd
-      )
-    }));
-  };
-
-  const removeCustomDoc = (id: string) => {
-    setData((prev: any) => ({
-      ...prev,
-      customDocuments: prev.customDocuments.filter((cd: any) => cd.id !== id)
-    }));
-  };
-
-  const handleMailChange = (type: string, field: string, value: string) => {
-    setData((prev: any) => ({
-      ...prev,
-      mailTemplates: prev.mailTemplates.map((m: any) => 
-        m.type === type ? { ...m, [field]: value } : m
-      )
-    }));
-  };
-
-  const saveSettings = async () => {
+  const handleSaveAll = async () => {
     setSaving(true);
-    try {
-      const res = await fetch("/api/onboarding/settings", {
+        try {
+      const url = activeTenantId ? `/api/onboarding/settings?tenantId=${activeTenantId}` : "/api/onboarding/settings";
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          globalSettings: data.globalTemplates.map((t: any) => ({ templateId: t.id, status: t.status })),
-          customDocs: data.customDocuments,
-          checklistTemplates: data.checklistTemplates,
-          mailTemplates: data.mailTemplates,
-          generalSetting: data.generalSetting
-        })
+        body: JSON.stringify({ documents }),
       });
       if (res.ok) {
-        toast.success("Ayarlar başarıyla kaydedildi");
-        fetchSettings();
+        toast.success("Tüm ayarlar kaydedildi");
+        fetchData();
+      } else {
+        toast.error("Kaydetme başarısız");
       }
-    } catch (err) {
-      toast.error("Kayıt sırasında hata oluştu");
+    } catch {
+      toast.error("Bir hata oluştu");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-[60vh]">
-      <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-    </div>
-  );
+  const openNewDocModal = () => {
+    setEditingDoc({
+      id: `new_${Date.now()}`,
+      name: "",
+      description: "",
+      status: "MANDATORY",
+      order: documents.length,
+      hasExpiry: false,
+      expiryWarningDays: 15,
+      isCustom: true,
+      isArchived: false
+    });
+    setIsModalOpen(true);
+  };
+
+  const saveModal = () => {
+    if (!editingDoc) return;
+    if (!editingDoc.name.trim()) {
+      toast.error("Lütfen belge adını giriniz");
+      return;
+    }
+
+    setDocuments((prev) => {
+      const exists = prev.find((d) => d.id === editingDoc.id);
+      if (exists) {
+        return prev.map((d) => (d.id === editingDoc.id ? editingDoc : d));
+      } else {
+        return [...prev, editingDoc];
+      }
+    });
+    setIsModalOpen(false);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-10 pb-20 px-4 lg:px-0">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight italic uppercase leading-none">Onboarding Yapılandırması</h1>
-          <p className="text-xs text-slate-400 font-bold uppercase mt-2 italic tracking-widest">Profesyonel Karşılama ve Kusursuz Arşiv Sistemi</p>
-        </div>
-        <button 
-          onClick={saveSettings}
-          disabled={saving}
-          className="flex items-center justify-center gap-3 px-10 py-5 bg-indigo-600 text-white rounded-[2rem] font-black text-xs hover:bg-indigo-700 transition-all shadow-2xl shadow-indigo-200 uppercase italic"
+    <div className="space-y-4 pb-20 max-w-5xl mx-auto">
+      <div className="flex items-center gap-4 mb-6">
+        <Link
+          href="/panel/onboarding/tracking"
+          className="w-10 h-10 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:border-indigo-300 transition-all"
         >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-5 h-5" />}
-          Değişiklikleri Yayınla
-        </button>
-      </div>
-
-      {/* Modern Tab Navigation */}
-      <div className="flex items-center gap-2 p-2 bg-slate-100/50 rounded-[2.5rem] border border-slate-200/60 w-fit">
-        {[
-          { id: "DOCS", label: "Belge Şablonları", icon: <FileText className="w-4 h-4" /> },
-          { id: "CHECKLIST", label: "İşbaşı Aksiyonları", icon: <ListChecks className="w-4 h-4" /> },
-          { id: "MAIL", label: "E-posta Bildirimleri", icon: <Mail className="w-4 h-4" /> },
-          { id: "FEATURES", label: "Modül Özellikleri", icon: <Zap className="w-4 h-4" /> }
-        ].map(tab => (
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white uppercase italic tracking-tight">
+            Evrak Ayarları
+          </h1>
+          <p className="text-sm text-slate-500 font-medium">
+            Şablonları sıralayın, süre atayın, kurumunuza özel evraklar oluşturun.
+          </p>
+        </div>
+                <div className="ml-auto flex items-center gap-3">
+          {isSuperAdmin && (
+            <div className="relative">
+              <button onClick={() => setShowTenantPicker(!showTenantPicker)} className="px-4 py-2.5 bg-white dark:bg-white/10 hover:bg-slate-50 dark:hover:bg-white/20 text-slate-700 dark:text-white rounded-2xl font-black uppercase text-[10px] italic border border-slate-200 dark:border-white/10 flex items-center gap-2 transition-all">
+                <Building2 className="w-4 h-4 text-indigo-500" />
+                <span>{activeTenantName || "ŞİRKET SEÇ"}</span>
+              </button>
+              {showTenantPicker && (
+                <div className="absolute top-full mt-2 right-0 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl z-[100] p-3 border border-slate-100 dark:border-white/10 animate-in zoom-in-95 duration-200">
+                  <div className="space-y-1 max-h-[300px] overflow-y-auto scrollbar-hide">
+                    {tenants.map(t => (
+                      <button key={t.id} onClick={() => { router.push(`/panel/onboarding/settings?tenantId=${t.id}`); setShowTenantPicker(false); }}
+                        className={["w-full text-left p-3 hover:bg-indigo-50 dark:hover:bg-white/5 rounded-xl text-[10px] font-black uppercase italic transition-all", activeTenantId === t.id ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-400"].join(" ")}>
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+                    {isSuperAdmin && (
+            <Link
+              href="/panel/onboarding/settings/matrix"
+              className="px-4 py-2.5 bg-white dark:bg-white/10 text-indigo-600 dark:text-indigo-400 rounded-2xl font-black text-[10px] uppercase italic border border-slate-200 dark:border-white/10 transition-all flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-white/20"
+            >
+              <LayoutGrid className="w-4 h-4" /> Matris Raporu
+            </Link>
+          )}
           <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={clsx(
-              "flex items-center gap-2 px-8 py-3.5 rounded-[1.8rem] text-[10px] font-black uppercase italic transition-all",
-              activeTab === tab.id ? "bg-white text-indigo-600 shadow-sm shadow-indigo-100" : "text-slate-400 hover:text-slate-600"
-            )}
+            className="px-4 py-2.5 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-2xl font-black text-[10px] uppercase italic transition-all flex items-center gap-2 hover:bg-indigo-100"
           >
-            {tab.icon}
-            {tab.label}
+            <Plus className="w-4 h-4" /> Özel Evrak Ekle
           </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
-        <div className="lg:col-span-3 space-y-8">
-          
-          {activeTab === "DOCS" && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                {/* Global Templates Section */}
-                <section className="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-10 border-b border-slate-50 bg-slate-50/50 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-base font-black text-slate-900 uppercase italic flex items-center gap-3 tracking-widest">
-                                <Shield className="w-6 h-6 text-indigo-600" /> Standart İK Belgeleri
-                            </h2>
-                            <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase italic">Tüm personel için zorunlu olan genel belgeler</p>
-                        </div>
-                    </div>
-                    <div className="divide-y divide-slate-50">
-                        {data.globalTemplates.map((tpl: any) => (
-                            <div key={tpl.id} className="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-slate-50 transition-all group">
-                                <div className="max-w-md">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <h3 className="text-sm font-black text-slate-800 uppercase italic">{tpl.name}</h3>
-                                        <span className="px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[8px] font-black rounded-lg uppercase">{tpl.category || "GENEL"}</span>
-                                    </div>
-                                    <p className="text-[11px] text-slate-400 font-medium leading-relaxed italic">{tpl.description}</p>
-                                </div>
-                                <div className="flex items-center gap-2 bg-white border border-slate-100 p-1.5 rounded-2xl shadow-inner">
-                                    {[
-                                        { id: "MANDATORY", label: "Zorunlu", color: "text-amber-600", bg: "bg-amber-50" },
-                                        { id: "OPTIONAL", label: "Opsiyonel", color: "text-blue-600", bg: "bg-blue-50" },
-                                        { id: "HIDDEN", label: "Kaldır", color: "text-slate-400", bg: "bg-slate-50" }
-                                    ].map(status => (
-                                        <button
-                                            key={status.id}
-                                            onClick={() => handleGlobalStatusChange(tpl.id, status.id)}
-                                            className={clsx(
-                                                "px-6 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all",
-                                                tpl.status === status.id ? `${status.bg} ${status.color} shadow-sm border border-current/10` : "text-slate-300 hover:text-slate-500"
-                                            )}
-                                        >
-                                            {status.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Custom Documents Section */}
-                <section className="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-10 border-b border-slate-50 bg-slate-50/50 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-base font-black text-slate-900 uppercase italic flex items-center gap-3 tracking-widest">
-                                <Plus className="w-6 h-6 text-emerald-600" /> Şirket & İş Kolu Özel Belgeleri
-                            </h2>
-                            <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase italic">Saha, Ofis veya Proje bazlı ek dökümantasyon setleri</p>
-                        </div>
-                        <button 
-                            onClick={addCustomDoc}
-                            className="p-4 bg-emerald-50 text-emerald-600 rounded-3xl hover:bg-emerald-100 transition-all border border-emerald-100 shadow-lg shadow-emerald-100"
-                        >
-                            <Plus className="w-6 h-6" />
-                        </button>
-                    </div>
-                    <div className="p-10 space-y-6">
-                        {data.customDocuments.map((cd: any) => (
-                            <div key={cd.id} className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start bg-slate-50/30 p-8 rounded-[2.5rem] border border-slate-100 group transition-all hover:border-indigo-100">
-                                <div className="md:col-span-4 space-y-4">
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase italic ml-2">BELGE ADI</label>
-                                        <input 
-                                            className="w-full bg-white border-slate-100 rounded-2xl text-xs font-black uppercase italic focus:ring-indigo-600 shadow-sm px-5 py-4 transition-all"
-                                            placeholder="Örn: Saha Güvenlik Talimatı"
-                                            value={cd.name}
-                                            onChange={(e) => handleCustomChange(cd.id, "name", e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase italic ml-2">İŞ KOLU / KATEGORİ</label>
-                                        <select 
-                                            className="w-full bg-white border-slate-100 rounded-2xl text-[10px] font-black uppercase italic focus:ring-indigo-600 shadow-sm px-5 py-4 transition-all"
-                                            value={cd.category || "ALL"}
-                                            onChange={(e) => handleCustomChange(cd.id, "category", e.target.value)}
-                                        >
-                                            <option value="ALL">Tüm Personel</option>
-                                            <option value="OFFICE">Sadece Ofis</option>
-                                            <option value="FIELD">Sadece Saha</option>
-                                            <option value="EXECUTIVE">Yönetici Kadro</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="md:col-span-6 space-y-4">
-                                    <div className="space-y-1">
-                                        <label className="text-[9px] font-black text-slate-400 uppercase italic ml-2">AÇIKLAMA</label>
-                                        <textarea 
-                                            className="w-full bg-white border-slate-100 rounded-2xl text-[10px] font-bold focus:ring-indigo-600 shadow-sm px-5 py-4 transition-all"
-                                            placeholder="Personelin yüklerken nelere dikkat etmesi gerektiğini buraya yazın..."
-                                            rows={4}
-                                            value={cd.description}
-                                            onChange={(e) => handleCustomChange(cd.id, "description", e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                                <div className="md:col-span-2 flex flex-col items-end gap-4 h-full justify-between py-2">
-                                    <select 
-                                        className="w-full bg-white border-slate-100 rounded-2xl text-[10px] font-black uppercase italic focus:ring-indigo-600 shadow-sm px-4 py-3"
-                                        value={cd.status}
-                                        onChange={(e) => handleCustomChange(cd.id, "status", e.target.value)}
-                                    >
-                                        <option value="MANDATORY">Zorunlu</option>
-                                        <option value="OPTIONAL">Opsiyonel</option>
-                                    </select>
-                                    <button 
-                                        onClick={() => removeCustomDoc(cd.id)}
-                                        className="p-4 bg-red-50 text-red-500 rounded-2xl hover:bg-red-100 transition-all border border-red-100"
-                                    >
-                                        <Trash2 className="w-5 h-5" />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
-          )}
-
-          {activeTab === "CHECKLIST" && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <section className="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-10 border-b border-slate-50 bg-slate-50/50 flex items-center justify-between">
-                        <div>
-                            <h2 className="text-base font-black text-slate-900 uppercase italic flex items-center gap-3 tracking-widest">
-                                <ListChecks className="w-6 h-6 text-indigo-600" /> İşbaşı Aksiyon Listesi
-                            </h2>
-                            <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase italic">Belge dışındaki tüm operasyonel adımları yönetin</p>
-                        </div>
-                        <button className="p-4 bg-indigo-50 text-indigo-600 rounded-3xl hover:bg-indigo-100 transition-all border border-indigo-100 shadow-lg shadow-indigo-100">
-                            <Plus className="w-6 h-6" />
-                        </button>
-                    </div>
-                    <div className="p-10 space-y-4">
-                        {data.checklistTemplates.map((item: any) => (
-                            <div key={item.id} className="flex items-center justify-between p-6 bg-white border border-slate-100 rounded-3xl hover:border-indigo-200 transition-all group">
-                                <div className="flex items-center gap-6">
-                                    <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-inner">
-                                        <CheckCircle2 className="w-6 h-6" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-black text-slate-800 uppercase italic">{item.title}</p>
-                                        <div className="flex items-center gap-3 mt-1">
-                                            <span className="text-[9px] font-black text-indigo-500 uppercase italic tracking-wider">{item.category}</span>
-                                            <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{item.status === "MANDATORY" ? "Zorunlu Adım" : "Opsiyonel"}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                                    <button className="p-3 text-slate-300 hover:text-slate-600 bg-slate-50 rounded-xl"><Plus className="w-4 h-4" /></button>
-                                    <button className="p-3 text-slate-300 hover:text-red-500 bg-red-50/0 hover:bg-red-50 rounded-xl"><Trash2 className="w-4 h-4" /></button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
-          )}
-
-          {activeTab === "MAIL" && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <section className="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-10 border-b border-slate-50 bg-slate-50/50">
-                        <h2 className="text-base font-black text-slate-900 uppercase italic flex items-center gap-3 tracking-widest">
-                            <Mail className="w-6 h-6 text-indigo-600" /> Kurumsal Bildirim Ayarları
-                        </h2>
-                        <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase italic">Personel ile otomatik kurumsal dilde iletişim kurun</p>
-                    </div>
-                    <div className="p-10 space-y-12">
-                        {data.mailTemplates.map((mail: any) => (
-                            <div key={mail.type} className="space-y-6">
-                                <div className="flex items-center justify-between bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-100">
-                                            <Send className="w-5 h-5" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[11px] font-black text-indigo-600 uppercase italic tracking-widest">
-                                                {mail.type === "WELCOME" ? "HOŞ GELDİN MESAJI" : "EVRAK HATIRLATMA"}
-                                            </p>
-                                            <p className="text-[9px] text-slate-400 font-bold uppercase mt-1 italic">Değişkenler: {'{firstName}'}, {'{lastName}'}, {'{systemLink}'}</p>
-                                        </div>
-                                    </div>
-                                    <button className="px-5 py-2.5 bg-white border border-indigo-200 text-indigo-600 rounded-xl font-black text-[10px] uppercase italic hover:bg-indigo-600 hover:text-white transition-all shadow-sm">TEST GÖNDER</button>
-                                </div>
-                                <div className="grid grid-cols-1 gap-4 px-4">
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase italic ml-2">E-POSTA KONUSU</label>
-                                        <input 
-                                            className="w-full bg-slate-50/50 border-slate-100 rounded-2xl text-xs font-black uppercase italic focus:ring-indigo-600 px-6 py-4 transition-all"
-                                            value={mail.subject}
-                                            onChange={(e) => handleMailChange(mail.type, "subject", e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase italic ml-2">E-POSTA İÇERİĞİ</label>
-                                        <textarea 
-                                            className="w-full bg-slate-50/50 border-slate-100 rounded-3xl text-[11px] font-medium leading-relaxed focus:ring-indigo-600 px-6 py-6 transition-all"
-                                            rows={8}
-                                            value={mail.body}
-                                            onChange={(e) => handleMailChange(mail.type, "body", e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
-          )}
-
-          {activeTab === "FEATURES" && (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <section className="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                    <div className="p-10 border-b border-slate-50 bg-slate-50/50">
-                        <h2 className="text-base font-black text-slate-900 uppercase italic flex items-center gap-3 tracking-widest">
-                            <Zap className="w-6 h-6 text-indigo-600" /> Modül Yetenekleri & Otomasyon
-                        </h2>
-                        <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase italic">Şirket kültürünüze göre modül davranışlarını özelleştirin</p>
-                    </div>
-                    <div className="p-10 space-y-10">
-                        
-                        {/* Point 8: Culture Survey */}
-                        <div className="flex items-start justify-between gap-10 p-8 rounded-[2.5rem] border border-slate-50 hover:bg-slate-50/50 transition-all group">
-                            <div className="flex-1 space-y-2">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-sm font-black text-slate-800 uppercase italic">Kültür ve Memnuniyet Anketi</h3>
-                                    <span className="px-2 py-0.5 bg-amber-50 text-amber-600 text-[8px] font-black rounded-lg uppercase">ADMİN YETKİLİ</span>
-                                </div>
-                                <p className="text-[11px] text-slate-400 font-medium leading-relaxed italic">
-                                    İşbaşı (Onboarding) süreci tamamlanan personellere, deneyimlerini ölçmek ve İK süreçlerini iyileştirmek adına otomatik olarak bir dijital anket gönderir. Bu anket sonuçları sadece Süper Admin ve yetkili Şirket Adminleri tarafından görüntülenebilir.
-                                </p>
-                                <div className="flex items-center gap-2 mt-4 text-[9px] font-bold text-indigo-600 uppercase italic bg-indigo-50/50 w-fit px-3 py-1.5 rounded-lg">
-                                    <Shield className="w-3 h-3" /> Bu ayar şirkete özel olarak açılıp kapatılabilir.
-                                </div>
-                            </div>
-                            <div 
-                                onClick={() => handleGeneralSettingChange("enableCultureSurvey", !data.generalSetting.enableCultureSurvey)}
-                                className={clsx(
-                                    "w-20 h-10 rounded-full p-1 cursor-pointer transition-all duration-300 relative",
-                                    data.generalSetting.enableCultureSurvey ? "bg-indigo-600" : "bg-slate-200"
-                                )}
-                            >
-                                <div className={clsx(
-                                    "w-8 h-8 bg-white rounded-full shadow-lg transition-all duration-300 transform",
-                                    data.generalSetting.enableCultureSurvey ? "translate-x-10" : "translate-x-0"
-                                )} />
-                            </div>
-                        </div>
-
-                        {/* Point 9: Hardware Inventory */}
-                        <div className="flex items-start justify-between gap-10 p-8 rounded-[2.5rem] border border-slate-50 hover:bg-slate-50/50 transition-all group">
-                            <div className="flex-1 space-y-2">
-                                <h3 className="text-sm font-black text-slate-800 uppercase italic">Donanım Envanter Otomasyonu</h3>
-                                <p className="text-[11px] text-slate-400 font-medium leading-relaxed italic">
-                                    Checklist üzerinden "Zimmet Teslimi" adımı tamamlandığında, ilgili ekipmanı otomatik olarak personelin üzerine zimmetler ve envanter modülüne veri gönderir.
-                                </p>
-                            </div>
-                            <div 
-                                onClick={() => handleGeneralSettingChange("enableHardwareInventory", !data.generalSetting.enableHardwareInventory)}
-                                className={clsx(
-                                    "w-20 h-10 rounded-full p-1 cursor-pointer transition-all duration-300 relative",
-                                    data.generalSetting.enableHardwareInventory ? "bg-indigo-600" : "bg-slate-200"
-                                )}
-                            >
-                                <div className={clsx(
-                                    "w-8 h-8 bg-white rounded-full shadow-lg transition-all duration-300 transform",
-                                    data.generalSetting.enableHardwareInventory ? "translate-x-10" : "translate-x-0"
-                                )} />
-                            </div>
-                        </div>
-
-                        {/* Point 3: Video Tracking */}
-                        <div className="flex items-start justify-between gap-10 p-8 rounded-[2.5rem] border border-slate-50 hover:bg-slate-50/50 transition-all group">
-                            <div className="flex-1 space-y-2">
-                                <h3 className="text-sm font-black text-slate-800 uppercase italic">Oryantasyon Video İzleme Takibi</h3>
-                                <p className="text-[11px] text-slate-400 font-medium leading-relaxed italic">
-                                    Personelin oryantasyon videolarını ne kadar süreyle izlediğini saniye bazlı takip eder. İzleme tamamlanmasa dahi onboarding sürecinin bitirilmesine engel olmaz, ancak İK panelinde izleme oranı raporlanır.
-                                </p>
-                            </div>
-                            <div 
-                                onClick={() => handleGeneralSettingChange("videoTrackingEnabled", !data.generalSetting.videoTrackingEnabled)}
-                                className={clsx(
-                                    "w-20 h-10 rounded-full p-1 cursor-pointer transition-all duration-300 relative",
-                                    data.generalSetting.videoTrackingEnabled ? "bg-indigo-600" : "bg-slate-200"
-                                )}
-                            >
-                                <div className={clsx(
-                                    "w-8 h-8 bg-white rounded-full shadow-lg transition-all duration-300 transform",
-                                    data.generalSetting.videoTrackingEnabled ? "translate-x-10" : "translate-x-0"
-                                )} />
-                            </div>
-                        </div>
-
-                    </div>
-                </section>
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar / Info */}
-        <div className="lg:col-span-1 space-y-6">
-           <div className="bg-slate-900 rounded-[3rem] p-10 text-white shadow-2xl relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-600/30 blur-[80px] -mr-20 -mt-20 group-hover:scale-125 transition-transform duration-1000" />
-              <div className="relative z-10">
-                <h3 className="text-[11px] font-black uppercase italic tracking-widest text-indigo-400 mb-6 flex items-center gap-3">
-                    <Info className="w-5 h-5" /> Tasarım İlkeleri
-                </h3>
-                <div className="space-y-6">
-                    <div className="flex gap-4">
-                        <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-1.5 flex-shrink-0" />
-                        <p className="text-[11px] text-slate-300 font-medium leading-relaxed italic">
-                            Kurumsal dilde yazılan mailler personelin aidiyet hissini artırır.
-                        </p>
-                    </div>
-                    <div className="flex gap-4">
-                        <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-1.5 flex-shrink-0" />
-                        <p className="text-[11px] text-slate-300 font-medium leading-relaxed italic">
-                            İş koluna özel belge setleri (Saha vs.) operasyonel hataları %40 azaltır.
-                        </p>
-                    </div>
-                    <div className="flex gap-4">
-                        <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-1.5 flex-shrink-0" />
-                        <p className="text-[11px] text-slate-300 font-medium leading-relaxed italic">
-                            Kontrol listeleri ile fiziksel (PC teslimi vs.) süreçler asla aksamaz.
-                        </p>
-                    </div>
-                </div>
-                <div className="mt-10 p-6 bg-white/5 rounded-[2rem] border border-white/5 text-center">
-                    <p className="text-[10px] font-black text-indigo-400 uppercase italic">Kusursuz Arşiv Sistemi</p>
-                    <p className="text-[32px] font-black italic text-white mt-1 leading-none uppercase tracking-tighter">Hiipota</p>
-                </div>
-              </div>
-           </div>
-
-           <div className="bg-indigo-50/50 rounded-[3rem] p-8 border border-indigo-100 space-y-6">
-              <h3 className="text-[10px] font-black text-indigo-600 uppercase italic tracking-widest">Hızlı İstatistik</h3>
-              <div className="space-y-4">
-                 <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase italic">Zorunlu Belge</span>
-                    <span className="text-xs font-black text-slate-900 italic">12</span>
-                 </div>
-                 <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase italic">Opsiyonel Belge</span>
-                    <span className="text-xs font-black text-slate-900 italic">4</span>
-                 </div>
-                 <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase italic">Özel Şablonlar</span>
-                    <span className="text-xs font-black text-indigo-600 italic">2</span>
-                 </div>
-              </div>
-              <div className="pt-4 border-t border-indigo-100">
-                  <button className="w-full py-4 bg-white border border-indigo-200 text-indigo-600 rounded-2xl font-black text-[10px] uppercase italic hover:bg-indigo-50 transition-all shadow-sm">
-                    VARSAILANLARA DÖN
-                  </button>
-              </div>
-           </div>
+          <button
+            onClick={handleSaveAll}
+            disabled={saving}
+            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-black text-[10px] uppercase italic shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Ayarları Kaydet
+          </button>
         </div>
       </div>
+
+      <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-2xl p-4 flex gap-4">
+        <ShieldAlert className="w-6 h-6 text-amber-600 shrink-0" />
+        <div className="text-sm text-amber-800 dark:text-amber-500 font-medium leading-relaxed">
+          <strong>Önemli Bilgi:</strong> Evrakların sırasını sol taraftaki tutamaklardan <GripVertical className="w-4 h-4 inline" /> sürükleyerek değiştirebilirsiniz. Yaptığınız tüm değişikliklerin geçerli olması için yukarıdaki <strong>"Ayarları Kaydet"</strong> butonuna basmayı unutmayın. İstenmeyen evrakları tamamen silmek yerine "İstenmiyor / Arşiv" statüsüne çekmeniz, geçmiş personellerdeki verilerin kaybolmamasını sağlar.
+        </div>
+      </div>
+
+      <div className="mt-8">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={documents.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+            {documents.map((doc) => (
+              <SortableItem key={doc.id} doc={doc} onEdit={(d) => { setEditingDoc(d); setIsModalOpen(true); }} />
+            ))}
+          </SortableContext>
+        </DndContext>
+        {documents.length === 0 && (
+          <div className="text-center py-12 bg-white dark:bg-white/5 rounded-3xl border border-dashed border-slate-300 dark:border-white/10">
+             <FileBox className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+             <p className="text-slate-500 font-medium">Henüz hiçbir evrak tanımlanmamış.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Modal */}
+      {isModalOpen && editingDoc && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-lg w-full p-8 animate-in zoom-in-95 fade-in duration-200">
+            <h3 className="text-lg font-black text-slate-900 dark:text-white uppercase italic mb-6 flex items-center gap-2">
+              <Settings2 className="w-5 h-5 text-indigo-500" />
+              Evrak Detayı: {editingDoc.name || "Yeni Özel Evrak"}
+            </h3>
+
+            <div className="space-y-5">
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase italic mb-2">
+                  Evrak Adı {editingDoc.isCustom ? "" : "(Sistem Belgesi - Değiştirilemez)"}
+                </label>
+                <input
+                  type="text"
+                  value={editingDoc.name}
+                  onChange={(e) => setEditingDoc({ ...editingDoc, name: e.target.value })}
+                  disabled={!editingDoc.isCustom}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-sm font-medium text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                  placeholder="Örn: Sağlık Raporu"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase italic mb-2">
+                  Zorunluluk Durumu
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "MANDATORY", label: "Zorunlu", color: "bg-emerald-50 text-emerald-600 border-emerald-200" },
+                    { id: "OPTIONAL", label: "Opsiyonel", color: "bg-sky-50 text-sky-600 border-sky-200" },
+                    { id: "NOT_REQUIRED", label: "Arşiv / İstenmiyor", color: "bg-slate-100 text-slate-500 border-slate-200" },
+                  ].map((status) => (
+                    <button
+                      key={status.id}
+                      onClick={() => {
+                        setEditingDoc({ ...editingDoc, status: status.id as any, isArchived: status.id === "NOT_REQUIRED" });
+                      }}
+                      className={clsx(
+                        "py-2.5 rounded-xl text-[10px] font-black uppercase italic border transition-all",
+                        editingDoc.status === status.id
+                          ? status.color + " shadow-sm ring-2 ring-indigo-500 ring-offset-1"
+                          : "bg-white dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10 hover:bg-slate-50"
+                      )}
+                    >
+                      {status.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase italic mb-2">
+                  Kuruma Özel Açıklama (Opsiyonel)
+                </label>
+                <textarea
+                  value={editingDoc.description}
+                  onChange={(e) => setEditingDoc({ ...editingDoc, description: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-sm font-medium text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none h-24"
+                  placeholder="Personel evrakı yüklerken göreceği ekstra açıklamalar..."
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 space-y-4">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={editingDoc.hasExpiry}
+                      onChange={(e) => setEditingDoc({ ...editingDoc, hasExpiry: e.target.checked })}
+                    />
+                    <div className={clsx("w-10 h-6 rounded-full transition-colors", editingDoc.hasExpiry ? "bg-indigo-500" : "bg-slate-300 dark:bg-slate-600")}></div>
+                    <div className={clsx("absolute top-1 left-1 bg-white w-4 h-4 rounded-full transition-transform", editingDoc.hasExpiry ? "translate-x-4" : "")}></div>
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-slate-800 dark:text-white">Zamansal (Süreli) Evrak</span>
+                    <p className="text-[10px] text-slate-500 mt-0.5">Personelden geçerlilik bitiş tarihi istenir.</p>
+                  </div>
+                </label>
+
+                {editingDoc.hasExpiry && (
+                  <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center gap-3">
+                    <span className="text-[10px] font-black text-slate-400 uppercase italic">Süre Dolmadan</span>
+                    <input
+                      type="number"
+                      value={editingDoc.expiryWarningDays}
+                      onChange={(e) => setEditingDoc({ ...editingDoc, expiryWarningDays: parseInt(e.target.value) || 0 })}
+                      className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-center text-sm font-bold text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      min="1"
+                    />
+                    <span className="text-[10px] font-black text-slate-400 uppercase italic">gün önce kırmızıya (eksiğe) düşür.</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 mt-8">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="flex-1 py-3 rounded-2xl border border-slate-200 dark:border-white/10 text-slate-500 font-black text-[10px] uppercase italic hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+              >
+                Vazgeç
+              </button>
+              <button
+                onClick={saveModal}
+                className="flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-black text-[10px] uppercase italic hover:bg-indigo-500 shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
+              >
+                Uygula
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
