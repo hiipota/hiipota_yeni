@@ -3,13 +3,15 @@
 import { User, Mail, Phone, MapPin, Calendar, Briefcase, Building2, ShieldCheck, GraduationCap, Heart, CreditCard, Fingerprint, Star, Award, Zap, Edit2 } from "lucide-react";
 import { clsx } from "clsx";
 import Image from "next/image";
+import Link from "next/link";
 
 interface Props {
   employee: any;
   onEdit?: (emp: any) => void;
+  onNavigateManager?: (managerId: string) => void;
 }
 
-export default function EmployeeCV({ employee, onEdit }: Props) {
+export default function EmployeeCV({ employee, onEdit, onNavigateManager }: Props) {
   const formatDate = (d: any) => d ? new Date(d).toLocaleDateString("tr-TR") : "—";
 
   return (
@@ -149,10 +151,17 @@ export default function EmployeeCV({ employee, onEdit }: Props) {
                     <span className="text-lg font-black italic">4 Yıl 2 Ay</span>
                  </div>
                  <div className="h-px bg-white/10" />
+                 
                  <div>
                     <span className="text-[8px] font-black text-indigo-200 uppercase italic block">Bağlı Olduğu Birim</span>
                     <span className="text-xs font-black italic uppercase">{employee.department || "Teknoloji"}</span>
                  </div>
+                 <div className="h-px bg-white/10" />
+                 <div>
+                    <span className="text-[8px] font-black text-indigo-200 uppercase italic block">Çalışma Modeli</span>
+                    <span className="text-xs font-black italic uppercase">{employee.workMode || "Çalışma Modeli"}</span>
+                 </div>
+
               </div>
            </section>
 
@@ -191,17 +200,50 @@ export default function EmployeeCV({ employee, onEdit }: Props) {
                           </div>
                           <div className="flex items-center gap-2">
                              <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                             <span className="text-[10px] font-bold text-slate-500 uppercase italic">İstanbul, TR</span>
+                             <span className="text-[10px] font-bold text-slate-500 uppercase italic">İİstanbul, TR</span>
                           </div>
                        </div>
                     </div>
                  </div>
               </div>
+           
+           {employee.employmentHistories && employee.employmentHistories.length > 0 && (
+           <section className="mt-8">
+              <div className="flex items-center gap-4 mb-6">
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-[0.2em] italic shrink-0">ÖNCEKİ İŞ DENEYİMLERİ</h3>
+                <div className="h-px bg-slate-100 flex-1" />
+              </div>
+              <div className="space-y-4">
+                 {employee.employmentHistories.map((eh: any, idx: number) => (
+                    <div key={idx} className="relative pl-10 border-l-2 border-slate-100 py-2">
+                       <div className="absolute -left-[11px] top-4 w-5 h-5 rounded-full bg-slate-100 border-4 border-slate-300 shadow-sm"></div>
+                       <div className="bg-slate-50/50 p-6 rounded-[2rem] border border-slate-100">
+                          <div className="flex justify-between items-start mb-2">
+                             <h4 className="text-sm font-black text-slate-900 uppercase italic">{eh.companyName}</h4>
+                             <span className="px-2 py-0.5 bg-slate-200 text-slate-600 text-[8px] font-black rounded-full italic uppercase">{eh.sector || "Sektör Belirtilmedi"}</span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-600 italic uppercase tracking-wider">{eh.position || "Pozisyon Belirtilmedi"}</p>
+                          <div className="flex gap-6 mt-4">
+                             <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase italic">Başlangıç: {new Date(eh.startDate).toLocaleDateString("tr-TR")}</span>
+                             </div>
+                             {eh.endDate && (
+                             <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase italic">Bitiş: {new Date(eh.endDate).toLocaleDateString("tr-TR")}</span>
+                             </div>
+                             )}
+                          </div>
+                       </div>
+                    </div>
+                 ))}
+              </div>
            </section>
-
+           )}
+           </section>
            <section>
               <div className="flex items-center gap-4 mb-6">
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-[0.2em] italic shrink-0">YÖNETİM & HİYERARŞİ</h3>
+
                 <div className="h-px bg-slate-100 flex-1" />
               </div>
               <div className="grid grid-cols-2 gap-6">
@@ -212,7 +254,23 @@ export default function EmployeeCV({ employee, onEdit }: Props) {
                     <div>
                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block leading-none mb-1">DİREKT YÖNETİCİ</span>
                        <p className="text-xs font-black text-slate-900 italic uppercase">
-                          {employee.reportingManager ? `${employee.reportingManager.firstName} ${employee.reportingManager.lastName}` : "BİLGİ YOK"}
+                          {employee.reportingManager ? (
+                            onNavigateManager ? (
+                              <button 
+                                onClick={() => onNavigateManager(employee.reportingManager.id)} 
+                                className="text-xs font-black text-blue-600 hover:text-blue-800 hover:underline italic uppercase text-left block"
+                              >
+                                {employee.reportingManager.firstName} {employee.reportingManager.lastName}
+                              </button>
+                            ) : (
+                              <Link 
+                                href={`/panel/employees/${employee.reportingManager.id}/hierarchy-report`}
+                                className="text-xs font-black text-blue-600 hover:text-blue-800 hover:underline italic uppercase block"
+                              >
+                                {employee.reportingManager.firstName} {employee.reportingManager.lastName}
+                              </Link>
+                            )
+                          ) : "BİLGİ YOK"}
                        </p>
                     </div>
                  </div>
@@ -223,7 +281,23 @@ export default function EmployeeCV({ employee, onEdit }: Props) {
                     <div>
                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block leading-none mb-1">İZİN ONAYCI</span>
                        <p className="text-xs font-black text-slate-900 italic uppercase">
-                          {employee.leaveApprover1 ? `${employee.leaveApprover1.firstName} ${employee.leaveApprover1.lastName}` : "BİLGİ YOK"}
+                          {employee.leaveApprover1 ? (
+                            onNavigateManager ? (
+                              <button 
+                                onClick={() => onNavigateManager(employee.leaveApprover1.id)} 
+                                className="text-xs font-black text-emerald-600 hover:text-emerald-800 hover:underline italic uppercase text-left block"
+                              >
+                                {employee.leaveApprover1.firstName} {employee.leaveApprover1.lastName}
+                              </button>
+                            ) : (
+                              <Link 
+                                href={`/panel/employees/${employee.leaveApprover1.id}/hierarchy-report`}
+                                className="text-xs font-black text-emerald-600 hover:text-emerald-800 hover:underline italic uppercase block"
+                              >
+                                {employee.leaveApprover1.firstName} {employee.leaveApprover1.lastName}
+                              </Link>
+                            )
+                          ) : "BİLGİ YOK"}
                        </p>
                     </div>
                  </div>

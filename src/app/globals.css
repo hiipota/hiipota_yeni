@@ -1,4 +1,4 @@
-@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+ï»¿@import url('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -412,13 +412,13 @@
 
 
 
-/* Üst menü yatay sýkýþma ve geniþleme sistemi (Squeeze/Expand) */
+/* ï¿½st menï¿½ yatay sï¿½kï¿½ï¿½ma ve geniï¿½leme sistemi (Squeeze/Expand) */
 .header-segmented-bar {
   display: flex;
   align-items: stretch;
-  height: 2.5rem; /* h-10 = 40px yükseklik (En dar ve þýk boyutta) */
-  border: 1px solid rgba(148, 163, 184, 0.35); /* Belirgin dýþ çerçeve */
-  border-radius: 0.75rem; /* rounded-xl (Tüm elemanlarda ortak köþe yuvarlaklýðý) */
+  height: 2.5rem; /* h-10 = 40px yï¿½kseklik (En dar ve ï¿½ï¿½k boyutta) */
+  border: 1px solid rgba(148, 163, 184, 0.35); /* Belirgin dï¿½ï¿½ ï¿½erï¿½eve */
+  border-radius: 0.75rem; /* rounded-xl (Tï¿½m elemanlarda ortak kï¿½ï¿½e yuvarlaklï¿½ï¿½ï¿½) */
   background-color: rgba(248, 250, 252, 0.85); /* bg-slate-50/85 */
   backdrop-filter: blur(12px);
   width: 100%;
@@ -430,29 +430,29 @@
   background-color: rgba(15, 23, 42, 0.65); /* dark mode bg */
 }
 
-/* Bölmeler (Segments) - Çizgiler birbirine deðecek ve aralarýnda boþluk olmayacak */
+/* Bï¿½lmeler (Segments) - ï¿½izgiler birbirine deï¿½ecek ve aralarï¿½nda boï¿½luk olmayacak */
 .header-segment {
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid rgba(148, 163, 184, 0.35) !important; /* Dikey bölücü çizgiler */
+  border-right: 1px solid rgba(148, 163, 184, 0.35) !important; /* Dikey bï¿½lï¿½cï¿½ ï¿½izgiler */
   background-color: transparent;
   transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
   will-change: flex-grow, opacity;
-  flex: 1; /* Satýra dinamik olarak yayýlma */
+  flex: 1; /* Satï¿½ra dinamik olarak yayï¿½lma */
 }
 
 .dark .header-segment {
   border-right-color: rgba(255, 255, 255, 0.15) !important;
 }
 
-/* Son bölmenin sað çizgisi olmayacak */
+/* Son bï¿½lmenin saï¿½ ï¿½izgisi olmayacak */
 .header-segment:last-child {
   border-right: none !important;
 }
 
-/* Kutu köþelerinin taþmasýný önlemek için ilk ve son elemanlara yuvarlatma */
+/* Kutu kï¿½ï¿½elerinin taï¿½masï¿½nï¿½ ï¿½nlemek iï¿½in ilk ve son elemanlara yuvarlatma */
 .header-segmented-bar > *:first-child,
 .header-segmented-bar > *:first-child button,
 .header-segment:first-child {
@@ -467,21 +467,21 @@
   border-bottom-right-radius: 0.7rem !important;
 }
 
-/* Arama bölmesi satýrda daha geniþ yer kaplar */
+/* Arama bï¿½lmesi satï¿½rda daha geniï¿½ yer kaplar */
 .header-search-segment {
   flex: 2.5;
   min-width: 180px;
   justify-content: flex-start;
 }
 
-/* Profil bölmesi */
+/* Profil bï¿½lmesi */
 .header-profile-segment {
   flex: 1.5;
   min-width: 130px;
   justify-content: flex-end;
 }
 
-/* Metin animasyonlarý - Sýkýþýrken metinlerin ezilmesini/taþmasýný önler */
+/* Metin animasyonlarï¿½ - Sï¿½kï¿½ï¿½ï¿½rken metinlerin ezilmesini/taï¿½masï¿½nï¿½ ï¿½nler */
 .segment-text {
   display: inline-block;
   max-width: 160px;
@@ -492,15 +492,15 @@
   will-change: max-width, opacity;
 }
 
-/* Sýkýþýp geniþleyen bölmeler için (Masaüstü) */
+/* Sï¿½kï¿½ï¿½ï¿½p geniï¿½leyen bï¿½lmeler iï¿½in (Masaï¿½stï¿½) */
 @media (min-width: 1024px) {
-  /* Konteyner hover edildiðinde, üzerine gelinmeyen bölmeleri sýkýþtýr */
+  /* Konteyner hover edildiï¿½inde, ï¿½zerine gelinmeyen bï¿½lmeleri sï¿½kï¿½ï¿½tï¿½r */
   .header-segmented-bar:hover .header-segment.header-compress-item:not(:hover) {
     flex: 0.65;
     opacity: 0.65;
   }
 
-  /* Sýkýþan bölmelerin içindeki metinleri büzerek tamamen gizle (Daraltma seçeneði) */
+  /* Sï¿½kï¿½ï¿½an bï¿½lmelerin iï¿½indeki metinleri bï¿½zerek tamamen gizle (Daraltma seï¿½eneï¿½i) */
   .header-segmented-bar:hover .header-segment.header-compress-item:not(:hover) .segment-text {
     max-width: 0px !important;
     opacity: 0 !important;
@@ -508,18 +508,18 @@
     margin-right: 0 !important;
   }
 
-  /* Üzerine gelinen bölmeyi geniþlet */
+  /* ï¿½zerine gelinen bï¿½lmeyi geniï¿½let */
   .header-segment.header-compress-item:hover {
     flex: 1.5;
     opacity: 1;
-    background-color: rgba(99, 102, 241, 0.05); /* Yumuþak hover vurgusu */
+    background-color: rgba(99, 102, 241, 0.05); /* Yumuï¿½ak hover vurgusu */
   }
 
   .dark .header-segment.header-compress-item:hover {
     background-color: rgba(255, 255, 255, 0.02);
   }
 
-  /* Arama bölmesi hover/odak durumunda daha da geniþlesin */
+  /* Arama bï¿½lmesi hover/odak durumunda daha da geniï¿½lesin */
   .header-search-segment:hover,
   .header-search-segment:focus-within {
     flex: 3.5;
@@ -530,3 +530,22 @@
   border-right: none !important;
 }
 
+
+/* LinkProgressListener animations (moved from inline dangerouslySetInnerHTML for performance) */
+@keyframes progressStripes {
+  from { background-position: 0 0; }
+  to { background-position: 40px 0; }
+}
+@keyframes rainbowMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.animate-bar-stripes {
+  background-size: 40px 40px;
+  animation: progressStripes 1s linear infinite;
+}
+.animate-bar-rainbow {
+  background-size: 200% auto;
+  animation: rainbowMove 3s ease infinite;
+}

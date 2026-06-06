@@ -1,10 +1,10 @@
-﻿import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import {
   Users, Briefcase, Megaphone, Clock, FileWarning, Package, Activity, LayoutDashboard
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import * as Widgets from "@/components/DashboardWidgets";
+
 import CombinedWeatherTrafficBox from "@/components/CombinedWeatherTrafficBox";
 import TenantSelectorNavigation from "@/components/TenantSelectorNavigation";
 import { getOnboardingTracking } from "@/lib/onboarding";
@@ -58,33 +58,39 @@ export default async function DashboardPage(props: { searchParams: Promise<{ ten
     prisma.employee.count({
       where: {
         ...tenantFilter,
-        NOT: {
-          user: {
-            role: "SUPER_ADMIN"
+        ...(isSuperAdmin ? {} : {
+          NOT: {
+            user: {
+              role: "SUPER_ADMIN"
+            }
           }
-        }
+        })
       }
     }),
     prisma.employee.count({
       where: {
         ...tenantFilter,
         employmentStatus: "ACTIVE",
-        NOT: {
-          user: {
-            role: "SUPER_ADMIN"
+        ...(isSuperAdmin ? {} : {
+          NOT: {
+            user: {
+              role: "SUPER_ADMIN"
+            }
           }
-        }
+        })
       }
     }),
     prisma.employee.count({
       where: {
         ...tenantFilter,
         employmentStatus: "PASSIVE",
-        NOT: {
-          user: {
-            role: "SUPER_ADMIN"
+        ...(isSuperAdmin ? {} : {
+          NOT: {
+            user: {
+              role: "SUPER_ADMIN"
+            }
           }
-        }
+        })
       }
     }),
     prisma.asset.count({ where: { ...tenantFilter, ...userFilter } }),
@@ -98,11 +104,13 @@ export default async function DashboardPage(props: { searchParams: Promise<{ ten
     prisma.employee.findMany({
       where: {
         ...tenantFilter,
-        NOT: {
-          user: {
-            role: "SUPER_ADMIN"
+        ...(isSuperAdmin ? {} : {
+          NOT: {
+            user: {
+              role: "SUPER_ADMIN"
+            }
           }
-        }
+        })
       },
       include: {
         tenant: {
@@ -147,7 +155,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ ten
         <ModuleBanner 
           variant="dashboard"
           title={isSuperAdmin && !selectedTenantId ? "SİSTEM ÖZETİ" : `MERHABA, ${(session.user as any)?.name || session.user?.email}`}
-          subtitle={isSuperAdmin && !selectedTenantId ? `${tenantsCount} Şirket genelinde ${empCount} personel yönetiliyor.` : "Bugün her şey kontrol altında. İşletmenizin nabzını buradan takip edebilirsiniz."}
+          subtitle={isSuperAdmin && !selectedTenantId ? `${tenantsCount} ŞŞirket genelinde ${empCount} personel yönetiliyor.` : "Bugün her şey kontrol altında. İşletmenizin nabzını buradan takip edebilirsiniz."}
           icon={<LayoutDashboard className="w-6 h-6 text-indigo-500" />}
           dashboardSelector={isSuperAdmin && !selectedTenantId && <div className="absolute top-0 left-1/2 -translate-x-1/2 no-print shrink-0"><TenantSelectorNavigation tenants={allTenants} currentTenantId={selectedTenantId} /></div>}
           dashboardStats={
@@ -170,12 +178,12 @@ export default async function DashboardPage(props: { searchParams: Promise<{ ten
         key="dashboard-stats-main"
         isSuperAdmin={isSuperAdmin}
         stats={[
-          isEmployee ? { id: 'onboarding', title: "Eksik Evraklar�m", value: missingDocsCount, subtitle: missingDocsCount > 0 ? "Tamamlanmalı�" : "Hepsi Tamam", icon: <FileWarning className="w-6 h-6" />, colorClass: "bg-rose-500", detailType: 'table', detailPageUrl: "/panel/onboarding/tracking", data: myOnboarding?.files || [] } 
-          : { id: 'employees', title: "Personel", value: empCount, subtitle: `${activeCount} Aktif, ${passiveCount} Pasif`, icon: <Users className="w-6 h-6" />, colorClass: "bg-indigo-600", detailType: 'table', apiEndpoint: "/api/employees", detailPageUrl: "/panel/employees", data: latestEmployees.map((e: any) => ({ id: e.id, name: `${e.firstName} ${e.lastName}`, title: e.title, dept: e.department, company: e.tenant.name })) },
-          { id: "assets", title: "Zimmet Yönetimi", value: assetCount, subtitle: "TOPLAM VARLIK", icon: <Package className="w-6 h-6" />, colorClass: "bg-purple-600", detailType: 'table', apiEndpoint: "/api/assets", detailPageUrl: "/panel/assets", data: latestAssets.map((a: any) => ({ id: a.id, name: a.name, type: a.type, company: a.tenant.name, employee: a.employee ? `${a.employee.firstName} ${a.employee.lastName}` : 'Boşta' })) },
+          isEmployee ? { id: 'onboarding', title: "Eksik Evraklarım", value: missingDocsCount, subtitle: missingDocsCount > 0 ? "Tamamlanmalı" : "Hepsi Tamam", icon: <FileWarning className="w-6 h-6" />, colorClass: "bg-rose-500", detailType: 'table', detailPageUrl: "/panel/onboarding/tracking" } 
+          : { id: 'employees', title: "Personel", value: empCount, subtitle: `${activeCount} Aktif, ${passiveCount} Pasif`, icon: <Users className="w-6 h-6" />, colorClass: "bg-indigo-600", detailType: 'table', apiEndpoint: "/api/employees", detailPageUrl: isSuperAdmin ? "/panel/employees?all=true&status=ALL" : "/panel/employees" },
+          { id: "assets", title: "Zimmet Yönetimi", value: assetCount, subtitle: "TOPLAM VARLIK", icon: <Package className="w-6 h-6" />, colorClass: "bg-purple-600", detailType: 'table', apiEndpoint: "/api/assets", detailPageUrl: "/panel/assets" },
           (isSuperAdmin || isAdmin) ? { id: 'activeUsers', title: "Sistemdekiler", value: activeUsersCount, subtitle: isSuperAdmin ? "Anlık Aktif Kullanıcı" : "Şirketinizdeki Aktifler", icon: <Users className="w-6 h-6" />, colorClass: "bg-emerald-500", detailType: 'custom', detailPageUrl: "/panel/admin/active-sessions" } 
-          : { id: 'performance', title: "Performans", value: `%${perf}`, subtitle: "Genel Başarı", icon: <Activity className="w-6 h-6" />, colorClass: "bg-emerald-500", detailType: 'performance', perfValue: perf, detailPageUrl: "/panel/performance", data: latestReviews.map((r: any) => ({ id: r.id, employee: r.employee ? `${r.employee.firstName} ${r.employee.lastName}` : "N/A", score: r.overallScore, period: r.period, company: r.tenant.name })) },
-          { id: 'announcements', title: "Duyurular", value: unreadAnns, subtitle: "Okunmamış Mesaj", icon: <Megaphone className="w-6 h-6" />, colorClass: "bg-amber-500", detailType: 'table', apiEndpoint: "/api/announcements", detailPageUrl: "/panel/announcements", data: latestAnnouncements.map(a => ({ id: a.id, title: a.title, priority: a.priority, status: a.status, company: a.tenant.name })) }
+          : { id: 'performance', title: "Performans", value: `%${perf}`, subtitle: "Genel Başarı", icon: <Activity className="w-6 h-6" />, colorClass: "bg-emerald-500", detailType: 'performance', perfValue: perf, detailPageUrl: "/panel/performance" },
+          { id: 'announcements', title: "Duyurular", value: unreadAnns, subtitle: "Okunmamış Mesaj", icon: <Megaphone className="w-6 h-6" />, colorClass: "bg-amber-500", detailType: 'table', apiEndpoint: "/api/announcements?unread=true", detailPageUrl: "/panel/announcements" }
         ]}
       />
 

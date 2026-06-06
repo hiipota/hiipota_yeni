@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { useSession } from "next-auth/react";
@@ -6,16 +6,31 @@ import { useSession } from "next-auth/react";
 export const DEFAULT_MENU_ORDER = [
   "dashboard",
   "employees",
+  "onboarding_settings",
+  "onboarding_tracking",
   "leave",
   "performance",
+  "performance360",
   "assets",
   "announcements",
   "expense",
   "bank",
-  "workflows",
+  "compliance",
+  "approvals",
+  "movements",
   "overtime",
+  "fleet",
+  "tickets",
   "projects",
+  "visitors",
   "reports",
+  "surveys",
+  "marketplace",
+  "crm",
+  "meetings",
+  "exams",
+  "training_needs",
+  "procedures"
 ];
 
 interface MenuOrderContextValue {

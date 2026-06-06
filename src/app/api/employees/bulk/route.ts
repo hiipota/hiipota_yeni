@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
 import { sendMail } from "@/lib/mailer";
+import { initializeOnboardingDocuments } from "@/lib/onboarding";
 
 function parseDate(val: any): Date | null {
   if (!val) return null;
@@ -201,10 +202,10 @@ export async function POST(req: NextRequest) {
             }
           }
 
-          await prisma.employee.create({
-            data: fieldsToSet
-          });
+          const newEmp = await prisma.employee.create({ data: fieldsToSet });
           results.success++;
+          results.newEmployeeIds = results.newEmployeeIds || [];
+          results.newEmployeeIds.push(newEmp.id);
         }
 
       } catch (err: any) {
@@ -214,6 +215,10 @@ export async function POST(req: NextRequest) {
           error: err.message 
         });
       }
+    }
+
+    if (results.newEmployeeIds && results.newEmployeeIds.length > 0) {
+      await initializeOnboardingDocuments(tenantId, results.newEmployeeIds);
     }
 
     // Kapasite uyarı limiti kontrolü

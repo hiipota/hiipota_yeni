@@ -193,6 +193,15 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "OTP oturumu bulunamadı" }, { status: 404 });
     }
 
+    const skipBreak = searchParams.get("skipBreak") === "true";
+    if (skipBreak && otp.breakExpiresAt) {
+      await prisma.examOtp.update({
+        where: { id: otp.id },
+        data: { breakExpiresAt: null }
+      });
+      otp.breakExpiresAt = null;
+    }
+
     const examsSequence = JSON.parse(otp.examsSequence);
     const results = await prisma.examResult.findMany({
       where: { otpId: otp.id },

@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { 
   Clock, CheckCircle2, AlertCircle, 
   LayoutGrid, List as ListIcon, 
-  Activity, PlusCircle, BarChart3
+  Activity, PlusCircle, BarChart3, Settings
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { clsx } from "clsx";
 import { toast } from "sonner";
 import ModuleBanner from "@/components/ModuleBanner";
@@ -26,6 +27,9 @@ export default function TicketDashboard() {
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>({ key: "createdAt", direction: "desc" });
   
   const router = useRouter();
+  const { data: session } = useSession();
+  const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
+  const isCompanyAdmin = (session?.user as any)?.role === "COMPANY_ADMIN";
 
   useEffect(() => {
     fetchTickets();
@@ -92,6 +96,11 @@ export default function TicketDashboard() {
           searchPlaceholder="Konu, şablon veya kategori ara..."
           rightContent={
             <div className="flex items-center gap-3">
+              {(isSuperAdmin || isCompanyAdmin) && (
+                <Link href="/panel/admin/tickets/templates" className="px-4 py-3 bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 hover:text-white rounded-2xl text-[9px] font-black uppercase italic transition-all flex items-center gap-2">
+                  <Settings className="w-3.5 h-3.5" /> Şablon Yönetimi
+                </Link>
+              )}
               <Link href="/panel/tickets/reports" className="px-4 py-3 bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 hover:text-white rounded-2xl text-[9px] font-black uppercase italic transition-all flex items-center gap-2">
                 <BarChart3 className="w-3.5 h-3.5" /> Raporlar
               </Link>

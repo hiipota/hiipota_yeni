@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +8,7 @@ import {
   CreditCard, Briefcase, Wallet, Bug, ClipboardList,
   ClipboardCheck, BarChart3, CalendarDays, Clock,
   Activity, ShieldCheck, Shield, ChevronDown, ChevronRight,
-  Database, Users2, Coins, BarChart, Car, Zap, Building2, Kanban
+  Database, Users2, Coins, BarChart, Car, Zap, Building2
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -25,13 +25,74 @@ function Sidebar() {
   const { data: session } = useSession();
   const { menuOrder, activeModules } = useMenuOrder();
 
-
   const [collapsed, setCollapsed] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>(["reports", "settings", "hr", "ops"]);
   const [isMounted, setIsMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [pinnedHrefs, setPinnedHrefs] = useState<string[]>([]);
+
+  // 1. Resizable sidebar states
+  const [sidebarWidth, setSidebarWidth] = useState(288);
+  const [isResizing, setIsResizing] = useState(false);
+
+  // 2. High contrast mode state
+  const [highContrast, setHighContrast] = useState(false);
+
+  // Load saved width and high contrast on mount
+  useEffect(() => {
+    const savedWidth = localStorage.getItem("sidebar_width");
+    if (savedWidth) {
+      setSidebarWidth(parseInt(savedWidth, 10));
+    }
+    const savedContrast = localStorage.getItem("sidebar_high_contrast");
+    if (savedContrast === "true") {
+      setHighContrast(true);
+    }
+  }, []);
+
+  const startResizing = useCallback((mouseDownEvent: React.MouseEvent) => {
+    mouseDownEvent.preventDefault();
+    setIsResizing(true);
+  }, []);
+
+  const stopResizing = useCallback(() => {
+    setIsResizing(false);
+  }, []);
+
+  const resize = useCallback((mouseMoveEvent: MouseEvent) => {
+    if (isResizing) {
+      const newWidth = Math.max(200, Math.min(450, mouseMoveEvent.clientX));
+      setSidebarWidth(newWidth);
+      localStorage.setItem("sidebar_width", newWidth.toString());
+    }
+  }, [isResizing]);
+
+  useEffect(() => {
+    if (!isResizing) return;
+    window.addEventListener("mousemove", resize);
+    window.addEventListener("mouseup", stopResizing);
+    return () => {
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
+    };
+  }, [isResizing, resize, stopResizing]);
+
+  const toggleHighContrast = () => {
+    const nextVal = !highContrast;
+    setHighContrast(nextVal);
+    localStorage.setItem("sidebar_high_contrast", nextVal.toString());
+  };
+
+  const textClass = highContrast 
+    ? "text-white font-bold" 
+    : "text-slate-300 hover:text-white";
+  const iconClass = highContrast 
+    ? "text-white" 
+    : "text-slate-400 group-hover:text-white";
+  const bgHoverClass = highContrast 
+    ? "hover:bg-white/20" 
+    : "hover:bg-white/5";
 
   useEffect(() => {
     const saved = localStorage.getItem("pinned_menus");
@@ -184,9 +245,7 @@ function Sidebar() {
     if (isEmployee && !isCompanyAdmin) {
        if (id === "employees") return { ...def, id };
        if (id === "marketplace") return { ...def, id };
-       if (id === "onboarding_tracking") {
-          return onboardingStatus.isComplete ? null : { ...def, id };
-       }
+       if (id === "onboarding_tracking") return { ...def, id };
        if (id === "onboarding_settings") return null;
        if (id === "exams") {
           return (session?.user as any)?.hasExamsPermission ? { ...def, id } : null;
@@ -201,35 +260,19 @@ function Sidebar() {
     return { ...def, id };
   };
 
-  // ✅ useMemo: groups sadece gerçekten değişen bağımlılıklarda yeniden hesaplanır
   const groups = useMemo(() => {
     const rawGroups = [
       {
         id: "hr",
-        name: "İK Yönetimi",
+        name: "İK YÖNETİMİ MENÜSÜ",
         icon: Users2,
         items: ["employees", "movements", "onboarding_tracking", "leave", "performance", "performance360", "overtime", "surveys", "exams"].map(getModule).filter(Boolean)
       },
       {
-        id: "projects",
-        name: "Proje Yönetimi",
-        icon: Kanban,
-        items: ["projects"].map(getModule).filter(Boolean)
-      },
-      {
         id: "ops",
-        name: "Operasyon & Finans",
+        name: "OPERASYON MENÜSÜ",
         icon: Coins,
-        items: ["crm", "expense", "assets", "fleet", "bank", "compliance", "visitors", "announcements", "marketplace"].map(getModule).filter(Boolean)
-      },
-      {
-        id: "tickets",
-        name: "Talep Sistemi",
-        icon: ClipboardList,
-        items: [
-          getModule("tickets"),
-          ...(isSuperAdmin || isCompanyAdmin ? [{ name: "Şablon Yönetimi", href: "/panel/admin/tickets/templates", icon: Settings }] : [])
-        ].filter(Boolean)
+        items: ["crm", "expense", "tickets", "assets", "fleet", "bank", "compliance", "visitors", "projects", "announcements", "marketplace"].map(getModule).filter(Boolean)
       },
       {
         id: "reports",
@@ -309,20 +352,24 @@ function Sidebar() {
           onClick={() => setMobileOpen(false)}
         />
       )}
-      <aside className={clsx(
-        "bg-slate-950 dark:bg-black border-r border-white/5 dark:border-white/10 text-slate-300 flex flex-col h-screen transition-all duration-500 z-50 md:z-30",
-        // Desktop positioning
-        "md:sticky md:top-0 md:flex",
-        collapsed ? "md:w-20" : "md:w-72",
-        // Mobile positioning (drawer)
-        "fixed top-0 bottom-0 left-0 w-72 transform shadow-2xl md:transform-none md:shadow-none",
-        mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
-        "flex"
-      )}>
+      <aside 
+        style={!collapsed ? { width: `${sidebarWidth}px` } : undefined}
+        className={clsx(
+          "bg-gradient-to-b from-indigo-900 via-indigo-950 to-indigo-900 border-r border-white/5 text-slate-300 flex flex-col h-screen z-50 md:z-30",
+          // Desktop positioning
+          "md:sticky md:top-0 md:flex",
+          collapsed ? "md:w-20" : "",
+          // Mobile positioning (drawer)
+          "fixed top-0 bottom-0 left-0 w-72 transform shadow-2xl md:transform-none md:shadow-none",
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          "flex",
+          isResizing ? "select-none" : "transition-all duration-500"
+        )}
+      >
       {/* Glossy Overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none" />
       
-      <div className={clsx("h-20 flex items-center shrink-0 relative", collapsed ? "justify-center" : "px-8")}>
+      <div className={clsx("h-20 flex items-center shrink-0 relative", collapsed ? "justify-center" : "pl-5 pr-8")}>
         <div className="flex items-center gap-4 overflow-hidden">
           {tenantData && !isSuperAdmin ? (
             <div className="flex items-center gap-4">
@@ -359,42 +406,42 @@ function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3.5 py-5 space-y-3 scrollbar-hide relative">
+      <nav className="flex-1 overflow-y-auto pl-0.5 pr-2 py-5 space-y-3 scrollbar-hide relative">
         {/* Search Bar */}
         {!collapsed && (
-          <div className="px-1.5 mb-2 relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <div className="px-1 mb-2 relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input 
               type="text" 
               placeholder="Menülerde ara..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-white/5 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-slate-500 transition-all"
+              className="w-full pl-8 pr-3 py-1.5 bg-white/5 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 placeholder-slate-500 transition-all"
             />
           </div>
         )}
 
         {/* Pinned / Favorites Section */}
         {pinnedHrefs.length > 0 && !collapsed && (
-          <div className="space-y-1 mb-3 pb-3 border-b border-white/5">
-            <div className="flex items-center gap-2 px-3.5 py-1">
+          <div className="space-y-1 mb-3 pb-3 border-b border-white/10">
+            <div className="flex items-center gap-2 pl-1 pr-4 py-1">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Hızlı Erişim</span>
             </div>
             {groups.flatMap(g => g.items).filter((item: any) => pinnedHrefs.includes(item.href)).map((sub: any) => {
               const isSubActive = currentPath === sub.href;
               return (
-                <div key={sub.href} className="relative group/fav flex items-center w-full">
+                <div key={sub.href} className="relative group/fav flex items-center w-full relative group/tooltip">
                   <Link
                     href={sub.href}
                     className={clsx(
-                      "flex-1 flex items-center gap-3 py-1.5 pl-3.5 pr-8 rounded-lg transition-all duration-200 font-medium text-xs cursor-pointer",
+                      "flex-1 flex items-center gap-3 py-1 pl-2 pr-8 transition-all duration-200 font-semibold text-[15px] cursor-pointer",
                       isSubActive 
-                        ? "text-indigo-400 bg-indigo-500/10 font-black shadow-inner" 
-                        : "text-slate-500 hover:text-white hover:bg-white/5"
+                        ? "text-indigo-400 bg-indigo-500/10 font-black shadow-[inset_0_0_12px_rgba(99,102,241,0.15),0_0_12px_rgba(99,102,241,0.1)] border-l-2 border-indigo-400 rounded-r-lg rounded-l-none" 
+                        : `${textClass} ${bgHoverClass} border-l-2 border-transparent rounded-lg`
                     )}
                   >
-                    <sub.icon className={clsx("w-4 h-4 shrink-0 transition-colors", isSubActive ? "text-indigo-400" : "text-slate-600 group-hover/fav:text-slate-400")} />
+                    <sub.icon className={clsx("w-4 h-4 shrink-0 transition-colors", isSubActive ? "text-indigo-400" : iconClass)} />
                     <span className="tracking-tight">{highlightMatch(sub.name, searchQuery)}</span>
                   </Link>
                   <button 
@@ -408,6 +455,7 @@ function Sidebar() {
             })}
           </div>
         )}
+        
         {/* Dashboard */}
         <Link 
           href="/panel"
@@ -420,7 +468,7 @@ function Sidebar() {
             "flex items-center gap-3 py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer relative overflow-hidden",
             currentPath === "/panel" 
               ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active luminous-border-container" 
-              : "text-slate-400 hover:text-white hover:bg-white/5"
+              : `${textClass} ${bgHoverClass}`
           )}
         >
           <LayoutDashboard className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath === "/panel" ? "text-white" : "text-indigo-400/80 group-hover:text-indigo-400")} />
@@ -431,15 +479,14 @@ function Sidebar() {
         </Link>
 
         {/* Onay Bekleyenler (Root Level) */}
-        {/* Onay Bekleyenler (Root Level) */}
         {getModule("approvals") && (
           <Link 
             href={currentPath.startsWith("/panel/approvals") ? "/panel" : "/panel/approvals"}
             className={clsx(
-              "flex items-center gap-3 py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer relative overflow-hidden",
+              "flex items-center gap-3 py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer relative overflow-hidden relative group/tooltip",
               currentPath.startsWith("/panel/approvals") 
                 ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active" 
-                : "text-slate-400 hover:text-white hover:bg-white/5"
+                : `${textClass} ${bgHoverClass}`
             )}
           >
             <Clock className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath.startsWith("/panel/approvals") ? "text-white" : "text-rose-400/80 group-hover:text-rose-400")} />
@@ -484,18 +531,18 @@ function Sidebar() {
                   );
                 }}
                 className={clsx(
-                  "w-full flex items-center justify-between py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-[13px] relative",
+                  "w-full flex items-center justify-between py-2.5 pl-1 pr-4 rounded-xl transition-all duration-300 group font-bold text-[13px] relative group/tooltip",
                   isExpanded || isChildActive
                     ? "text-white bg-white/5 shadow-inner" 
-                    : "text-slate-400 hover:text-white hover:bg-white/5",
+                    : `${textClass} ${bgHoverClass}`,
                   collapsed && "justify-center"
                 )}
               >
                 <div className="flex items-center gap-3">
                   <group.icon className={clsx("w-5 h-5 shrink-0 transition-colors", 
                     isExpanded || isChildActive 
-                      ? "text-indigo-400" 
-                      : "text-slate-500 group-hover:text-slate-300"
+                      ? "text-white" 
+                      : iconClass
                   )} />
                   {!collapsed && <span className="uppercase tracking-wide">{group.name}</span>}
                 </div>
@@ -504,10 +551,25 @@ function Sidebar() {
                     <ChevronDown className="w-4 h-4 opacity-50" />
                   </div>
                 )}
+                {collapsed && (
+                  <div className="absolute left-full ml-3 px-3 py-2 bg-slate-900 border border-white/10 text-white rounded-xl shadow-2xl opacity-0 scale-95 pointer-events-none group-hover/tooltip:opacity-100 group-hover/tooltip:scale-100 transition-all duration-200 z-50 min-w-[180px] text-left">
+                    <div className="font-bold text-xs border-b border-white/10 pb-1 mb-1 text-orange-200 uppercase tracking-wider">
+                      {group.name}
+                    </div>
+                    <div className="space-y-1">
+                      {group.items.map((sub: any) => (
+                        <div key={sub.href} className="text-[11px] text-slate-300 hover:text-white flex items-center gap-1.5 py-0.5">
+                          <sub.icon className="w-3.5 h-3.5 opacity-70" />
+                          <span>{sub.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </button>
 
               {isExpanded && !collapsed && (
-                <div className="mt-1 space-y-0.5 animate-in slide-in-from-top-2 fade-in duration-300 ml-7 pl-3.5 border-l border-white/10">
+                <div className="mt-1 space-y-0.5 animate-in slide-in-from-top-2 fade-in duration-300">
                   {group.items.map((sub: any, subIdx: number) => {
                     const isSubActive = currentPath === sub.href;
                     const isPinned = pinnedHrefs.includes(sub.href);
@@ -517,13 +579,13 @@ function Sidebar() {
                           href={isSubActive ? "/panel" : sub.href}
                           style={{ animationDelay: `${subIdx * 50}ms` }}
                           className={clsx(
-                            "flex-1 flex items-center gap-3 py-1.5 pl-3.5 pr-8 rounded-lg transition-all duration-200 font-medium text-xs cursor-pointer animate-stagger-item",
+                            "flex-1 flex items-center gap-3 py-1 pl-2 pr-8 transition-all duration-200 font-semibold text-[15px] cursor-pointer animate-stagger-item",
                             isSubActive 
-                              ? "text-indigo-400 bg-indigo-500/10 font-black shadow-inner" 
-                              : "text-slate-500 hover:text-white hover:bg-white/5"
+                              ? "text-indigo-400 bg-indigo-500/10 font-black shadow-[inset_0_0_12px_rgba(99,102,241,0.15),0_0_12px_rgba(99,102,241,0.1)] border-l-2 border-indigo-400 rounded-r-lg rounded-l-none" 
+                              : `${textClass} ${bgHoverClass} border-l-2 border-transparent rounded-lg`
                           )}
                         >
-                          <sub.icon className={clsx("w-4 h-4 shrink-0 transition-colors", isSubActive ? "text-indigo-400" : "text-slate-600 group-hover/item:text-slate-400")} />
+                          <sub.icon className={clsx("w-4 h-4 shrink-0 transition-colors", isSubActive ? "text-indigo-400" : iconClass)} />
                           <span className="tracking-tight">{highlightMatch(sub.name, searchQuery)}</span>
                           {sub.href === "/panel/movements" && movementStatus?.taskCount > 0 && (
                             <span className="ml-2 bg-rose-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-black animate-pulse shadow-sm">
@@ -555,20 +617,19 @@ function Sidebar() {
             </div>
           );
         })}
-        
 
         <div className="space-y-1.5 pt-4 border-t border-white/5">
            {(isSuperAdmin || isCompanyAdmin) && (
               <Link 
                 href={currentPath.startsWith("/panel/billing") ? "/panel" : "/panel/billing"}
                 className={clsx(
-                  "flex items-center gap-3 py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer overflow-hidden", 
+                  "flex items-center gap-3 py-2.5 pl-1 pr-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer overflow-hidden relative group/tooltip", 
                   currentPath.startsWith("/panel/billing") 
                     ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active" 
-                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                    : `${textClass} ${bgHoverClass}`
                 )}
               >
-                <CreditCard className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath.startsWith("/panel/billing") ? "text-white" : "text-emerald-400/80 group-hover:text-emerald-400")} />
+                <CreditCard className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath.startsWith("/panel/billing") ? "text-white" : iconClass)} />
                 {!collapsed && <span className="truncate uppercase tracking-wide">Abonelik ve Ödeme</span>}
               </Link>
            )}
@@ -576,8 +637,27 @@ function Sidebar() {
       </nav>
 
       {/* Footer Section */}
-      <div className="p-6 border-t border-white/5 flex flex-col gap-6 relative">
-        
+      <div className="p-6 border-t border-white/5 flex flex-col gap-4 relative">
+        <button 
+          onClick={toggleHighContrast}
+          className={clsx(
+            "w-full h-10 rounded-2xl bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all border border-white/5 shadow-md group/contrast",
+            collapsed ? "px-0" : "px-4 gap-2"
+          )}
+          title={highContrast ? "Normal Kontrast" : "Yüksek Kontrast"}
+        >
+          {highContrast ? (
+            <Sparkles className="w-4 h-4 shrink-0 fill-white text-white" />
+          ) : (
+            <Zap className="w-4 h-4 shrink-0 text-slate-500 group-hover/contrast:text-slate-300" />
+          )}
+          {!collapsed && (
+            <span className="text-[11px] font-black uppercase tracking-wider">
+              {highContrast ? "Normal Kontrast" : "Yüksek Kontrast"}
+            </span>
+          )}
+        </button>
+
         <button 
           onClick={() => setCollapsed(!collapsed)} 
           className="w-full h-12 rounded-2xl bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all border border-white/5 shadow-xl group/collapse"
@@ -592,8 +672,17 @@ function Sidebar() {
           )}
         </button>
       </div>
+
+      {/* Resize Handle */}
+      {!collapsed && (
+        <div 
+          onMouseDown={startResizing}
+          className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-white/20 active:bg-white/40 transition-colors z-50"
+        />
+      )}
     </aside>
     </>
-
   );
-}export default memo(Sidebar);
+}
+
+export default memo(Sidebar);

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { signOut } from "next-auth/react";
@@ -7,25 +7,25 @@ import { Clock, LogOut } from "lucide-react";
 import { clsx } from "clsx";
 
 const FALLBACK_IDLE_MINUTES = 15;
-const WARNING_THRESHOLD = 60; // Son 60 saniyede turuncu uyarÄ±
-const CRITICAL_THRESHOLD = 30; // Son 30 saniyede kÄ±rmÄ±zÄ± kritik
+const WARNING_THRESHOLD = 60; // Son 60 saniyede turuncu uyarı
+const CRITICAL_THRESHOLD = 30; // Son 30 saniyede kırmızı kritik
 const POLL_INTERVAL_MS = 5 * 60 * 1000; // Her 5 dakikada bir API'yi kontrol et
 
 export default function IdleTimer() {
   const { data: session } = useSession();
 
-  // Session'dan baÅŸlangÄ±Ã§ deÄŸerini al
+  // Session'dan başlangıç değerini al
   const sessionMinutes = (session?.user as any)?.idleTimeoutMinutes ?? FALLBACK_IDLE_MINUTES;
 
-  // GerÃ§ek aktif sÃ¼re (API'den gÃ¼ncel deÄŸer alÄ±nabilir)
+  // Gerçek aktif süre (API'den güncel değer alınabilir)
   const [idleMinutes, setIdleMinutes] = useState<number>(sessionMinutes);
   const [timeLeft, setTimeLeft] = useState<number>(sessionMinutes * 60);
 
-  // Ref'ler: event listener ve interval iÃ§inden gÃ¼ncel deÄŸerlere eriÅŸmek iÃ§in
+  // Ref'ler: event listener ve interval içinden güncel değerlere erişmek için
   const idleTimeRef = useRef<number>(sessionMinutes * 60);
   const timeLeftRef = useRef<number>(sessionMinutes * 60);
 
-  // Session'dan gelen baÅŸlangÄ±Ã§ deÄŸerini uygula
+  // Session'dan gelen başlangıç değerini uygula
   useEffect(() => {
     const secs = sessionMinutes * 60;
     setIdleMinutes(sessionMinutes);
@@ -34,7 +34,7 @@ export default function IdleTimer() {
     timeLeftRef.current = secs;
   }, [sessionMinutes]);
 
-  // âœ… Periyodik API kontrolÃ¼: admin sÃ¼reyi deÄŸiÅŸtirirse aktif session gÃ¼ncellenir
+  // ✅ Periyodik API kontrolü: admin süreyi değiştirirse aktif session güncellenir
   useEffect(() => {
     const fetchCurrentTimeout = async () => {
       try {
@@ -46,16 +46,16 @@ export default function IdleTimer() {
         if (newMinutes !== idleMinutes) {
           const newSecs = newMinutes * 60;
           setIdleMinutes(newMinutes);
-          // Kalan sÃ¼reyi de gÃ¼ncelle (mevcut sÃ¼re > yeni max ise kÄ±rp)
+          // Kalan süreyi de güncelle (mevcut süre > yeni max ise kırp)
           setTimeLeft((prev) => Math.min(prev, newSecs));
           idleTimeRef.current = newSecs;
         }
       } catch (_) {
-        // Sessizce baÅŸarÄ±sÄ±z ol, mevcut deÄŸerle devam et
+        // Sessizce başarısız ol, mevcut değerle devam et
       }
     };
 
-    // Ä°lk mount'ta da Ã§ek (session gÃ¼ncel olmayabilir)
+    // İlk mount'ta da çek (session güncel olmayabilir)
     fetchCurrentTimeout();
 
     const pollInterval = setInterval(fetchCurrentTimeout, POLL_INTERVAL_MS);
@@ -123,22 +123,22 @@ export default function IdleTimer() {
 
   return (
     <div
-      title={`${idleMinutes} dk hareketsizlik sonrasÄ± otomatik Ã§Ä±kÄ±ÅŸ.`}
+      title={`${idleMinutes} dk hareketsizlik sonrası otomatik çıkış.`}
       className={clsx(
-        "flex items-center gap-2 px-3 py-1.5 rounded-full border bg-white shadow-sm transition-all duration-500 cursor-default select-none",
+        "h-8 sm:h-10 px-2 sm:px-3 flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg sm:rounded-xl border transition-all duration-500 cursor-default select-none shrink-0",
         isCritical
           ? "border-red-400 text-red-700 bg-red-50 animate-pulse shadow-red-100 shadow-md"
           : isWarning
           ? "border-orange-300 text-orange-600 bg-orange-50 animate-pulse"
-          : "border-gray-200 text-slate-500"
+          : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 bg-transparent hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out"
       )}
     >
       {isCritical ? (
-        <LogOut className="w-4 h-4 text-red-600" />
+        <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-red-600" />
       ) : (
-        <Clock className={clsx("w-4 h-4", isWarning ? "text-orange-500" : "text-slate-400")} />
+        <Clock className={clsx("w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0", isWarning ? "text-orange-500" : "text-slate-400")} />
       )}
-      <span ref={timeDisplayRef} className="text-sm font-mono font-semibold w-[42px]">
+      <span ref={timeDisplayRef} className="text-xs sm:text-sm font-mono font-semibold w-[42px]">
         {String(Math.floor((timeLeftRef.current || 0) / 60)).padStart(2, "0")}:{String((timeLeftRef.current || 0) % 60).padStart(2, "0")}
       </span>
     </div>

@@ -8,59 +8,49 @@ export async function GET(req: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
-  const tenantId = session.user.role === "SUPER_ADMIN" ? searchParams.get("tenantId") : session.user.tenantId;
+  const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
   if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
 
   try {
-    // 1. Get Global Templates
     const globalTemplates = await (prisma as any).onboardingDocumentTemplate.findMany();
-
-    // 2. Get Tenant Specific Settings for these templates
-    const tenantSettings = await (prisma as any).onboardingDocumentSetting.findMany({
-      where: { tenantId }
-    });
-
-    // 3. Get Custom Documents for this tenant
-    const customDocs = await (prisma as any).customOnboardingDocument.findMany({
-      where: { tenantId }
-    });
-
-    // 4. Get Mail Templates
-    const mailTemplates = await (prisma as any).personnelMailTemplate.findMany({
-      where: { tenantId }
-    });
-
-    // 5. Get Checklist Templates (we'll use a specific type or custom logic if needed, for now mock/placeholder)
-    // In a real app, you might have a dedicated Template table for tasks too.
-
-    // 6. Get General Settings
-    let generalSetting = await (prisma as any).onboardingGeneralSetting.findUnique({
-      where: { tenantId }
-    });
-
+    const tenantSettings = await (prisma as any).onboardingDocumentSetting.findMany({ where: { tenantId } });
+    const customDocs = await (prisma as any).customOnboardingDocument.findMany({ where: { tenantId } });
+    const mailTemplates = await (prisma as any).personnelMailTemplate.findMany({ where: { tenantId } });
+    
+    let generalSetting = await (prisma as any).onboardingGeneralSetting.findUnique({ where: { tenantId } });
     if (!generalSetting) {
-      generalSetting = await (prisma as any).onboardingGeneralSetting.create({
-        data: { tenantId }
-      });
+      generalSetting = await (prisma as any).onboardingGeneralSetting.create({ data: { tenantId } });
     }
 
-    // Merge global templates with tenant settings
     const templatesWithSettings = globalTemplates.map((tpl: any) => {
       const setting = tenantSettings.find((s: any) => s.templateId === tpl.id);
       return {
         ...tpl,
-        status: setting ? setting.status : "MANDATORY" // Default to Mandatory if not set
+        status: setting ? setting.status : "MANDATORY",
+        order: setting ? setting.order : 0,
+        customDescription: setting ? setting.customDescription : tpl.description,
+        hasExpiry: setting ? setting.hasExpiry : false,
+        expiryWarningDays: setting ? setting.expiryWarningDays : 15,
+        isCustom: false,
+        isArchived: setting ? setting.status === "NOT_REQUIRED" : false
       };
     });
 
+    const formattedCustomDocs = customDocs.map((doc: any) => ({
+      ...doc,
+      isCustom: true,
+      isArchived: doc.status === "NOT_REQUIRED"
+    }));
+
+    const unifiedDocuments = [...templatesWithSettings, ...formattedCustomDocs].sort((a, b) => a.order - b.order);
+
     return NextResponse.json({
-      globalTemplates: templatesWithSettings,
-      customDocuments: customDocs,
+      documents: unifiedDocuments,
       mailTemplates: mailTemplates,
       generalSetting: generalSetting
     });
   } catch (error) {
-    console.error("Onboarding Settings Error:", error);
+    console.error("Settings GET error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -69,73 +59,98 @@ export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const tenantId = session.user.tenantId;
-  if (!tenantId) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-
-  const body = await req.json();
-  const { globalSettings, customDocs, mailTemplates, generalSetting } = body;
+  const { searchParams } = new URL(req.url);
+  const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
+  if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
 
   try {
-    // Update global settings
-    for (const s of globalSettings) {
-      await (prisma as any).onboardingDocumentSetting.upsert({
-        where: { tenantId_templateId: { tenantId, templateId: s.templateId } },
-        update: { status: s.status },
-        create: { tenantId, templateId: s.templateId, status: s.status }
-      });
-    }
+    const { documents } = await req.json();
 
-    // Handle custom docs
-    if (customDocs) {
-        for (const cd of customDocs) {
-            if (cd.id && !cd.id.toString().startsWith("new-")) {
-                await (prisma as any).customOnboardingDocument.update({
-                    where: { id: cd.id },
-                    data: { 
-                      name: cd.name, 
-                      description: cd.description, 
-                      status: cd.status
-                    }
-                });
-            } else {
-                await (prisma as any).customOnboardingDocument.create({
-                    data: { 
-                      tenantId, 
-                      name: cd.name, 
-                      description: cd.description, 
-                      status: cd.status 
-                    }
-                });
-            }
-        }
-    }
-
-    // Handle Mail Templates
-    if (mailTemplates) {
-      for (const mail of mailTemplates) {
-        await (prisma as any).personnelMailTemplate.upsert({
-          where: { tenantId_type: { tenantId, type: mail.type } },
-          update: { subject: mail.subject, body: mail.body },
-          create: { tenantId, type: mail.type, subject: mail.subject, body: mail.body }
-        });
+    const syncMandatoryDoc = async (tenantId: string, isCustom: boolean, docId: string) => {
+      const docIdField = isCustom ? "customDocumentId" : "templateId";
+      const employees = await (prisma as any).employee.findMany({ where: { tenantId } });
+      for (const emp of employees) {
+         const exists = await (prisma as any).employeeOnboardingFile.findFirst({
+            where: { employeeId: emp.id, [docIdField]: docId }
+         });
+         if (!exists) {
+            await (prisma as any).employeeOnboardingFile.create({
+               data: {
+                  employeeId: emp.id,
+                  [docIdField]: docId,
+                  status: "PENDING",
+                  note: "Otomatik zorunlu atama"
+               }
+            });
+         }
       }
-    }
+    };
 
-    // Handle General Settings
-    if (generalSetting) {
-      await (prisma as any).onboardingGeneralSetting.update({
-        where: { tenantId },
-        data: {
-          enableCultureSurvey: generalSetting.enableCultureSurvey,
-          enableHardwareInventory: generalSetting.enableHardwareInventory,
-          videoTrackingEnabled: generalSetting.videoTrackingEnabled
+
+    if (documents && Array.isArray(documents)) {
+      for (const doc of documents) {
+        if (doc.isCustom) {
+           if (doc.id.startsWith("new_")) {
+              await (prisma as any).customOnboardingDocument.create({
+                 data: {
+                   tenantId,
+                   name: doc.name,
+                   description: doc.description || "",
+                   status: doc.isArchived ? "NOT_REQUIRED" : doc.status,
+                   order: doc.order,
+                   hasExpiry: doc.hasExpiry,
+                   expiryWarningDays: doc.expiryWarningDays
+                 }
+              });
+           } else {
+              await (prisma as any).customOnboardingDocument.update({
+                 where: { id: doc.id },
+                 data: {
+                   name: doc.name,
+                   description: doc.description || "",
+                   status: doc.isArchived ? "NOT_REQUIRED" : doc.status,
+                   order: doc.order,
+                   hasExpiry: doc.hasExpiry,
+                   expiryWarningDays: doc.expiryWarningDays
+                 }
+              });
+           }
+        } else {
+           const existingSetting = await (prisma as any).onboardingDocumentSetting.findFirst({
+             where: { tenantId, templateId: doc.id }
+           });
+           
+           if (existingSetting) {
+              await (prisma as any).onboardingDocumentSetting.update({
+                 where: { id: existingSetting.id },
+                 data: {
+                   status: doc.isArchived ? "NOT_REQUIRED" : doc.status,
+                   order: doc.order,
+                   customDescription: doc.customDescription || doc.description,
+                   hasExpiry: doc.hasExpiry,
+                   expiryWarningDays: doc.expiryWarningDays
+                 }
+              });
+           } else {
+              await (prisma as any).onboardingDocumentSetting.create({
+                 data: {
+                   tenantId,
+                   templateId: doc.id,
+                   status: doc.isArchived ? "NOT_REQUIRED" : doc.status,
+                   order: doc.order,
+                   customDescription: doc.customDescription || doc.description,
+                   hasExpiry: doc.hasExpiry,
+                   expiryWarningDays: doc.expiryWarningDays
+                 }
+              });
+           }
         }
-      });
+      }
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Onboarding Settings Post Error:", error);
+    console.error("Settings POST error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

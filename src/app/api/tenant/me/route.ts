@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
 
     const tenant = await prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { name: true, logoUrl: true, licenseEnd: true }
+      select: { name: true, logoUrl: true, licenseEnd: true, settingsJson: true }
     });
 
     if (!tenant) return NextResponse.json({ name: "HİİPOTA", logoUrl: null });

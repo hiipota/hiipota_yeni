@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Shield, MessageSquare, Mail, ShieldCheck, UserX, Settings, ChevronRight, Image, GripVertical, Calendar, Clock, Bot, Gift, Lock, Zap, Activity, Users } from "lucide-react";
+import { CreditCard, Shield, MessageSquare, Mail, ShieldCheck, UserX, Settings, ChevronRight, Image, GripVertical, Calendar, Clock, Bot, Gift, Lock, Zap, Activity, Users } from "lucide-react";
 import AiAssistantControlModal from "@/components/AiAssistantControlModal";
 import { useState, useEffect } from "react";
 import { clsx } from "clsx";
@@ -20,14 +20,7 @@ const settingsItems = [
     color: "blue",
     roles: ["SUPER_ADMIN", "COMPANY_ADMIN"],
   },
-  {
-    href: "/panel/settings/employee-fields",
-    icon: Users,
-    title: "Personel Alanları",
-    desc: "Zorunlu, opsiyonel ve gizli personel bilgilerini yapılandırın",
-    color: "blue",
-    roles: ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"],
-  },
+  
   {
     href: "/panel/settings/two-factor",
     icon: ShieldCheck,
@@ -124,7 +117,7 @@ const colorMap: Record<string, string> = {
 
 export default function SettingsPage() {
   const { data: session } = useSession();
-  const [tenantData, setTenantData] = useState<{ name: string; licenseEnd: string | null } | null>(null);
+  const [tenantData, setTenantData] = useState<{ name: string; licenseEnd: string | null; settingsJson?: string } | null>(null);
   const role = session?.user?.role ?? "";
   const isCompanyAdmin = role === "COMPANY_ADMIN";
   const isSuperAdmin = role === "SUPER_ADMIN";
@@ -140,6 +133,18 @@ export default function SettingsPage() {
   }, [isCompanyAdmin]);
 
   // Yetkisiz personele kapalı
+  
+  // Abonelik Yetkisi Kontrolu
+  let isBillingVisible = false;
+  if (tenantData && tenantData.settingsJson) {
+    try {
+      const settings = JSON.parse(tenantData.settingsJson);
+      if (settings.billingVisibleUntil && new Date(settings.billingVisibleUntil) > new Date()) {
+        isBillingVisible = true;
+      }
+    } catch(e) {}
+  }
+
   if (role === "EMPLOYEE") {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-slate-400 gap-3">
@@ -287,6 +292,32 @@ export default function SettingsPage() {
           );
         })}
       </div>
+    
+      {/* Abonelik ve Odeme */}
+      {(isSuperAdmin || isBillingVisible) && (
+        <div className="mt-8 p-6 rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-800 to-indigo-950 border border-white/10 shadow-2xl relative overflow-hidden group">
+          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <div className="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner">
+                <CreditCard className="w-7 h-7 text-indigo-300" />
+              </div>
+              <div>
+                <h3 className="text-xl font-black text-white mb-1">Abonelik ve Ödeme</h3>
+                <p className="text-indigo-200/80 text-sm font-medium">Size özel fiyat teklifini ve abonelik detaylarını inceleyin.</p>
+              </div>
+            </div>
+            
+            <Link 
+              href="/panel/billing"
+              className="px-6 py-3 bg-white hover:bg-indigo-50 text-indigo-900 rounded-xl font-black text-sm uppercase tracking-wider transition-all shadow-lg whitespace-nowrap"
+            >
+              İncele ve Başvur
+            </Link>
+          </div>
+        </div>
+      )}
+
     </div>
+
   );
 }

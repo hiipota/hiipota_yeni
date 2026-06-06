@@ -6,13 +6,13 @@ import { backupTenant, deleteTenantData, runAutoPurge } from "@/lib/tenant-backu
 
 /**
  * GET /api/admin/tenants
- * SÃ¼per Admin: TÃ¼m ÅŸirketleri listeler
- * ID parametresi varsa tek ÅŸirketi dÃ¶ndÃ¼rÃ¼r
+ * Süper Admin: Tüm şirketleri listeler
+ * ID parametresi varsa tek şirketi döndürür
  */
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    // Sadece SÃ¼per Admin tÃ¼m listeyi gÃ¶rebilir, ancak kendi ÅŸirketini gÃ¶rebilir
+    // Sadece Süper Admin tüm listeyi görebilir, ancak kendi şirketini görebilir
     const userTenantId = session?.user?.tenantId;
     if (!userTenantId) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
     
@@ -76,12 +76,12 @@ export async function GET(req: NextRequest) {
 
 /**
  * PATCH /api/admin/tenants
- * Åirket bilgilerini gÃ¼ncelleme (Ã–rn: isActive)
+ * Şirket bilgilerini güncelleme (Örn: isActive)
  */
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Sadece SÃ¼per Admin bu iÅŸlemi yapabilir" }, { status: 403 });
+    return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
   }
 
   try {
@@ -98,18 +98,18 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: true, tenant: updated });
   } catch (error) {
     console.error("Tenant update error:", error);
-    return NextResponse.json({ error: "GÃ¼ncelleme baÅŸarÄ±sÄ±z" }, { status: 500 });
+    return NextResponse.json({ error: "Güncelleme başarısız" }, { status: 500 });
   }
 }
 
 /**
  * POST /api/admin/tenants
- * Yeni Åirket Ekle (Sadece SÃ¼per Admin)
+ * Yeni Şirket Ekle (Sadece Süper Admin)
  */
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Sadece SÃ¼per Admin bu iÅŸlemi yapabilir" }, { status: 403 });
+    return NextResponse.json({ error: "Sadece Süper Admin bu işlemi yapabilir" }, { status: 403 });
   }
 
   try {
@@ -117,16 +117,16 @@ export async function POST(req: NextRequest) {
     const { name, logoUrl, adminName, adminEmail, maxEmployees, licenseEnd, contractUrl } = body;
 
     if (!name || !adminEmail || !adminName) {
-      return NextResponse.json({ error: "Eksik bilgi: Åirket AdÄ±, Admin AdÄ± veya Maili gerekli" }, { status: 400 });
+      return NextResponse.json({ error: "Eksik bilgi: Şirket Adı, Admin Adı veya Maili gerekli" }, { status: 400 });
     }
 
     // Email check
     const existingUser = await prisma.user.findUnique({ where: { email: adminEmail } });
     if (existingUser) {
-      return NextResponse.json({ error: "Bu email adresi zaten kullanÄ±mda." }, { status: 400 });
+      return NextResponse.json({ error: "Bu email adresi zaten kullanımda." }, { status: 400 });
     }
 
-    // Åirketi oluÅŸtur ve aynÄ± transaction iÃ§inde User ve Employee oluÅŸtur
+    // Şirketi oluştur ve aynı transaction içinde User ve Employee oluştur
     const result = await prisma.$transaction(async (tx) => {
       // 1. Create Tenant
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now().toString().slice(-4);
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
       });
 
       // 3. Create initial empty Employee linked to this User
-      // Bu sayede kiÅŸi ilk girdiÄŸinde onboarding akÄ±ÅŸÄ±na (ya da personel bilgilerini tamamlama ekranÄ±na) dÃ¼ÅŸebilir.
+      // Bu sayede kişi ilk girdiğinde onboarding akışına (ya da personel bilgilerini tamamlama ekranına) düşebilir.
       const names = adminName.split(" ");
       const lastName = names.length > 1 ? names.pop()! : "";
       const firstName = names.join(" ");
@@ -167,8 +167,8 @@ export async function POST(req: NextRequest) {
           firstName,
           lastName,
           email: adminEmail,
-          department: "YÃ¶netim",
-          title: "Åirket YÃ¶neticisi",
+          department: "Yönetim",
+          title: "Şirket Yöneticisi",
           hireDate: new Date(),
           employmentStatus: "ACTIVE",
         }
@@ -180,7 +180,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, tenant: result });
   } catch (error: any) {
     console.error("Tenant create error:", error);
-    return NextResponse.json({ error: "Åirket eklenirken hata oluÅŸtu", details: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Şirket eklenirken hata oluştu", details: error.message }, { status: 500 });
   }
 }
 

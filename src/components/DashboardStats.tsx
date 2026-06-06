@@ -36,7 +36,7 @@ interface StatItem {
   hoverSummary?: { label: string; value: string | number }[];
 }
 
-export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: StatItem[], isSuperAdmin?: boolean }) {
+export default function DashboardStats({ stats = [], isSuperAdmin, onItemClick }: { stats: StatItem[], isSuperAdmin?: boolean, onItemClick?: (id: string) => void }) {
   const pathname = usePathname();
   const isEmployeesModule = pathname?.includes("/panel/employees");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -62,23 +62,23 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
       case "employees":
         if (showCompany) {
           cols.push({
-            key: "company",
+            key: "tenant.name",
             label: "ŞİRKET İSMİ",
             width: "150px",
             render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
           });
         }
         cols.push(
-          { key: "name", label: "AD SOYAD", width: "200px" },
+          { key: "firstName", label: "AD SOYAD", width: "200px", render: (val, row) => `${row.firstName || ""} ${row.lastName || ""}`.trim() || val || "-" },
           { key: "title", label: "UNVAN", width: "150px" },
-          { key: "dept", label: "DEPARTMAN", width: "150px" }
+          { key: "department", label: "DEPARTMAN", width: "150px" }
         );
         break;
 
       case "assets":
         if (showCompany) {
           cols.push({
-            key: "company",
+            key: "tenant.name",
             label: "ŞİRKET İSMİ",
             width: "150px",
             render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
@@ -94,7 +94,7 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
       case "performance":
         if (showCompany) {
           cols.push({
-            key: "company",
+            key: "tenant.name",
             label: "ŞİRKET İSMİ",
             width: "150px",
             render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
@@ -115,7 +115,7 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
       case "announcements":
         if (showCompany) {
           cols.push({
-            key: "company",
+            key: "tenant.name",
             label: "ŞİRKET İSMİ",
             width: "150px",
             render: (val: any) => React.createElement("span", { className: "text-indigo-600 dark:text-indigo-400 font-bold uppercase" }, val || "-")
@@ -272,7 +272,7 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
                     )}>
                        {stat.icon}
                     </div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 italic">DETAYLI �ZET</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 italic">DETAYLI ÖZET</p>
                   </div>
                   <div className={clsx("space-y-2", isEmployeesModule ? "space-y-3" : "space-y-1.5")}>
                     {(stat.hoverSummary || stat.subList)?.map((item, idx) => (
@@ -287,7 +287,7 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
                       "flex items-center justify-center gap-1 text-[8px] font-black text-indigo-500 uppercase italic",
                       isEmployeesModule ? "mt-4" : "mt-2"
                     )}>
-                      DETAYLAR ���N TIKLAYIN <ChevronRight className="w-2.5 h-2.5" />
+                      DETAYLAR İÇİN TIKLAYIN <ChevronRight className="w-2.5 h-2.5" />
                     </div>
                   )}
                 </div>
@@ -359,7 +359,7 @@ export default function DashboardStats({ stats = [], isSuperAdmin }: { stats: St
 
           {/* Footer */}
           <div className="p-4 border-t border-slate-100 dark:border-white/5 flex justify-between items-center bg-slate-50/50 dark:bg-white/5">
-             <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.3em] italic">Hiipota Strategic Intelligence • Veri Güvenliği Aktif</p>
+             <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.3em] italic">Hiipota Yönetim Sistemi</p>
              <div className="flex gap-2">
                 {expandedStat.detailPageUrl && (
                   <Link 

@@ -26,7 +26,7 @@ export default function ModuleBanner({
   icon,
   rightContent,
   leftBottomContent,
-  containerClass = "bg-slate-900 dark:bg-black",
+  containerClass = "bg-gradient-to-r from-indigo-900 via-indigo-950 to-indigo-900 border border-white/5 shadow-2xl",
   showScrollHint = false,
   scrollTargetId = "module-content",
   onSearch,
@@ -39,6 +39,21 @@ export default function ModuleBanner({
   const isDashboard = variant === 'dashboard';
 
   const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // Collapsible Banner Hook
+  const [isBannerCollapsed, setIsBannerCollapsed] = useState(false);
+  useEffect(() => {
+    const saved = localStorage.getItem(`banner_collapsed_${title}`);
+    if (saved === "true") {
+      setIsBannerCollapsed(true);
+    }
+  }, [title]);
+
+  const toggleBannerCollapse = () => {
+    const nextState = !isBannerCollapsed;
+    setIsBannerCollapsed(nextState);
+    localStorage.setItem(`banner_collapsed_${title}`, nextState.toString());
+  };
 
   useEffect(() => {
     if (titleRef.current) {
@@ -64,8 +79,8 @@ export default function ModuleBanner({
 
   return (
     <div className={clsx(
-      "relative rounded-3xl px-6 lg:px-8 text-white shadow-xl border border-slate-800 dark:border-white/10 group mb-4 flex flex-col overflow-visible transition-all duration-500",
-      isCompact ? "py-3 min-h-[90px] justify-center" : "py-3.5 lg:py-5 min-h-[128px] justify-center",
+      "relative rounded-3xl px-6 lg:px-8 text-white shadow-xl border border-white/5 group mb-4 flex flex-col overflow-hidden transition-all duration-300",
+      isBannerCollapsed ? "py-2.5 min-h-[68px] justify-center" : (isCompact ? "py-3 min-h-[80px] justify-center" : "py-4 lg:py-5 min-h-[90px] justify-center"),
       containerClass
     )}>
       {/* Glossy & Pattern Overlays - Wrapped in a clipped container */}
@@ -75,22 +90,23 @@ export default function ModuleBanner({
       </div>
       
       {/* MAIN CONTENT AREA */}
-      <div className="relative z-10 w-full h-full flex flex-col justify-center">
-        {/* Header Row: Logo + Title + Optional Elements */}
-        <div className="flex w-full items-center justify-between relative">
-          {/* Left side: Logo and Title */}
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+      <div className="relative z-10 w-full h-full flex flex-col justify-center gap-1.5 lg:gap-2">
+        {/* ROW 1: Logo + Title + Search + Buttons */}
+        <div className="flex flex-wrap xl:flex-nowrap w-full items-center justify-between gap-4 relative">
+          
+          {/* Left side: Logo, Title */}
+          <div className="flex items-center gap-4 shrink-0 min-w-0">
             {icon && (
               <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center border border-white/10 shadow-inner shrink-0">
                 {icon}
               </div>
             )}
-            <div className="flex flex-col items-start min-w-0 pr-4">
+            <div className="flex items-center min-w-0 pr-2">
               <h1 
                 ref={titleRef}
                 className={clsx(
-                  "font-black tracking-tighter italic leading-none bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70 uppercase",
-                  isCompact ? "text-lg md:text-xl" : "text-xl md:text-3xl"
+                  "font-black tracking-tighter italic leading-none bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70 uppercase truncate w-full",
+                  isBannerCollapsed ? "text-sm md:text-lg" : (isCompact ? "text-lg md:text-xl" : "text-xl md:text-2xl lg:text-3xl")
                 )}
               >
                 {title}
@@ -99,57 +115,59 @@ export default function ModuleBanner({
           </div>
 
           {/* Center Area: Specifically for Dashboard Selector */}
-          {isDashboard && (
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 flex justify-center w-full pointer-events-none">
-              <div className="pointer-events-auto">
-                {dashboardSelector}
-              </div>
+          {isDashboard && dashboardSelector && (
+            <div className="flex justify-center w-full xl:w-auto xl:absolute xl:top-0 xl:left-1/2 xl:-translate-x-1/2 z-10 order-3 xl:order-none mt-2 xl:mt-0">
+              {dashboardSelector}
+            </div>
+          )}
+
+          {/* Center Area: Search Bar */}
+          {onSearch && !isDashboard && (
+            <div className="flex-1 w-full xl:w-auto min-w-[250px] max-w-full xl:max-w-2xl relative group/search order-3 xl:order-none mt-2 xl:mt-0 xl:mx-8">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 group-focus-within/search:text-white transition-colors" />
+              <input 
+                type="text" 
+                placeholder={searchPlaceholder}
+                onChange={(e) => onSearch(e.target.value)}
+                className="w-full h-11 bg-white/5 border border-white/10 rounded-2xl pl-12 pr-4 text-xs lg:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/20 focus:bg-white/10 transition-all font-bold italic shadow-inner"
+              />
             </div>
           )}
 
           {/* Right side: Stats or RightContent */}
-          <div className="flex justify-end items-center shrink-0">
+          <div className="flex justify-end items-center shrink-0 gap-3 order-2 xl:order-none ml-auto pr-1">
             {isDashboard ? dashboardStats : rightContent}
-          </div>
-        </div>
-
-        {/* Subtitle Row: Aligned with Logo's left edge */}
-        <div className="mt-1.5 w-full max-w-full">
-          <p className={clsx(
-            "text-indigo-400 font-black italic tracking-tighter opacity-90 text-left break-words",
-            isCompact ? "text-[9px] md:text-[11px]" : "text-[11px] md:text-sm"
-          )}>
-            {subtitle}
-          </p>
-        </div>
-      </div>
-      
-      {/* BOTTOM ROW: 3 EQUAL HEIGHT BOXES (Only for default variant) */}
-      {!isCompact && !isDashboard && (leftBottomContent || onSearch) && (
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 w-full items-stretch mt-6">
-          {/* Box 1: Action (Left) */}
-          <div className="flex items-center justify-start h-14">
-            {leftBottomContent}
-          </div>
-
-          {/* Box 2: Search (Center) */}
-          <div className="flex items-center justify-center h-14">
-            {onSearch && (
-              <div className="relative w-full h-full group/search">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within/search:text-indigo-400 transition-colors" />
-                <input 
-                  type="text" 
-                  placeholder={searchPlaceholder}
-                  onChange={(e) => onSearch(e.target.value)}
-                  className="w-full h-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-4 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all font-bold italic"
-                />
-              </div>
+            
+            {/* Collapse Toggle Button */}
+            {!isDashboard && (
+              <button 
+                onClick={toggleBannerCollapse}
+                className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-colors shrink-0 ml-2"
+                title={isBannerCollapsed ? "Banner'ı Genişlet" : "Banner'ı Daralt"}
+              >
+                <ChevronDown className={clsx("w-4 h-4 transition-transform duration-300", !isBannerCollapsed && "rotate-180")} />
+              </button>
             )}
           </div>
+        </div>
 
-          {/* Box 3: Content (Right) - Removed to avoid duplication as it's now in the header */}
-          <div className="flex items-center justify-end h-14">
+        {/* ROW 2: Subtitle (Aligned with Title) */}
+        {!isBannerCollapsed && (
+          <div className={clsx("w-full max-w-full", icon ? "pl-14" : "pl-0")}>
+            <p className={clsx(
+              "text-indigo-400 font-black italic tracking-tighter opacity-90 text-left truncate w-full",
+              isCompact ? "text-[9px] md:text-[10px]" : "text-[10px] md:text-sm"
+            )}>
+              {subtitle}
+            </p>
           </div>
+        )}
+      </div>
+      
+      {/* BOTTOM ROW: Only leftBottomContent if available */}
+      {!isBannerCollapsed && !isCompact && !isDashboard && leftBottomContent && (
+        <div className="relative z-10 flex items-center justify-start mt-4 pt-4 border-t border-white/5">
+          {leftBottomContent}
         </div>
       )}
 

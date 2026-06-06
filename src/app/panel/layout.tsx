@@ -2,14 +2,10 @@ import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
 import { MenuOrderProvider } from "@/context/MenuOrderContext";
 import LocationGuard from "@/components/LocationGuard";
-import AIInsightWidget from "@/components/AIInsightWidget";
-import GlobalSearch from "@/components/GlobalSearch";
-import UserActivityTracker from "@/components/UserActivityTracker";
-import VersionDisplay from "@/components/VersionDisplay";
-import AnomalyPopup from "@/components/AnomalyPopup";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { AIInsightWidget, GlobalSearch, UserActivityTracker, VersionDisplay, RouteAlarmTracker, GlobalWidgetModals, AnomalyPopup } from "@/components/ClientWidgets";
 
 export default async function PanelLayout({
   children,
@@ -48,3 +44,4 @@ export default async function PanelLayout({
     </MenuOrderProvider>
   );
 }
+

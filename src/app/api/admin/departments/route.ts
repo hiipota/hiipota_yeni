@@ -13,10 +13,23 @@ export async function GET(req: NextRequest) {
 
     if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
 
-    const departments = await prisma.department.findMany({
+    let departments = await prisma.department.findMany({
       where: { tenantId, isActive: true },
       orderBy: { name: "asc" },
     });
+
+    if (departments.length === 0) {
+      // Fallback to GLOBAL defaults
+      departments = await prisma.department.findMany({
+        where: { tenantId: "GLOBAL", isActive: true },
+        orderBy: { name: "asc" },
+      });
+      // If still empty, return some hardcoded defaults so UI doesn't break
+      if (departments.length === 0) {
+        const defaultArray = ["İnsan Kaynakları","Bilgi Teknolojileri","Pazarlama","Finans","Satış","Operasyon"];
+        departments = defaultArray.map(d => ({ id: d, name: d, tenantId }));
+      }
+    }
 
     return NextResponse.json({ departments });
   } catch (error) {
@@ -49,6 +62,39 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, department });
+  } catch (error) {
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"].includes(session.user.role)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = req.nextUrl;
+    const id = searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
+
+    // Validate tenant ownership unless SUPER_ADMIN deleting global
+    const record = await prisma.department.findUnique({ where: { id } });
+    if (!record) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    if (session.user.role !== "SUPER_ADMIN" && record.tenantId !== session.user.tenantId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    // Attempt to delete (might fail if in use by employees due to relation constraint)
+    try {
+      await prisma.department.delete({ where: { id } });
+    } catch (e) {
+      return NextResponse.json({ error: "Silinemedi. Bu kayıt bir personele atanmış olabilir." }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

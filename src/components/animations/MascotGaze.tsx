@@ -73,7 +73,11 @@ export default function MascotGaze() {
     return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
+  if (session?.user?.role !== "SUPER_ADMIN") return null;
   const displayName = userName || (session?.user as any)?.name || "Kullanıcı";
+  const dummyCompanies = ['Yılmaztekin Holding', 'Kuzey Yıldızı Lojistik', 'Bosphorus Yazılım', 'Anadolu Üretim Sanayi', 'Güneş Enerji Sistemleri', 'Zirve Finans', 'Marmara Perakende', 'Ege Tarım A.Ş.', 'Kaya İnşaat A.Ş.', 'Gelecek Teknoloji Grubu'];
+  const hash = session?.user?.id ? session.user.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) : 0;
+  const tenantName = dummyCompanies[hash % dummyCompanies.length] || "Hiipota Yönetim";
   const initials = displayName
     .split(" ")
     .map((w: string) => w.charAt(0))
@@ -97,7 +101,7 @@ export default function MascotGaze() {
               )}
               <div>
                 <h4 className="font-black text-slate-800 dark:text-white text-xs leading-tight">{displayName}</h4>
-                <p className="text-[9px] text-slate-400 font-bold uppercase italic tracking-wider">Hiipota Asistan</p>
+                <p className="text-[9px] text-slate-400 font-bold uppercase italic tracking-wider">{tenantName}</p>
               </div>
             </div>
             <button 

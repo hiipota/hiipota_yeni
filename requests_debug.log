@@ -5509,3 +5509,102 @@ Unknown field `systemCode` for select statement on model `Employee`. Available o
 [2026-05-24T11:57:21.408Z] REQ_DEBUG -> User: admin@teknopark.com, Role: COMPANY_ADMIN, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
 [DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq"}
 [DEBUG] Success! Found 50 unique records (originally 50). Total: 175
+[2026-05-28T07:25:18.823Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 763
+[2026-05-28T12:24:16.603Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 763
+[2026-05-28T12:24:44.075Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 10 unique records (originally 10). Total: 10
+[2026-05-28T12:24:44.310Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 10 unique records (originally 10). Total: 10
+[2026-05-28T13:28:42.008Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[2026-05-28T13:28:42.013Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T13:28:44.404Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-05-28T15:29:17.467Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T15:42:56.321Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T17:07:27.091Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T17:14:08.864Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T20:13:34.344Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-05-28T20:13:34.591Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-05-28T20:13:34.913Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-05-28T20:13:35.262Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-05-28T20:13:35.551Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-05-28T20:28:36.877Z] REQ_DEBUG -> User: admin@teknopark.com, Role: COMPANY_ADMIN, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq"}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 178
+[2026-05-29T03:37:55.295Z] REQ_DEBUG -> User: admin@teknopark.com, Role: COMPANY_ADMIN, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq"}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 178
+[2026-05-29T11:19:34.326Z] REQ_DEBUG -> User: admin@teknopark.com, Role: COMPANY_ADMIN, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq"}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 178
+[2026-06-02T12:48:49.543Z] REQ_DEBUG -> User: melis.yilmaz@teknopark.com, Role: EMPLOYEE, isSuper: false, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"tenantId":"cmp2prmkk0000czmqnb8rjosq","OR":[{"employeeId":"cmp2prmq60008czmqs8nkokn3"},{"approvals":{"some":{"approverId":"cmp2prmq60008czmqs8nkokn3"}}}]}
+[DEBUG] Success! Found 29 unique records (originally 29). Total: 29
+[2026-06-02T18:14:32.993Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-02T18:23:29.999Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-04T12:09:52.125Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-04T12:40:38.089Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-04T12:52:41.109Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-04T12:52:55.608Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-06-04T12:52:55.762Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-06-04T19:41:53.144Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-04T19:43:39.098Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-06-04T19:43:39.241Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 13 unique records (originally 13). Total: 13
+[2026-06-04T20:06:27.116Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-05T02:34:15.914Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-05T03:35:12.810Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 766

@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    domains: ["images.unsplash.com", "randomuser.me", "api.dicebear.com", "i.pravatar.cc"],
+    domains: ["images.unsplash.com", "randomuser.me", "api.dicebear.com", "i.pravatar.cc", "xsgames.co"],
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns"],

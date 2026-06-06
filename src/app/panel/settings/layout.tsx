@@ -41,6 +41,12 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   if (status === "loading") return null;
   if (!isAdmin) return null;
 
+  const isTenantsPage = pathname.startsWith("/panel/settings/tenants");
+
+  if (isTenantsPage) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="flex gap-6">
       {/* Sol Navigasyon */}

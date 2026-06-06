@@ -29,6 +29,7 @@ interface LeaveRequest {
     title: string | null;
     photoUrl: string | null 
   };
+  remainingBalance?: number | null;
 }
 
 export default function ApprovalsPage() {
@@ -197,6 +198,9 @@ export default function ApprovalsPage() {
                 <th className="px-6 py-5">
                   <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">İzin Türü</div>
                 </th>
+                <th className="px-6 py-5">
+                  <div className="text-[11px] font-black text-slate-400 uppercase tracking-widest">İzin Bakiyesi</div>
+                </th>
                 <th onClick={() => handleSort("startDate")} className="px-6 py-5 cursor-pointer hover:bg-slate-100 transition-colors group">
                   <div className="flex items-center gap-2 text-[11px] font-black text-slate-400 uppercase tracking-widest">
                     Tarih Aralığı <ArrowUpDown className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -218,14 +222,14 @@ export default function ApprovalsPage() {
             <tbody className="divide-y divide-slate-50">
               {loading && requests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-20 text-center">
+                  <td colSpan={8} className="py-20 text-center">
                     <Loader2 className="w-10 h-10 text-amber-500 animate-spin mx-auto mb-4" />
                     <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Yükleniyor...</p>
                   </td>
                 </tr>
               ) : sortedAndFiltered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-20 text-center">
+                  <td colSpan={8} className="py-20 text-center">
                     <CalendarDays className="w-16 h-16 text-slate-100 mx-auto mb-4" />
                     <p className="text-slate-500 font-bold">Onay bekleyen izin talebi bulunmuyor.</p>
                   </td>
@@ -279,6 +283,12 @@ export default function ApprovalsPage() {
                           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: req.leaveType.color }} />
                           <span className="text-xs font-bold text-slate-700">{req.leaveType.name}</span>
                         </div>
+                      </td>
+                      {/* İzin Bakiyesi */}
+                      <td className="px-6 py-4">
+                        <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 rounded-lg italic">
+                          {req.remainingBalance !== null && req.remainingBalance !== undefined ? `${req.remainingBalance} Gün` : "-"}
+                        </span>
                       </td>
 
                       {/* Tarih Aralığı */}

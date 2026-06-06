@@ -174,7 +174,7 @@ export default function SuperAdminEmployeesPage() {
 
               <div className="grid grid-cols-3 gap-2 mb-4">
                 <div 
-                  onClick={(e) => { e.stopPropagation(); router.push(`/panel/employees?tenantId=${tenant.id}`); }}
+                  onClick={(e) => { e.stopPropagation(); router.push(`/panel/employees?tenantId=${tenant.id}&status=ALL`); }}
                   className="bg-blue-50/50 rounded-xl p-2.5 text-center border border-blue-100/50 hover:bg-blue-100 hover:scale-105 transition-all cursor-pointer shadow-sm group/stat"
                 >
                   <p className="text-xl font-black text-blue-700">{tenant.employeeCount}</p>
@@ -253,13 +253,28 @@ export default function SuperAdminEmployeesPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="font-black text-blue-600 italic text-sm">{tenant.employeeCount}</span>
+                        <span 
+                          onClick={() => router.push(`/panel/employees?tenantId=${tenant.id}&status=ALL`)}
+                          className="font-black text-blue-600 italic text-sm cursor-pointer hover:underline"
+                        >
+                          {tenant.employeeCount}
+                        </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="font-black text-emerald-600 italic text-sm">{tenant.activeCount}</span>
+                        <span 
+                          onClick={() => router.push(`/panel/employees?tenantId=${tenant.id}&status=ACTIVE`)}
+                          className="font-black text-emerald-600 italic text-sm cursor-pointer hover:underline"
+                        >
+                          {tenant.activeCount}
+                        </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="font-black text-rose-600 italic text-sm">{tenant.passiveCount}</span>
+                        <span 
+                          onClick={() => router.push(`/panel/employees?tenantId=${tenant.id}&status=PASSIVE`)}
+                          className="font-black text-rose-600 italic text-sm cursor-pointer hover:underline"
+                        >
+                          {tenant.passiveCount}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="max-w-[100px] mx-auto space-y-1">
@@ -282,7 +297,7 @@ export default function SuperAdminEmployeesPage() {
                             AYARLAR
                           </Link>
                           <Link 
-                            href={`/panel/employees?tenantId=${tenant.id}`}
+                            href={`/panel/employees?tenantId=${tenant.id}&status=ALL`}
                             className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase italic hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all shadow-sm"
                           >
                             LİSTEYE GİT

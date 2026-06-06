@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -23,20 +23,30 @@ import { clsx } from "clsx";
 
 const MODULES = [
   { key: "employees", label: "Personel Yönetimi", icon: "👥", color: "blue" },
-  { key: "surveys", label: "Çalışan Memnuniyeti Anketi", icon: "🧠", color: "indigo" },
+  { key: "surveys", label: "Çalışan Memnuniyeti Anketi", icon: "📊", color: "indigo" },
   { key: "assets", label: "Zimmet Yönetimi", icon: "📦", color: "amber" },
-  { key: "leave", label: "İzin Yönetimi", icon: "📅", color: "blue" },
-  { key: "expense", label: "Masraf Yönetimi", icon: "💰", color: "amber" },
+  { key: "leave", label: "İzin Yönetimi", icon: "🌴", color: "blue" },
+  { key: "expense", label: "Masraf Yönetimi", icon: "💵", color: "amber" },
   { key: "announcements", label: "Duyuru Yönetimi", icon: "📢", color: "purple" },
   { key: "movements", label: "Personel Hareketleri", icon: "🔄", color: "rose" },
   { key: "projects", label: "Görev & Proje", icon: "📋", color: "sky" },
   { key: "fleet", label: "Filo Yönetimi", icon: "🚗", color: "slate" },
-  { key: "visitors", label: "Ziyaretçi Takibi", icon: "👤", color: "emerald" },
+  { key: "visitors", label: "Ziyaretçi Takibi", icon: "👥", color: "emerald" },
   { key: "tickets", label: "Talep Sistemi", icon: "🎫", color: "orange" },
   { key: "bank", label: "Banka & Finans", icon: "💳", color: "emerald" },
   { key: "performance", label: "Performans", icon: "📈", color: "sky" },
-  { key: "overtime", label: "Fazla Mesai", icon: "⏳", color: "indigo" },
+  { key: "overtime", label: "Fazla Mesai", icon: "⏱️", color: "indigo" },
   { key: "marketplace", label: "Pazar Yeri Sepeti", icon: "🛒", color: "orange" },
+  { key: "onboarding_settings", label: "Evrak Şablonları", icon: "📄", color: "blue" },
+  { key: "onboarding_tracking", label: "Evrak Takibi", icon: "📁", color: "emerald" },
+  { key: "performance360", label: "360 Derece Değerlendirme", icon: "🎯", color: "purple" },
+  { key: "crm", label: "Müşteri İlişkileri Yönetimi CRM", icon: "🤝", color: "indigo" },
+  { key: "meetings", label: "Toplantı Yönetimi", icon: "📅", color: "sky" },
+  { key: "exams", label: "Sınav Modülü", icon: "📝", color: "rose" },
+  { key: "training_needs", label: "Eğitim İhtiyaç Analizi", icon: "🧠", color: "purple" },
+  { key: "procedures", label: "Prosedür Modülü", icon: "📄", color: "indigo" },
+  { key: "compliance", label: "Hukuki Uyum", icon: "🛡️", color: "slate" },
+  { key: "approvals", label: "Onay Bekleyenler", icon: "⏱️", color: "amber" }
 ];
 
 interface Employee { id: string; firstName: string; lastName: string; email?: string; photoUrl?: string; }
@@ -236,7 +246,7 @@ export default function ModuleManagersPage() {
             <>
               {(() => {
                 // Filter and sort the modules based on tenant configuration
-                const CORE_MODULES = ["employees", "leave", "tickets", "visitors", "reports"];
+                const CORE_MODULES = ["employees", "leave", "tickets", "visitors", "reports", "approvals", "meetings", "training_needs", "procedures"];
                 const allowedModules = activeModules.length > 0 
                   ? MODULES.filter(m => activeModules.includes(m.key) || CORE_MODULES.includes(m.key))
                   : MODULES; // Fallback if no active modules defined

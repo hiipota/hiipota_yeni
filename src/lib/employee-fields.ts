@@ -234,4 +234,14 @@ export const DEFAULT_EMPLOYEE_FIELDS: EmployeeFieldConfig[] = [
     description: "Alternatif izin onaylayıcı yönetici.",
     order: 25
   }
+,
+  {
+    key: "workMode",
+    label: "Çalışma Modeli",
+    type: "select",
+    required: "REQUIRED",
+    showOnEntry: true,
+    description: "Personelin çalışma düzeni (Ofis, Hibrit, Uzaktan).",
+    order: 22
+  }
 ];

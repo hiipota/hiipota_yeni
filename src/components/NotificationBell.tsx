@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { Bell, CheckCircle2, AlertTriangle, Info, Clock, ExternalLink, Check, X, ArrowRight } from "lucide-react";
@@ -98,11 +98,11 @@ export default function NotificationBell() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "SUCCESS": return <CheckCircle2 className="w-5 h-5 text-emerald-500" />;
-      case "WARNING": return <AlertTriangle className="w-5 h-5 text-amber-500" />;
-      case "ERROR": return <AlertTriangle className="w-5 h-5 text-red-500" />;
-      case "ACTION": return <Clock className="w-5 h-5 text-indigo-500 animate-pulse" />;
-      default: return <Info className="w-5 h-5 text-blue-500" />;
+      case "SUCCESS": return <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />;
+      case "WARNING": return <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />;
+      case "ERROR": return <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />;
+      case "ACTION": return <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-500 animate-pulse" />;
+      default: return <Info className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />;
     }
   };
 
@@ -110,9 +110,9 @@ export default function NotificationBell() {
     <div className="relative" ref={bellRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-3 rounded-2xl bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-all border border-slate-100 dark:border-white/5 relative group shadow-sm"
+        className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out text-slate-600 dark:text-slate-300 bg-transparent relative group shrink-0"
       >
-        <Bell className={clsx("w-5 h-5 transition-transform group-hover:rotate-12", unreadCount > 0 && "text-indigo-600 dark:text-indigo-400")} />
+        <Bell className={clsx("w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:rotate-12", unreadCount > 0 && "text-indigo-600 dark:text-indigo-400")} />
         {unreadCount > 0 && (
           <span className="absolute top-0 right-0 -mr-1 -mt-1 flex h-4 w-4">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
@@ -147,7 +147,7 @@ export default function NotificationBell() {
                   key={n.id}
                   onClick={() => !n.isRead && markAsRead(n.id)}
                   className={clsx(
-                    "p-6 border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5 transition-all cursor-pointer relative group/item",
+                    "p-6 border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/10 hover:scale-[1.03] hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-300 ease-out cursor-pointer relative group/item",
                     !n.isRead && "bg-indigo-50/20 dark:bg-indigo-500/5"
                   )}
                 >

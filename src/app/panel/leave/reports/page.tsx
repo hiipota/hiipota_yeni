@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { 
-  BarChart3, TrendingUp, AlertTriangle, Wallet, Users, Calendar, 
+  BarChart3, FileText, TrendingUp, AlertTriangle, Wallet, Users, Calendar, 
   Loader2, RefreshCw, ChevronLeft, Download, Filter, Building2,
   PieChart, Activity
 } from "lucide-react";

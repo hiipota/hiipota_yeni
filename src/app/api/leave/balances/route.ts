@@ -45,9 +45,11 @@ export async function GET(req: NextRequest) {
       department: b.employee.department,
       company: b.tenant.name,
       entitled: b.entitledDays,
+      totalEntitled: b.entitledDays,
       used: b.usedDays,
       pending: b.pendingDays,
       remaining: b.entitledDays + b.carriedOverDays - b.usedDays - b.pendingDays,
+      remainingBalance: b.entitledDays + b.carriedOverDays - b.usedDays - b.pendingDays,
       year: b.year
     }));
 

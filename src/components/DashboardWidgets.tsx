@@ -927,7 +927,7 @@ export function GlobalWidgetModals() {
                       ) : (
                         <iframe 
                           src={customMapUrl || `https://yandex.com/map-widget/v1/?l=sat,trf&ll=${data?.lon || 28.949}%2C${data?.lat || 41.013}&z=${trafficZoom}&pt=${data?.lon || 28.949}%2C${data?.lat || 41.013},pm2rdl`} 
-                          className="w-full h-full border-none pointer-events-auto"
+                          className={clsx("w-full h-full border-none", (customMapUrl.includes("~") || customMapUrl.includes("mode=routes") || routeDetails) ? "pointer-events-none" : "pointer-events-auto")}
                           allowFullScreen
                         />
                       )}
@@ -945,51 +945,57 @@ export function GlobalWidgetModals() {
                    <div className="absolute inset-0 pointer-events-none">
                       <div className="relative w-full h-full">
                          
-                         {/* GENEL - Top Center when not compact */}
+                         {/* GENEL - Top Center when not compact (moves to left when route active) */}
                          <div 
                            className={clsx(
-                             "absolute -translate-x-1/2 pointer-events-auto transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                             isCompact ? "top-20 left-1/2 -translate-y-1/2" : "top-10 left-1/2"
+                             "absolute pointer-events-auto transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+                             routeDetails 
+                               ? "bottom-36 left-8" 
+                               : (isCompact ? "top-20 left-1/2 -translate-x-1/2 -translate-y-1/2" : "top-10 left-1/2 -translate-x-1/2")
                            )}
                          >
                             <div className={clsx(
                               "bg-slate-900/90 backdrop-blur-xl rounded-[2.5rem] border-indigo-500 shadow-2xl flex flex-col items-center transition-all group/stat",
-                              isCompact ? "p-4 border-2 min-w-[100px] scale-90" : "p-6 border-4 min-w-[160px]"
+                              (!routeDetails && isCompact) ? "p-4 border-2 min-w-[100px] scale-90" : "p-6 border-4 min-w-[160px]"
                             )}>
                                <span className="text-[9px] font-black text-indigo-400 uppercase italic mb-1 tracking-widest">GENEL YOĞUNLUK</span>
-                               <span className={clsx("font-black text-white italic leading-none tracking-tighter", isCompact ? "text-2xl" : "text-6xl")}>%{data?.percentage || "..."}</span>
+                               <span className={clsx("font-black text-white italic leading-none tracking-tighter", (!routeDetails && isCompact) ? "text-2xl" : "text-6xl")}>%{data?.percentage || "..."}</span>
                             </div>
                          </div>
 
-                         {/* AVRUPA - Far Left Center when not compact */}
+                         {/* AVRUPA - Far Left Center when not compact (moves next to GENEL when route active) */}
                          <div 
                            className={clsx(
-                             "absolute -translate-y-1/2 pointer-events-auto transition-all duration-700 delay-75 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                             isCompact ? "top-20 left-[25%] -translate-x-1/2" : "left-8 top-1/2"
+                             "absolute pointer-events-auto transition-all duration-700 delay-75 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+                             routeDetails 
+                               ? "bottom-36 left-[200px]" 
+                               : (isCompact ? "top-20 left-[25%] -translate-x-1/2 -translate-y-1/2" : "left-8 top-1/2 -translate-y-1/2")
                            )}
                          >
                             <div className={clsx(
                               "bg-white/90 backdrop-blur-xl rounded-[2rem] border-blue-500/30 shadow-2xl flex flex-col items-center transition-all group/stat",
-                              isCompact ? "p-3 border min-w-[80px] scale-90" : "p-6 border-2 min-w-[140px]"
+                              (!routeDetails && isCompact) ? "p-3 border min-w-[80px] scale-90" : "p-6 border-2 min-w-[140px]"
                             )}>
                                <span className="text-[8px] font-black text-blue-600 uppercase italic mb-1 tracking-widest">AVRUPA YAKASI</span>
-                               <span className={clsx("font-black text-slate-900 italic leading-none", isCompact ? "text-xl" : "text-4xl")}>%{data?.avrupa || "..."}</span>
+                               <span className={clsx("font-black text-slate-900 italic leading-none", (!routeDetails && isCompact) ? "text-xl" : "text-4xl")}>%{data?.avrupa || "..."}</span>
                             </div>
                          </div>
 
-                         {/* ANADOLU - Far Right Center when not compact */}
+                         {/* ANADOLU - Far Right Center when not compact (moves next to AVRUPA when route active) */}
                          <div 
                            className={clsx(
-                             "absolute -translate-y-1/2 pointer-events-auto transition-all duration-700 delay-150 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-                             isCompact ? "top-20 left-[75%] -translate-x-1/2" : "right-8 top-1/2"
+                             "absolute pointer-events-auto transition-all duration-700 delay-150 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
+                             routeDetails 
+                               ? "bottom-36 left-[370px]" 
+                               : (isCompact ? "top-20 left-[75%] -translate-x-1/2 -translate-y-1/2" : "right-8 top-1/2 -translate-y-1/2")
                            )}
                          >
                             <div className={clsx(
                               "bg-white/90 backdrop-blur-xl rounded-[2rem] border-emerald-500/30 shadow-2xl flex flex-col items-center transition-all group/stat",
-                              isCompact ? "p-3 border min-w-[80px] scale-90" : "p-5 border-2 min-w-[140px]"
+                              (!routeDetails && isCompact) ? "p-3 border min-w-[80px] scale-90" : "p-5 border-2 min-w-[140px]"
                             )}>
                                <span className="text-[8px] font-black text-emerald-600 uppercase italic mb-1 tracking-widest">ANADOLU YAKASI</span>
-                               <span className={clsx("font-black text-slate-900 italic leading-none", isCompact ? "text-xl" : "text-4xl")}>%{data?.anadolu || "..."}</span>
+                               <span className={clsx("font-black text-slate-900 italic leading-none", (!routeDetails && isCompact) ? "text-xl" : "text-4xl")}>%{data?.anadolu || "..."}</span>
                             </div>
                          </div>
 
@@ -1001,6 +1007,45 @@ export function GlobalWidgetModals() {
                          İBB PORTALINA GİT <ExternalLink className="w-4 h-4 text-indigo-400" />
                       </a>
                    </div>
+
+                   {routeDetails && (
+                      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40 bg-slate-900/90 backdrop-blur-2xl border-t-2 border-indigo-500 px-8 py-5 rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex items-center gap-10 min-w-[600px] animate-in slide-in-from-bottom-10 duration-700 pointer-events-none">
+                        <div className="flex flex-col items-center whitespace-nowrap">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">TOPLAM</span>
+                          <span className="text-3xl font-black text-white italic">{routeDetails.duration} dk</span>
+                          <span className="text-xs font-bold text-slate-500">{routeDetails.distance} km</span>
+                        </div>
+                        <div className="w-px h-16 bg-white/10" />
+                        <div className="flex-1 w-full bg-slate-800/50 rounded-2xl h-16 flex items-center px-6 relative border border-white/5">
+                           <div className="absolute top-1/2 left-6 right-6 h-1 bg-slate-700 -translate-y-1/2 rounded-full overflow-hidden">
+                             <div className="h-full bg-indigo-500 w-1/3" />
+                           </div>
+                           
+                           <div className="relative w-full flex justify-between z-10">
+                             <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-indigo-500/30 hover:scale-110 transition-transform">
+                                <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">1. ETAP</span>
+                                <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.35))} dk</span>
+                                <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">ÇIKIŞ & BAŞLANGIÇ</span>
+                                <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">({routeDetails.startName})</span>
+                             </div>
+                             
+                             <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-blue-500/30 hover:scale-110 transition-transform">
+                                <span className="text-[9px] font-black text-blue-400 uppercase tracking-widest">2. ETAP</span>
+                                <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.40))} dk</span>
+                                <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">ANA GÜZERGAH</span>
+                                <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">(Çevre Yolları)</span>
+                             </div>
+                             
+                             <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-rose-500/30 hover:scale-110 transition-transform">
+                                <span className="text-[9px] font-black text-rose-400 uppercase tracking-widest">3. ETAP</span>
+                                <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.25))} dk</span>
+                                <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">HEDEFE YAKLAŞIM</span>
+                                <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">({routeDetails.endName})</span>
+                             </div>
+                           </div>
+                        </div>
+                      </div>
+                    )}
 
                    {/* Legend/Info (Bottom Right) */}
                    <div className="absolute bottom-6 right-6 z-20 pointer-events-auto">

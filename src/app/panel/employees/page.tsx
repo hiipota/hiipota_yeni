@@ -1,11 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Users, UserCheck, FileCheck, Briefcase, Star, Box, Building2, Search, X, Settings, Upload } from "lucide-react";
+import {  Users, UserCheck, FileCheck, Briefcase, Star, Box, Building2, Search, X, Settings, Upload , Settings2 } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { clsx } from "clsx";
-import AddEmployeeModal from "./AddEmployeeModal";
 import EditEmployeeModal from "./EditEmployeeModal";
 import SuperAdminView from "./SuperAdminView";
 import BulkImportModal from "./BulkImportModal";
@@ -29,11 +28,10 @@ export default function EmployeesPage() {
 
   const queryTenantId = searchParams.get("tenantId");
   const activeTenantId = isSuperAdmin ? queryTenantId : session?.user?.tenantId;
-  const showSuperAdminView = isSuperAdmin && !queryTenantId;
+  const showSuperAdminView = isSuperAdmin && !queryTenantId && !searchParams.get("all");
 
   const [search, setSearch] = useState("");
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showBulkModal, setShowBulkModal] = useState(false);
+    const [showBulkModal, setShowBulkModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [showCVModal, setShowCVModal] = useState(false);
@@ -50,6 +48,16 @@ export default function EmployeesPage() {
     bloodType: "",
     gender: ""
   });
+
+  const queryStatus = searchParams.get("status");
+  useEffect(() => {
+    if (queryStatus !== null) {
+      setFilters(prev => ({
+        ...prev,
+        status: queryStatus === "ALL" ? "" : queryStatus
+      }));
+    }
+  }, [queryStatus]);
 
   const [tableColumns, setTableColumns] = useState<any[]>([
     { key: "fullName", label: "AD SOYAD", width: "180px", visible: true },
@@ -129,8 +137,8 @@ export default function EmployeesPage() {
           rightContent={(
             <div className="flex gap-2">
                {isSuperAdmin && (
-                 <div className="relative">
-                    <button onClick={() => setShowTenantPicker(!showTenantPicker)} className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black uppercase text-[10px] italic border border-white/10 flex items-center gap-2">
+                   <div className="relative">
+                      <button onClick={() => setShowTenantPicker(!showTenantPicker)} className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black uppercase text-[10px] italic border border-white/10 flex items-center gap-2">
                       <Building2 className="w-4 h-4" /> ŞİRKET SEÇ
                     </button>
                     {showTenantPicker && (
@@ -147,7 +155,12 @@ export default function EmployeesPage() {
                     )}
                  </div>
                )}
-               <button onClick={() => setShowAddModal(true)} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black uppercase text-[10px] italic shadow-xl shadow-indigo-600/20 active:scale-95">
+               {canEdit && (
+    <button onClick={() => router.push('/panel/employees/settings/fields')} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-full font-bold text-sm transition-all flex items-center gap-2">
+      <Settings2 className="w-4 h-4" /> Modül Ayarları
+    </button>
+  )}
+<button onClick={() => router.push('/panel/employees/new')} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black uppercase text-[10px] italic shadow-xl shadow-indigo-600/20 active:scale-95">
                  + YENİ PERSONEL
                </button>
                <button onClick={() => setShowBulkModal(true)} className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl font-black uppercase text-[10px] italic border border-white/10 flex items-center gap-2 shadow-xl active:scale-95 transition-all">
@@ -197,11 +210,60 @@ export default function EmployeesPage() {
         </div>
       </div>
 
+      {showFilters && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 bg-slate-50 dark:bg-white/5 rounded-3xl border border-slate-100 dark:border-white/5 animate-in slide-in-from-top-2 duration-200">
+          <div>
+            <label className="block text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 italic">Durum</label>
+            <select
+              value={filters.status}
+              onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl text-[10px] font-black uppercase italic text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+            >
+              <option value="">TÜMÜ</option>
+              <option value="ACTIVE">AKTİF</option>
+              <option value="PASSIVE">PASİF</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 italic">Departman</label>
+            <input
+              type="text"
+              placeholder="Departman ara..."
+              value={filters.department}
+              onChange={(e) => setFilters(prev => ({ ...prev, department: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl text-[10px] font-black uppercase italic text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm placeholder:text-slate-400"
+            />
+          </div>
+          <div>
+            <label className="block text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 italic">Kan Grubu</label>
+            <input
+              type="text"
+              placeholder="A+ / B- vb."
+              value={filters.bloodType}
+              onChange={(e) => setFilters(prev => ({ ...prev, bloodType: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl text-[10px] font-black uppercase italic text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm placeholder:text-slate-400"
+            />
+          </div>
+          <div>
+            <label className="block text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 italic">Cinsiyet</label>
+            <select
+              value={filters.gender}
+              onChange={(e) => setFilters(prev => ({ ...prev, gender: e.target.value }))}
+              className="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl text-[10px] font-black uppercase italic text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+            >
+              <option value="">TÜMÜ</option>
+              <option value="MALE">ERKEK</option>
+              <option value="FEMALE">KADIN</option>
+            </select>
+          </div>
+        </div>
+      )}
+
       <DynamicTable 
         apiEndpoint="/api/employees"
         tableName="employees_main"
         refreshKey={refreshKey}
-        onEdit={canEdit ? (emp) => { setSelectedEmployee(emp); setShowEditModal(true); } : undefined}
+        onEdit={canEdit ? (emp) => router.push(`/panel/employees/${emp.id}/edit`) : undefined}
         onViewCV={(emp) => { setSelectedEmployee(emp); setShowCVModal(true); }}
         isSuperAdmin={isSuperAdmin}
         extraParams={{ 
@@ -226,7 +288,6 @@ export default function EmployeesPage() {
       />
 
       {showBulkModal && <BulkImportModal onClose={() => setShowBulkModal(false)} onSuccess={() => setRefreshKey(k => k + 1)} tenantId={activeTenantId!} />}
-      {showAddModal && <AddEmployeeModal onClose={() => setShowAddModal(false)} onSuccess={() => setRefreshKey(prev => prev + 1)} isSuperAdmin={isSuperAdmin} />}
       {showEditModal && selectedEmployee && (
         <EditEmployeeModal employee={selectedEmployee} onClose={() => setShowEditModal(false)} isSuperAdmin={isSuperAdmin} onSuccess={() => setRefreshKey(prev => prev + 1)} />
       )}

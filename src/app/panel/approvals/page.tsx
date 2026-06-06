@@ -445,7 +445,7 @@ Bu belge sistem tarafından otomatik oluşturulmuştur.
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-slate-100 overflow-hidden border-2 border-white shadow-sm relative">
                           {task.requester.photoUrl ? (
-                            <Image src={task.requester.photoUrl} alt="" fill className="object-cover" />
+                            <img src={task.requester.photoUrl} alt="" className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-400">
                               {task.requester.firstName[0]}{task.requester.lastName[0]}

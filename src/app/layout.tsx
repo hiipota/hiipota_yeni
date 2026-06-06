@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
@@ -28,7 +29,9 @@ export default function RootLayout({
         className="antialiased bg-gray-50 text-slate-900"
       >
         <Providers>
+          <Suspense fallback={null}>
           <LinkProgressListener />
+        </Suspense>
           {children}
           <Toaster position="top-right" richColors />
           <MascotGaze />

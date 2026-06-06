@@ -1,51 +1,79 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+﻿import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { employeeId, bulk = false } = await req.json();
-  const tenantId = session.user.tenantId;
+  const body = await req.json();
+  const { employeeId, employeeIds, bulk = false } = body;
+  const tenantId = (session.user as any).tenantId;
+
+  if (!tenantId) {
+    return NextResponse.json({ error: "Tenant ID bulunamadı" }, { status: 400 });
+  }
 
   try {
-    const tenantIdStr = tenantId as string;
-    const targetEmployees = bulk 
-      ? await prisma.employee.findMany({ where: { tenantId: tenantIdStr } }) 
-      : await prisma.employee.findMany({ where: { id: employeeId, tenantId: tenantIdStr } });
+    let targetEmployees: any[] = [];
+
+    if (bulk) {
+      // Tüm çalışanlara toplu hatırlatma
+      targetEmployees = await prisma.employee.findMany({
+        where: { tenantId },
+      });
+    } else if (employeeIds && Array.isArray(employeeIds) && employeeIds.length > 0) {
+      // Seçili çalışanlara hatırlatma
+      targetEmployees = await prisma.employee.findMany({
+        where: { id: { in: employeeIds }, tenantId },
+      });
+    } else if (employeeId) {
+      // Tek çalışana hatırlatma
+      targetEmployees = await prisma.employee.findMany({
+        where: { id: employeeId, tenantId },
+      });
+    } else {
+      return NextResponse.json(
+        { error: "employeeId, employeeIds veya bulk parametresi gereklidir" },
+        { status: 400 }
+      );
+    }
 
     for (const emp of targetEmployees) {
-      // 1. Create a System Notification for the employee
+      // 1. Sistem bildirimi oluştur
       const user = await prisma.user.findFirst({ where: { email: emp.email } });
       if (user) {
         await prisma.notification.create({
           data: {
             userId: user.id,
             title: "Eksik Evrak Hatırlatması",
-            content: "İşe giriş süreciniz için bazı zorunlu evraklarınız eksik görünüyor. Lütfen en kısa sürede tamamlayınız.",
+            content:
+              "İşe giriş süreciniz için bazı zorunlu evraklarınız eksik görünüyor. Lütfen en kısa sürede tamamlayınız.",
             type: "WARNING",
-            link: "/panel/profile/documents"
-          }
+            link: "/panel/profile/documents",
+          },
         });
       }
 
-      // 2. Queue an Email (Mocking the real mail send)
+      // 2. E-posta kuyruğuna ekle
       await (prisma as any).emailQueue.create({
         data: {
-          tenantId: tenantId as string,
+          tenantId,
           to: emp.email,
           subject: "İşe Giriş Evraklarınız Hakkında Önemli Hatırlatma",
           body: `Sayın ${emp.firstName} ${emp.lastName}, işe giriş sürecinizin tamamlanması için sistemimizde eksik görünen belgelerinizi en kısa sürede iletmenizi rica ederiz.`,
-          status: "PENDING"
-        }
+          status: "PENDING",
+        },
       });
     }
 
     return NextResponse.json({ success: true, count: targetEmployees.length });
   } catch (error) {
-    console.error("Reminder Error:", error);
-    return NextResponse.json({ error: "Hatırlatma gönderilemedi" }, { status: 500 });
+    console.error("Hatırlatma Hatası:", error);
+    return NextResponse.json(
+      { error: "Hatırlatma gönderilemedi" },
+      { status: 500 }
+    );
   }
 }
