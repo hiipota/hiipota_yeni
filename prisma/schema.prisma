@@ -1427,6 +1427,9 @@ model LeaveType {
   status           String         @default("ACTIVE")
   version          Int            @default(1)
   createdAt        DateTime       @default(now())
+  deductsFromBalance Boolean        @default(true)
+  countsWeekends   Boolean        @default(false)
+  gender           String?
   updatedAt        DateTime       @updatedAt
   leaveRequests    LeaveRequest[]
   tenant           Tenant         @relation(fields: [tenantId], references: [id])
@@ -3864,4 +3867,17 @@ model EmploymentHistory {
   Employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 
   @@index([employeeId])
+}
+
+
+model ExamPrintLog {
+  id              String   @id @default(cuid())
+  tenantId        String
+  printedByUserId String
+  traceId         String   @unique
+  ipAddress       String?
+  examTypes       String
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId])
 }

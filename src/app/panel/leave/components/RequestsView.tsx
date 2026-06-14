@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Search, FileText, ChevronRight, Clock, Calendar } from "lucide-react";
+import { Search, ChevronRight, CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import { clsx } from "clsx";
 import DynamicTable from "@/components/DynamicTable";
-
 import LeaveCalendar from "./LeaveCalendar";
 
 interface Props {
@@ -19,94 +18,160 @@ export default function RequestsView({ onOpenDetail, onNew }: Props) {
   const [requestTab, setRequestTab] = useState<"MINE" | "APPROVALS">("MINE");
   const [search, setSearch] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const isEmployee = session?.user?.role === "EMPLOYEE";
 
+  const handleQuickAction = async (id: string, action: "OVERRIDE_APPROVE" | "OVERRIDE_REJECT", e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm(`Talebi ${action === "OVERRIDE_APPROVE" ? "onaylamak" : "reddetmek"} istediğinize emin misiniz?`)) return;
+    
+    setProcessingId(id);
+    try {
+      const res = await fetch(`/api/leave/requests/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, reason: "Hızlı İşlem" })
+      });
+      if (res.ok) {
+        setRefreshKey(prev => prev + 1);
+      } else {
+        const d = await res.json();
+        alert(d.error || "İşlem başarısız.");
+      }
+    } catch (err) {
+      alert("Sunucu hatası.");
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const getColumns = () => {
+    const cols: any[] = [
+      { 
+        key: "employee.fullName", 
+        label: "PERSONEL", 
+        width: "180px", 
+        render: (_: any, row: any) => (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/50 dark:to-purple-900/50 flex items-center justify-center text-indigo-700 dark:text-indigo-300 font-black text-[10px] uppercase italic">
+              {row.employee?.firstName?.[0]}{row.employee?.lastName?.[0]}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[11px] font-black text-slate-800 dark:text-slate-200 uppercase italic leading-none mb-1">
+                {row.employee?.firstName} {row.employee?.lastName}
+              </span>
+              <span className="text-[9px] font-bold text-slate-400 uppercase italic leading-none">
+                {row.employee?.department || "Departman Yok"}
+              </span>
+            </div>
+          </div>
+        )
+      },
+      { key: "leaveType.name", label: "İZİN TÜRÜ", width: "130px", render: (val: any) => <span className="font-bold text-[10px] text-slate-600 dark:text-slate-300 italic">{val}</span> },
+      { key: "startDate", label: "TARİH", width: "150px", render: (val: any, row: any) => (
+         <div className="flex flex-col">
+           <span className="text-[10px] font-black text-slate-700 dark:text-slate-300 uppercase italic leading-none mb-1">{new Date(val).toLocaleDateString("tr-TR")}</span>
+           <span className="text-[9px] font-bold text-slate-400 uppercase italic leading-none">{new Date(row.endDate).toLocaleDateString("tr-TR")}</span>
+         </div>
+      )},
+      { key: "totalDays", label: "SÜRE", width: "80px", render: (val: any) => <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded-lg uppercase italic">{val} GÜN</span> },
+      { key: "status", label: "DURUM", width: "120px", render: (val: any) => (
+        <span className={clsx("px-2.5 py-1 rounded-lg text-[9px] font-black uppercase italic inline-flex items-center gap-1", 
+          val === "APPROVED" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10" : 
+          val === "REJECTED" ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10" : 
+          val === "CANCELLED" ? "bg-slate-100 text-slate-600 dark:bg-slate-800" :
+          "bg-amber-50 text-amber-600 dark:bg-amber-500/10")}>
+          {val === "APPROVED" ? "ONAYLANDI" : val === "REJECTED" ? "REDDEDİLDİ" : val === "CANCELLED" ? "İPTAL EDİLDİ" : "BEKLİYOR"}
+        </span>
+      )}
+    ];
+
+    if (requestTab === "APPROVALS" && !isEmployee) {
+      cols.push({
+        key: "actions",
+        label: "HIZLI İŞLEM",
+        width: "150px",
+        render: (_: any, row: any) => {
+          if (row.status !== "PENDING") return <span className="text-slate-300">-</span>;
+          if (processingId === row.id) return <Loader2 className="w-4 h-4 text-indigo-500 animate-spin" />;
+          
+          return (
+            <div className="flex items-center gap-2">
+              <button 
+                onClick={(e) => handleQuickAction(row.id, "OVERRIDE_APPROVE", e)}
+                className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-lg transition-colors group"
+                title="Hızlı Onayla"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+              </button>
+              <button 
+                onClick={(e) => handleQuickAction(row.id, "OVERRIDE_REJECT", e)}
+                className="p-1.5 bg-rose-50 text-rose-600 hover:bg-rose-500 hover:text-white rounded-lg transition-colors group"
+                title="Hızlı Reddet"
+              >
+                <XCircle className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        }
+      });
+    }
+
+    return cols;
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div className="flex gap-4 items-center">
-          <div className="p-1 bg-slate-50 dark:bg-white/5 rounded-2xl flex">
-            <button onClick={() => setRequestTab("MINE")} className={clsx("px-4 py-2 rounded-xl text-[9px] font-black uppercase italic transition-all", requestTab === "MINE" ? "bg-white dark:bg-white/10 text-indigo-600 shadow-sm" : "text-slate-400")}>Taleplerim</button>
-            {!isEmployee && (
-              <button onClick={() => setRequestTab("APPROVALS")} className={clsx("px-4 py-2 rounded-xl text-[9px] font-black uppercase italic transition-all", requestTab === "APPROVALS" ? "bg-white dark:bg-white/10 text-indigo-600 shadow-sm" : "text-slate-400")}>Onaylayacaklarım</button>
-            )}
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex gap-2 p-1 bg-slate-50 dark:bg-slate-800 rounded-2xl w-full md:w-auto">
+          <button 
+            onClick={() => setRequestTab("MINE")} 
+            className={clsx("flex-1 md:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all", requestTab === "MINE" ? "bg-white dark:bg-slate-700 text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700")}
+          >
+            Taleplerim
+          </button>
+          {!isEmployee && (
+            <button 
+              onClick={() => setRequestTab("APPROVALS")} 
+              className={clsx("flex-1 md:flex-none px-6 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all flex items-center justify-center gap-2", requestTab === "APPROVALS" ? "bg-white dark:bg-slate-700 text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700")}
+            >
+              Onaylayacaklarım
+              {requestTab === "MINE" && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>}
+            </button>
+          )}
+        </div>
+        
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="flex gap-1 p-1 bg-slate-50 dark:bg-slate-800 rounded-xl">
+            <button onClick={() => setViewMode("table")} className={clsx("px-4 py-2 rounded-lg text-[10px] font-black uppercase italic transition-all", viewMode === "table" ? "bg-white dark:bg-slate-700 text-indigo-600 shadow-sm" : "text-slate-400")}>Liste</button>
+            <button onClick={() => setViewMode("calendar")} className={clsx("px-4 py-2 rounded-lg text-[10px] font-black uppercase italic transition-all", viewMode === "calendar" ? "bg-white dark:bg-slate-700 text-indigo-600 shadow-sm" : "text-slate-400")}>Takvim</button>
           </div>
-          <div className="w-px h-6 bg-slate-200 dark:bg-white/10 mx-2" />
-          <div className="p-1 bg-slate-50 dark:bg-white/5 rounded-2xl flex">
-            <button onClick={() => setViewMode("table")} className={clsx("px-4 py-2 rounded-xl text-[9px] font-black uppercase italic transition-all", viewMode === "table" ? "bg-white dark:bg-white/10 text-indigo-600 shadow-sm" : "text-slate-400")}>Liste</button>
-            <button onClick={() => setViewMode("calendar")} className={clsx("px-4 py-2 rounded-xl text-[9px] font-black uppercase italic transition-all", viewMode === "calendar" ? "bg-white dark:bg-white/10 text-indigo-600 shadow-sm" : "text-slate-400")}>Takvim</button>
-          </div>
-          <div className="relative">
+          <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 hidden md:block" />
+          <div className="relative flex-1 md:flex-none">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input type="text" placeholder="Personel ara..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-12 pr-6 py-3 bg-slate-50 dark:bg-white/5 rounded-2xl text-sm font-bold italic w-64 outline-none" />
+            <input 
+              type="text" 
+              placeholder="Personel ara..." 
+              value={search} 
+              onChange={(e) => setSearch(e.target.value)} 
+              className="w-full md:w-64 pl-11 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold italic outline-none focus:border-indigo-500 transition-colors" 
+            />
           </div>
         </div>
       </div>
 
       {viewMode === "table" ? (
-        <DynamicTable 
-          apiEndpoint="/api/leave/requests"
-          tableName="leave_requests"
-          refreshKey={refreshKey}
-          extraParams={{ search, type: requestTab }}
-          columns={[
-            { 
-              key: "employee.fullName", 
-              label: "PERSONEL", 
-              width: "180px", 
-              render: (_: any, row: any) => (
-                <div className="flex items-center gap-2">
-                  <div className="flex flex-col">
-                    <span className="text-[8px] font-black text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded leading-none w-fit mb-1">
-                      #{(row.employee as any)?.systemCode || "1001"}
-                    </span>
-                    <span className="text-[10px] font-black uppercase italic leading-none">
-                      {row.employee?.firstName} {row.employee?.lastName}
-                    </span>
-                  </div>
-                </div>
-              )
-            },
-            { key: "leaveType.name", label: "İZİN TÜRÜ", width: "150px" },
-            { key: "startDate", label: "TARİH", width: "150px", render: (val: any, row: any) => (
-               <span className="text-[9px] font-bold uppercase italic">{new Date(val).toLocaleDateString("tr-TR")} - {new Date(row.endDate).toLocaleDateString("tr-TR")}</span>
-            )},
-            { key: "totalDays", label: "SÜRE", width: "80px", render: (val: any) => <span className="text-[9px] font-bold uppercase italic">{val} GÜN</span> },
-            { 
-              key: "remainingBalance", 
-              label: "İzin Bakiyesi", 
-              width: "120px", 
-              render: (val: any) => (
-                <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1 rounded-lg italic">
-                  {val !== null && val !== undefined ? `${val} Gün` : "-"}
-                </span>
-              )
-            },
-            { key: "currentApprover", label: "BEKLEYEN ONAY", width: "150px", render: (_: any, row: any) => {
-              const pending = row.approvals?.[0]?.approver;
-              if (!pending || row.status !== "PENDING") return <span className="text-[9px] text-slate-400 italic">-</span>;
-              return (
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-[8px] font-black italic">
-                    {pending.firstName?.[0]}
-                  </div>
-                  <span className="text-[9px] font-black uppercase italic text-amber-600">
-                    {pending.firstName} {pending.lastName}
-                  </span>
-                </div>
-              );
-            }},
-            { key: "status", label: "STATÜ", width: "100px", render: (val: any) => (
-              <span className={clsx("px-2 py-0.5 rounded-full text-[8px] font-black uppercase italic", 
-                val === "APPROVED" ? "bg-emerald-50 text-emerald-600" : 
-                val === "REJECTED" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600")}>
-                {val === "APPROVED" ? "ONAYLANDI" : val === "REJECTED" ? "REDDEDİLDİ" : "BEKLİYOR"}
-              </span>
-            )}
-          ]}
-          onEdit={(row) => onOpenDetail(row.id)}
-        />
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2rem] overflow-hidden shadow-sm">
+          <DynamicTable 
+            apiEndpoint="/api/leave/requests"
+            tableName="leave_requests"
+            refreshKey={refreshKey}
+            extraParams={{ search, type: requestTab }}
+            columns={getColumns()}
+            onEdit={(row) => onOpenDetail(row.id)}
+          />
+        </div>
       ) : (
         <LeaveCalendar />
       )}

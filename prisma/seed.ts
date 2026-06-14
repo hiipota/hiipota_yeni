@@ -49,109 +49,15 @@ async function main() {
   console.log('Veritabanı temizleniyor...');
   
   // 1. Loglar, Etkinlikler ve Bildirimler
-  await prisma.announcementLog.deleteMany();
-  await prisma.announcement.deleteMany();
-  await prisma.activity.deleteMany();
-  await prisma.notification.deleteMany();
-  await prisma.systemLog.deleteMany();
-  await prisma.emailQueue.deleteMany();
-  await prisma.HiipotaInteraction.deleteMany();
   
   // 2. Proje ve Görev Yönetimi
-  await prisma.zamanKaydi.deleteMany();
-  await prisma.gorevYorum.deleteMany();
-  await prisma.altGorev.deleteMany();
-  await prisma.gorevAtama.deleteMany();
-  await prisma.gorev.deleteMany();
-  await prisma.proje.deleteMany();
-  await prisma.gorevDurumu.deleteMany();
-
   // 3. Destek Talebi (Ticket) Sistemi
-  await prisma.ticketMessage.deleteMany();
-  await prisma.ticketStatusHistory.deleteMany();
-  await prisma.ticketFieldValue.deleteMany();
-  await prisma.ticket.deleteMany();
-  await prisma.ticketTemplateField.deleteMany();
-  await prisma.ticketTemplate.deleteMany();
-  await prisma.templatePermission.deleteMany();
-
   // 4. Performans ve 360 Değerlendirme
-  await prisma.performanceGoal.deleteMany();
-  await prisma.performanceReview.deleteMany();
-  await prisma.evalResponse.deleteMany();
-  await prisma.evalDraft.deleteMany();
-  await prisma.evalParticipant.deleteMany();
-  await prisma.evalResultArchive.deleteMany();
-  await prisma.evalResult.deleteMany();
-  await prisma.evalCategoryScore.deleteMany();
-  await prisma.evalDevelopmentPlan.deleteMany();
-  await prisma.evalPeriod.deleteMany();
-  await prisma.evalQuestionTemplate.deleteMany();
-  await prisma.evalTemplate.deleteMany();
-  await prisma.externalReviewer.deleteMany();
-  await prisma.evalAnonymousFeedback.deleteMany();
-  await prisma.evalNotificationQueue.deleteMany();
-  await prisma.evalPortalNotification.deleteMany();
-  await prisma.evalNotificationTemplate.deleteMany();
-  await prisma.evalSmsCreditHistory.deleteMany();
-  await prisma.evalSmsSetting.deleteMany();
-  await prisma.evalAuditLog.deleteMany();
-  await prisma.bulkEvaluationHistory.deleteMany();
-  await prisma.evalAttachment.deleteMany();
-  await prisma.evaluationSettings.deleteMany();
-  await prisma.evalNotificationSettings.deleteMany();
-
   // 5. İzin ve Fazla Mesai Yönetimi
-  await prisma.leaveAuditLog.deleteMany();
-  await prisma.leaveApproval.deleteMany();
-  await prisma.leaveBackup.deleteMany();
-  await prisma.leaveRequest.deleteMany();
-  await prisma.leaveBalance.deleteMany();
-  await prisma.leaveType.deleteMany();
-  await prisma.leaveEntitlementRule.deleteMany();
-  await prisma.publicHoliday.deleteMany();
-  await prisma.leaveConfig.deleteMany();
-  
-  await prisma.overtimeRealization.deleteMany();
-  await prisma.overtimePreApproval.deleteMany();
-  await prisma.overtimeAuditLog.deleteMany();
-  await prisma.overtimeBudget.deleteMany();
-  await prisma.overtimeConsent.deleteMany();
-  await prisma.overtimeConfig.deleteMany();
-
   // 6. İşe Alım (ATS) ve Onboarding
-  await prisma.candidate.deleteMany();
-  await prisma.jobPosting.deleteMany();
-  await prisma.employeeOnboardingFile.deleteMany();
-  await prisma.onboardingDocumentSetting.deleteMany();
-  await prisma.customOnboardingDocument.deleteMany();
-
   // 7. Varlıklar ve Filo Yönetimi
-  await prisma.vehicleDetail.deleteMany();
-  await prisma.assetAssignment.deleteMany();
-  await prisma.asset.deleteMany();
-
   // 8. İş Akışları (Workflow)
-  await prisma.workflowToken.deleteMany();
-  await prisma.stepAssignee.deleteMany();
-  await prisma.workflowStepInstance.deleteMany();
-  await prisma.workflowInstance.deleteMany();
-  await prisma.workflowStepTemplate.deleteMany();
-  await prisma.workflowTemplate.deleteMany();
-  await prisma.workflowDefaultAssignee.deleteMany();
-  await prisma.workflowEmailTemplate.deleteMany();
-
   // 9. HR, Personel ve Kullanıcılar
-  await prisma.bankAccount.deleteMany();
-  await prisma.corporateCard.deleteMany();
-  await prisma.expense.deleteMany();
-  await prisma.userConsent.deleteMany();
-  await prisma.customFieldValue.deleteMany();
-  await prisma.customFieldDefinition.deleteMany();
-  await prisma.employeeJobHistory.deleteMany();
-  await prisma.visitor.deleteMany();
-  await prisma.visitorConfig.deleteMany();
-  
   // Personel silmeden önce varsa self-relationları temizle (isteğe bağlı ama güvenli)
   await prisma.employee.updateMany({
     data: { 
@@ -162,16 +68,9 @@ async function main() {
     }
   });
   
-  await prisma.employee.deleteMany();
-  
   // Kullanıcı ve şifre işlemleri
-  await prisma.twoFactorOtp.deleteMany();
-  await prisma.passwordResetToken.deleteMany();
-  await prisma.passwordHistory.deleteMany();
-  await prisma.user.deleteMany({ where: { role: { not: 'SUPER_ADMIN' } } });
   
   // En son Tenantlar
-  await prisma.tenant.deleteMany({ where: { slug: { not: 'master' } } });
 
   const trToEn = (text: string) => {
     return text.toLowerCase()
@@ -1015,3 +914,5 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+
+

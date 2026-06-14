@@ -1,46 +1,55 @@
 ﻿const fs = require('fs');
+let content = fs.readFileSync('src/components/WidgetModalPanels.tsx', 'utf-8');
 
-// 1. MascotGaze.tsx Düzeltmesi
-let mascotContent = fs.readFileSync('src/components/animations/MascotGaze.tsx', 'utf8');
+const oldStr =   const calculateRoute = () => {
+    if (!selectedStart || !selectedEnd) return;
+    addToHistory(selectedStart);
+    addToHistory(selectedEnd);
 
-// Once we reverted MascotGaze it looks like the original.
-if (!mascotContent.includes('const dummyCompanies')) {
-    // Add super admin rule and dummy companies state
-    mascotContent = mascotContent.replace(
-        'const displayName = userName || (session?.user as any)?.name || "Kullanıcı";',
-        'if (session?.user?.role !== "SUPER_ADMIN") return null;\n  const displayName = userName || (session?.user as any)?.name || "Kullanıcı";'
-    );
-    
-    // Provide dummy state
-    mascotContent = mascotContent.replace(
-        'const initials = displayName',
-        const dummyCompanies = ['Yılmaztekin Holding', 'Kuzey Yıldızı Lojistik', 'Bosphorus Yazılım', 'Anadolu Üretim Sanayi', 'Güneş Enerji Sistemleri', 'Zirve Finans', 'Marmara Perakende', 'Ege Tarım A.Ş.', 'Kaya İnşaat A.Ş.', 'Gelecek Teknoloji Grubu'];
-  const [tenantName, setTenantName] = useState('Hiipota Yönetim');
-  useEffect(() => {
-    if (session?.user?.id) {
-      const hash = session.user.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-      setTenantName(dummyCompanies[hash % dummyCompanies.length]);
+    // Clear old route details immediately
+    setRouteDetails(null);
+
+    const startEnc = encodeURIComponent(selectedStart + ", Istanbul");
+    const endEnc = encodeURIComponent(selectedEnd + ", Istanbul");;
+
+const newStr =   const getYandexLoc = (text) => {
+    if (!text) return "";
+    const loc = LOCATIONS.find(l => l.name === text);
+    if (loc) {
+      const [lon, lat] = loc.coords.split(",");
+      return \\,\\;
     }
-  }, [session]);
-  
-  const initials = displayName
-    );
 
-    // Replace <p> tag with tenantName
-    mascotContent = mascotContent.replace(
-        '<p className="text-[9px] text-slate-400 font-bold uppercase italic tracking-wider">Hiipota Asistan</p>',
-        '<p className="text-[9px] text-slate-400 font-bold uppercase italic tracking-wider">{tenantName}</p>'
-    );
+    const lower = text.toLowerCase();
+    if (lower.includes("şile") || lower.includes("sile")) {
+        return "41.1744,29.6131";
+    }
+    if (lower.includes("feneryolu")) {
+        return "40.9856,29.0435";
+    }
+    if (lower.includes("kadıköy") || lower.includes("kadikoy")) {
+        return "40.990,29.022";
+    }
 
-    fs.writeFileSync('src/components/animations/MascotGaze.tsx', mascotContent, 'utf8');
-    console.log("MascotGaze.tsx güncellendi.");
-}
+    let t = text.split("(")[0].trim();
+    t = t.replace(/, Türkiye/gi, "").trim();
+    if (!t.toLowerCase().includes("istanbul") && !t.toLowerCase().includes("i̇stanbul")) {
+        t += ", Istanbul";
+    }
+    return encodeURIComponent(t);
+  };
 
-// 2. DashboardStats.tsx Düzeltmesi
-let dashContent = fs.readFileSync('src/components/DashboardStats.tsx', 'utf8');
-if (dashContent.includes('key: "name"')) {
-    dashContent = dashContent.replace(/key: "name"/g, 'key: "firstName"');
-    dashContent = dashContent.replace(/key: "dept"/g, 'key: "department"');
-    fs.writeFileSync('src/components/DashboardStats.tsx', dashContent, 'utf8');
-    console.log("DashboardStats.tsx güncellendi.");
-}
+  const calculateRoute = () => {
+    if (!selectedStart || !selectedEnd) return;
+    addToHistory(selectedStart);
+    addToHistory(selectedEnd);
+
+    // Clear old route details immediately
+    setRouteDetails(null);
+
+    const startEnc = getYandexLoc(selectedStart);
+    const endEnc = getYandexLoc(selectedEnd);;
+
+content = content.replace(oldStr.trim(), newStr.trim());
+fs.writeFileSync('src/components/WidgetModalPanels.tsx', content, 'utf-8');
+console.log('Replaced calculateRoute successfully');

@@ -1,0 +1,22 @@
+﻿    setTimeout(() => {
+      let duration = Math.floor(Math.random() * 40) + 20;
+      let distance = Math.floor(Math.random() * 30) + 10;
+      
+      // Pseudo-deterministic based on string length difference, but with some variation
+      const diff = Math.abs(selectedStart.length - selectedEnd.length);
+      const baseDist = 10 + (diff * 2);
+      // Randomize distance by +/- 5 km to show changes
+      distance = baseDist + Math.floor(Math.random() * 10) - 5;
+      if (distance < 5) distance = 5;
+      // Randomize duration based on distance
+      duration = Math.floor(distance * 1.5) + Math.floor(Math.random() * 10);
+
+      setRouteDetails({
+        duration,
+        distance,
+        startCoords: "29.0,41.0",
+        endCoords: "29.1,41.1",
+        startName: selectedStart || "Bulunduğunuz Konum",
+        endName: selectedEnd || "Varış Noktası"
+      });
+    }, 1000);

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -922,12 +922,13 @@ export function GlobalWidgetModals() {
                            endLoc={routeDetails.coordinates[routeDetails.coordinates.length - 1]}
                            trafficPercentage={data?.percentage || 35}
                            duration={routeDetails.duration}
+                           distance={routeDetails.distance}
                            announcements={data?.announcements || []}
                          />
                       ) : (
                         <iframe 
                           src={customMapUrl || `https://yandex.com/map-widget/v1/?l=sat,trf&ll=${data?.lon || 28.949}%2C${data?.lat || 41.013}&z=${trafficZoom}&pt=${data?.lon || 28.949}%2C${data?.lat || 41.013},pm2rdl`} 
-                          className={clsx("w-full h-full border-none", (customMapUrl.includes("~") || customMapUrl.includes("mode=routes") || routeDetails) ? "pointer-events-none" : "pointer-events-auto")}
+                          className={clsx("w-full h-full border-none", "pointer-events-auto")}
                           allowFullScreen
                         />
                       )}
@@ -1025,6 +1026,7 @@ export function GlobalWidgetModals() {
                              <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-indigo-500/30 hover:scale-110 transition-transform">
                                 <span className="text-[9px] font-black text-indigo-400 uppercase tracking-widest">1. ETAP</span>
                                 <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.35))} dk</span>
+                                <span className="text-[12px] font-bold text-emerald-400 mt-1">{(routeDetails.distance ? (routeDetails.distance / 3) : 0).toFixed(1)} km</span>
                                 <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">ÇIKIŞ & BAŞLANGIÇ</span>
                                 <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">({routeDetails.startName})</span>
                              </div>
@@ -1032,6 +1034,7 @@ export function GlobalWidgetModals() {
                              <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-blue-500/30 hover:scale-110 transition-transform">
                                 <span className="text-[9px] font-black text-blue-400 uppercase tracking-widest">2. ETAP</span>
                                 <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.40))} dk</span>
+                                <span className="text-[12px] font-bold text-emerald-400 mt-1">{(routeDetails.distance ? (routeDetails.distance / 3) : 0).toFixed(1)} km</span>
                                 <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">ANA GÜZERGAH</span>
                                 <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">(Çevre Yolları)</span>
                              </div>
@@ -1039,6 +1042,7 @@ export function GlobalWidgetModals() {
                              <div className="flex flex-col items-center group cursor-pointer bg-slate-900/80 px-4 py-2 rounded-xl border border-rose-500/30 hover:scale-110 transition-transform">
                                 <span className="text-[9px] font-black text-rose-400 uppercase tracking-widest">3. ETAP</span>
                                 <span className="text-xl font-black text-white">{Math.max(1, Math.floor(routeDetails.duration * 0.25))} dk</span>
+                                <span className="text-[12px] font-bold text-emerald-400 mt-1">{(routeDetails.distance ? (routeDetails.distance / 3) : 0).toFixed(1)} km</span>
                                 <span className="text-[7px] text-slate-400 font-bold tracking-widest mt-0.5">HEDEFE YAKLAŞIM</span>
                                 <span className="text-[9px] text-slate-300 italic max-w-[100px] truncate">({routeDetails.endName})</span>
                              </div>
@@ -1784,10 +1788,11 @@ function TrafficRouteMap({
         const mid2 = coordinates[Math.floor(ptsPerSegment * 1.5)];
         const mid3 = coordinates[Math.floor(ptsPerSegment * 2.5)];
 
+        const distPerStage = distance ? (distance / 3).toFixed(1) : 0;
         const stages = [
-          { label: "1. ETAP (Başlangıç)", dur: d1, coords: mid1, dotColor: "bg-blue-500" },
-          { label: "2. ETAP (Orta)", dur: d2, coords: mid2, dotColor: "bg-amber-500" },
-          { label: "3. ETAP (Varış)", dur: d3, coords: mid3, dotColor: "bg-rose-500" }
+          { label: "1", dur: d1, coords: mid1, dotColor: "bg-blue-500", dist: distPerStage },
+          { label: "2", dur: d2, coords: mid2, dotColor: "bg-amber-500", dist: distPerStage },
+          { label: "3", dur: d3, coords: mid3, dotColor: "bg-rose-500", dist: distPerStage }
         ];
 
         stages.forEach((stg) => {
@@ -1799,8 +1804,11 @@ function TrafficRouteMap({
                 <div class="bg-slate-900/90 border border-white/10 text-white rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-2 backdrop-blur-md">
                   <span class="w-2 h-2 rounded-full ${stg.dotColor} animate-ping"></span>
                   <div class="flex flex-col items-start leading-none text-left">
-                    <span class="text-[8.5px] font-black uppercase text-slate-400 tracking-widest">${stg.label}</span>
-                    <span class="text-[12px] font-black italic whitespace-nowrap mt-1 text-indigo-200">${stg.dur} dakika</span>
+                    <span class="text-[12px] font-black text-slate-300 mr-2">${stg.label}</span>
+                  </div>
+                  <div class="flex flex-col items-start leading-none text-left">
+                    <span class="text-[12px] font-black italic whitespace-nowrap text-indigo-200">${stg.dur} dk</span>
+                    <span class="text-[10px] font-bold text-emerald-400 mt-1">${stg.dist} km</span>
                   </div>
                 </div>
                 <div class="w-px h-2 bg-white/20"></div>
@@ -1867,5 +1875,6 @@ function TrafficRouteMap({
     />
   );
 }
+
 
 

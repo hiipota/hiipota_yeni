@@ -1,0 +1,151 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { 
+  LayoutDashboard, Scale, Award, Settings, 
+  BarChart3, FileText, AlertTriangle, ShieldAlert
+} from 'lucide-react';
+import { clsx } from 'clsx';
+import DisciplineDashboard from './components/DisciplineDashboard';
+import DisciplineList from './components/DisciplineList';
+import RewardList from './components/RewardList';
+import DisciplineSettings from './components/DisciplineSettings';
+import WhistleblowingList from './components/WhistleblowingList';
+import ReportsTab from './components/ReportsTab';
+
+type TabType = 'dashboard' | 'discipline' | 'rewards' | 'whistleblowing' | 'reports' | 'settings';
+
+interface DisciplineClientProps {
+  userRole: string;
+  tenantId?: string | null;
+  isEmployee: boolean;
+  isSuperAdımin: boolean;
+}
+
+export default function DisciplineClient({ userRole, tenantId, isEmployee, isSuperAdımin }: DisciplineClientProps) {
+  const [activeTab, setActiveTab] = useState<TabType>('dashboard');
+  const [activeFilter, setActiveFilter] = useState<any>(null);
+  const [selectedTenantId, setSelectedTenantId] = useState<string | null>(tenantId || (isSuperAdımin ? '' : null));
+  const [tenants, setTenants] = useState<{id: string, name: string}[]>([]);
+
+  useEffect(() => {
+    if (isSuperAdımin) {
+      fetch('/api/admin/tenants')
+        .then(res => res.json())
+        .then(data => {
+          if (data.tenants) setTenants(data.tenants);
+        })
+        .catch(console.error);
+    }
+  }, [isSuperAdımin]);
+
+  const tabs = [
+    { id: 'dashboard', label: 'Özet', icon: LayoutDashboard, show: true },
+    { id: 'discipline', label: 'Disiplin', icon: Scale, show: true },
+    { id: 'rewards', label: 'Ödüller', icon: Award, show: true },
+    { id: 'whistleblowing', label: 'Etik/İhbar', icon: ShieldAlert, show: !isEmployee },
+    { id: 'reports', label: 'Raporlar', icon: BarChart3, show: !isEmployee },
+    { id: 'settings', label: 'Ayarlar', icon: Settings, show: isSuperAdımin || userRole === 'COMPANY_ADMIN' }
+  ].filter(t => t.show);
+
+  const handleNavigate = (tab: string, filter?: any) => {
+    setActiveFilter(filter || null);
+    setActiveTab(tab as TabType);
+  };
+
+  return (
+    <div className="flex flex-col w-full h-full p-4 md:p-8 overflow-y-auto">
+      {/* Header & Tabs */}
+      <div className="flex flex-col gap-6 mb-8">
+        <div>
+          <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-slate-500 to-purple-400 tracking-tight flex items-center gap-3">
+            <Scale className="w-8 h-8 text-slate-500" />
+            Ödül & Disiplin Yönetimi
+          </h1>
+          <p className="text-slate-400 mt-2 text-sm max-w-2xl">
+            Personel ödül, uyarı, disiplin ve savunma süreçlerini KVKK'ya uygun şekilde uçtan uca yönetin.
+          </p>
+        </div>
+
+        {/* Super Adımin Tenant Selector */}
+        {isSuperAdımin && (
+          <div className="bg-slate-800/50 p-4 rounded-2xl border border-white/5 shadow-2xl backdrop-blur-xl mb-2 flex items-center gap-4">
+            <label className="text-sm font-bold text-slate-300">İşlem Yapılacak ŞŞirket:</label>
+            <select
+              value={selectedTenantId || ''}
+              onChange={(e) => setSelectedTenantId(e.target.value)}
+              className="bg-slate-900 border border-white/10 text-white text-sm rounded-xl px-4 py-2 focus:ring-2 focus:ring-slate-1000/50 focus:outline-none"
+            >
+              <option value="">Tüm ŞŞirketler (Global Raporlama)</option>
+              {tenants.map(t => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Custom Premium Tabs */}
+        {(!isSuperAdımin || selectedTenantId || selectedTenantId === '') && (
+          <div className="flex items-center gap-2 bg-slate-800/50 p-1.5 rounded-2xl w-fit border border-white/5 shadow-2xl backdrop-blur-xl">
+            {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => handleNavigate(tab.id)}
+                className={clsx(
+                  "flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-300 relative overflow-hidden",
+                  isActive 
+                    ? "text-white shadow-lg" 
+                    : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
+                )}
+              >
+                {isActive && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-1000 to-purple-500 opacity-20" />
+                )}
+                {isActive && (
+                  <div className="absolute inset-0 bg-slate-1000 opacity-10 blur-md" />
+                )}
+                <tab.icon className={clsx("w-4 h-4 z-10 relative", isActive ? "text-slate-500" : "")} />
+                <span className="z-10 relative tracking-wide">{tab.label}</span>
+                {isActive && (
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1/2 h-0.5 bg-slate-500 rounded-t-full shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+                )}
+              </button>
+            );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Content Area */}
+      <div className="flex-1 w-full bg-slate-900/40 rounded-3xl border border-white/5 shadow-2xl overflow-hidden relative">
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-slate-1000 via-purple-500 to-red-500 opacity-20" />
+        
+        <div className="p-6 h-full overflow-y-auto custom-scrollbar">
+          {(!isSuperAdımin || selectedTenantId || selectedTenantId === '') ? (
+            <>
+              {activeTab === 'dashboard' && <DisciplineDashboard isEmployee={isEmployee} tenantId={selectedTenantId} isSuperAdımin={isSuperAdımin} onNavigate={handleNavigate} />}
+              {activeTab === 'discipline' && <DisciplineList 
+            isEmployee={isEmployee} 
+            tenantId={selectedTenantId} 
+            isSuperAdımin={isSuperAdımin} 
+            initialFilter={activeFilter}
+            userRole={userRole}
+          />}
+              {activeTab === 'rewards' && <RewardList isEmployee={isEmployee} tenantId={selectedTenantId} isSuperAdımin={isSuperAdımin} />}
+              {activeTab === 'whistleblowing' && <WhistleblowingList tenantId={selectedTenantId} isSuperAdımin={isSuperAdımin} initialFilter={activeFilter} />}
+              {activeTab === 'reports' && <ReportsTab tenantId={selectedTenantId} isSuperAdımin={isSuperAdımin} onNavigate={handleNavigate} />}
+              {activeTab === 'settings' && <DisciplineSettings tenantId={selectedTenantId} tenants={tenants} />}
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-4">
+               <AlertTriangle className="w-16 h-16 opacity-30 text-orange-500" />
+               <p className="text-lg">Lütfen ixlemi sürdürmek için yukarıdan bir şŞirket seçin.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

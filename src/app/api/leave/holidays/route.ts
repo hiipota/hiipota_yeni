@@ -1,49 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
+import { resolveTenantId, canManageLeave } from "@/lib/leave-auth";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+    const tenantId = resolveTenantId(session, req);
+    if (!tenantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const tenantId = session.user.tenantId;
     const holidays = await prisma.publicHoliday.findMany({
       where: { tenantId },
       orderBy: { date: "asc" }
     });
 
-    return NextResponse.json({ holidays });
-  } catch (error) {
-    console.error("[GET /api/leave/holidays]", error);
-    return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
+    return NextResponse.json(holidays);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user || session.user.role !== "COMPANY_ADMIN") {
-      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
-    }
+    const tenantId = resolveTenantId(session, req);
+    if (!tenantId || !canManageLeave(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const tenantId = session.user.tenantId;
-    const { name, date, isRecurring } = await req.json();
-
+    const body = await req.json();
     const holiday = await prisma.publicHoliday.create({
       data: {
-        tenantId: tenantId!,
-        name,
-        date: new Date(date),
-        isRecurring: isRecurring ?? true,
-        year: isRecurring ? null : new Date(date).getFullYear()
+        tenantId,
+        name: body.name,
+        date: new Date(body.date),
+        isHalfDay: body.isHalfDay ?? false,
+        repeatsYearly: body.repeatsYearly ?? false
       }
     });
+    return NextResponse.json(holiday);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
 
-    return NextResponse.json({ holiday });
-  } catch (error) {
-    console.error("[POST /api/leave/holidays]", error);
-    return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    const tenantId = resolveTenantId(session, req);
+    if (!tenantId || !canManageLeave(session)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const url = new URL(req.url);
+    const id = url.searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
+
+    const existing = await prisma.publicHoliday.findFirst({ where: { id, tenantId } });
+    if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    await prisma.publicHoliday.delete({ where: { id } });
+    return NextResponse.json({ message: "Silindi" });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

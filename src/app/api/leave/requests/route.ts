@@ -81,9 +81,9 @@ export async function GET(req: NextRequest) {
     const isSuperAdmin = role === "SUPER_ADMIN" || (role === "ADMIN" && !tenantId);
     
     // Log for debugging
-    const fs = require('fs');
+    
     const logPrefix = `[${new Date().toISOString()}] REQ_DEBUG -> User: ${session.user.email}, Role: ${role}, isSuper: ${isSuperAdmin}, tenantId: ${tenantId}\n`;
-    fs.appendFileSync('requests_debug.log', logPrefix);
+    
 
     if (!tenantId && !isSuperAdmin) return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     const { searchParams } = new URL(req.url);
@@ -139,7 +139,7 @@ export async function GET(req: NextRequest) {
       where.endDate = { gte: today };
     }
 
-    fs.appendFileSync('requests_debug.log', `[DEBUG] Where Clause: ${JSON.stringify(where)}\n`);
+    
 
     const [requests, total] = await Promise.all([
       prisma.leaveRequest.findMany({
@@ -203,7 +203,7 @@ export async function GET(req: NextRequest) {
       return true;
     });
 
-    fs.appendFileSync('requests_debug.log', `[DEBUG] Success! Found ${uniqueRequests.length} unique records (originally ${requests.length}). Total: ${total}\n`);
+    
 
     const formattedRequests = uniqueRequests.map(r => {
       const year = new Date(r.startDate).getFullYear();
@@ -229,8 +229,8 @@ export async function GET(req: NextRequest) {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error: any) {
-    const fs = require('fs');
-    fs.appendFileSync('requests_debug.log', `[FATAL ERROR] ${error.message}\n${error.stack}\n`);
+    
+    
     console.error("[GET /api/leave/requests]", error);
     return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
   }

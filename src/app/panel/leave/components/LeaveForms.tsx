@@ -323,7 +323,7 @@ export function LeaveRequestDetail({ onClose, onPreviewDoc, requestId, onRefresh
 }
 
 // --- NewLeaveRequestForm ---
-export function NewLeaveRequestForm({ onClose, types }: any) {
+export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
   const [formData, setFormData] = useState({
     leaveTypeId: "",
     startDate: "",
@@ -332,10 +332,58 @@ export function NewLeaveRequestForm({ onClose, types }: any) {
     reason: "",
     selectedApproverId: ""
   });
+  const [requiredDays, setRequiredDays] = useState<number | null>(null);
+  const [calculating, setCalculating] = useState(false);
+
+  useEffect(() => {
+    if (formData.startDate && formData.endDate && formData.leaveTypeId) {
+      setCalculating(true);
+      fetch('/api/leave/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          startDate: formData.startDate,
+          endDate: formData.endDate,
+          leaveTypeId: formData.leaveTypeId
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.requiredDays !== undefined) {
+          setRequiredDays(data.requiredDays);
+        } else {
+          setRequiredDays(null);
+        }
+      })
+      .catch(() => setRequiredDays(null))
+      .finally(() => setCalculating(false));
+    } else {
+      setRequiredDays(null);
+    }
+  }, [formData.startDate, formData.endDate, formData.leaveTypeId]);
 
   const handleSubmit = async () => {
-    alert("Talep iletildi.");
-    onClose();
+    if (!formData.startDate || !formData.endDate || !formData.leaveTypeId || !formData.reason) {
+      alert("Lütfen tüm zorunlu alanları doldurun.");
+      return;
+    }
+    try {
+      const res = await fetch('/api/leave/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      if (res.ok) {
+        alert("Talep başarıyla iletildi.");
+        if (onRefresh) onRefresh();
+        onClose();
+      } else {
+        const d = await res.json();
+        alert(d.error || "Talebiniz iletilemedi.");
+      }
+    } catch (err) {
+      alert("Sistem hatası oluştu.");
+    }
   };
 
   return (
@@ -364,9 +412,21 @@ export function NewLeaveRequestForm({ onClose, types }: any) {
              <textarea value={formData.reason} onChange={e => setFormData({ ...formData, reason: e.target.value })} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold italic text-xs min-h-[100px]" placeholder="İzin gerekçesi..." />
           </div>
       </div>
+      
+      {requiredDays !== null && (
+        <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-center justify-between">
+          <span className="text-[11px] font-black text-indigo-400 uppercase italic">Hesaplanan Süre</span>
+          {calculating ? (
+             <span className="text-indigo-600 font-bold italic text-sm">Hesaplanıyor...</span>
+          ) : (
+             <span className="text-indigo-600 font-bold italic text-lg">{requiredDays} Gün</span>
+          )}
+        </div>
+      )}
+
       <div className="pt-8 flex gap-4">
           <button onClick={onClose} className="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl text-[11px] font-black uppercase italic">Vazgeç</button>
-          <button onClick={handleSubmit} className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl text-[11px] font-black uppercase italic shadow-xl shadow-indigo-600/30">Talebi Gönder</button>
+          <button onClick={handleSubmit} disabled={calculating} className="flex-1 py-4 bg-indigo-600 text-white rounded-2xl text-[11px] font-black uppercase italic shadow-xl shadow-indigo-600/30 disabled:opacity-50">Talebi Gönder</button>
       </div>
     </div>
   );

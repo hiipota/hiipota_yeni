@@ -1,17 +1,17 @@
-import { PrismaClient } from '@prisma/client';
+ï»¿import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
-const firstNames = ['Ali', 'Ayþe', 'Mehmet', 'Fatma', 'Mustafa', 'Zeynep', 'Ahmet', 'Elif', 'Emre', 'Merve', 'Hasan', 'Esra', 'Ýbrahim', 'Pýnar', 'Hüseyin', 'Büþra', 'Can', 'Ceren', 'Burak', 'Gizem'];
-const lastNames = ['Yýlmaz', 'Kaya', 'Demir', 'Çelik', 'Þahin', 'Yýldýz', 'Öztürk', 'Aydýn', 'Özdemir', 'Arslan', 'Doðan', 'Kýlýç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Þimþek', 'Polat'];
-const departments = ['IT', 'Ýnsan Kaynaklarý', 'Pazarlama', 'Satýþ', 'Finans', 'Operasyon', 'Ar-Ge', 'Lojistik'];
-const titles = ['Uzman', 'Müdür', 'Direktör', 'Asistan', 'Mühendis', 'Analist', 'Danýþman', 'Koordinatör'];
+const firstNames = ['Ali', 'Ayï¿½e', 'Mehmet', 'Fatma', 'Mustafa', 'Zeynep', 'Ahmet', 'Elif', 'Emre', 'Merve', 'Hasan', 'Esra', 'ï¿½brahim', 'Pï¿½nar', 'Hï¿½seyin', 'Bï¿½ï¿½ra', 'Can', 'Ceren', 'Burak', 'Gizem'];
+const lastNames = ['Yï¿½lmaz', 'Kaya', 'Demir', 'ï¿½elik', 'ï¿½ahin', 'Yï¿½ldï¿½z', 'ï¿½ztï¿½rk', 'Aydï¿½n', 'ï¿½zdemir', 'Arslan', 'Doï¿½an', 'Kï¿½lï¿½ï¿½', 'Aslan', 'ï¿½etin', 'Kara', 'Koï¿½', 'Kurt', 'ï¿½zkan', 'ï¿½imï¿½ek', 'Polat'];
+const departments = ['IT', 'ï¿½nsan Kaynaklarï¿½', 'Pazarlama', 'Satï¿½ï¿½', 'Finans', 'Operasyon', 'Ar-Ge', 'Lojistik'];
+const titles = ['Uzman', 'Mï¿½dï¿½r', 'Direktï¿½r', 'Asistan', 'Mï¿½hendis', 'Analist', 'Danï¿½ï¿½man', 'Koordinatï¿½r'];
 
 function randomItem(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
 async function simulate() {
-  console.log('Personel verileri güncelleniyor...');
+  console.log('Personel verileri gï¿½ncelleniyor...');
   
   const employees = await prisma.employee.findMany();
   const tenants = [...new Set(employees.map(e => e.tenantId))];
@@ -19,7 +19,7 @@ async function simulate() {
   for (const tenantId of tenants) {
     const tenantEmps = employees.filter(e => e.tenantId === tenantId);
     
-    // Rastgele 1-3 müdür belirle
+    // Rastgele 1-3 mï¿½dï¿½r belirle
     const managers = [];
     for (const emp of tenantEmps) {
       const isManager = Math.random() < 0.15 || managers.length === 0;
@@ -31,7 +31,7 @@ async function simulate() {
       if (!lName || lName === '-' || lName.trim() === '') lName = randomItem(lastNames);
       
       const dept = emp.department && emp.department !== '-' ? emp.department : randomItem(departments);
-      const title = emp.title && emp.title !== '-' ? emp.title : (isManager ? 'Müdür' : randomItem(titles.filter(t => t !== 'Müdür' && t !== 'Direktör')));
+      const title = emp.title && emp.title !== '-' ? emp.title : (isManager ? 'Mï¿½dï¿½r' : randomItem(titles.filter(t => t !== 'Mï¿½dï¿½r' && t !== 'Direktï¿½r')));
 
       if (isManager) managers.push(emp.id);
 
@@ -71,9 +71,10 @@ async function simulate() {
     }
   }
 
-  console.log('Simülasyon tamamlandý.');
+  console.log('Simï¿½lasyon tamamlandï¿½.');
 }
 
 simulate()
   .catch(console.error)
-  .finally(() => prisma.());
+  .finally(() => prisma.$disconnect());
+

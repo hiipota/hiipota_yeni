@@ -5608,3 +5608,24 @@ Unknown field `systemCode` for select statement on model `Employee`. Available o
 [2026-06-05T03:35:12.810Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: cmp2prmkk0000czmqnb8rjosq
 [DEBUG] Where Clause: {}
 [DEBUG] Success! Found 50 unique records (originally 50). Total: 766
+[2026-06-11T19:57:36.510Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 233
+[2026-06-11T20:05:01.303Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 233
+[2026-06-12T03:39:12.461Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 233
+[2026-06-14T13:55:32.972Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 233
+[2026-06-14T17:21:23.905Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {}
+[DEBUG] Success! Found 50 unique records (originally 50). Total: 233
+[2026-06-14T17:21:40.225Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 20 unique records (originally 20). Total: 99
+[2026-06-14T17:21:40.771Z] REQ_DEBUG -> User: superadmin@hiipota.com, Role: SUPER_ADMIN, isSuper: true, tenantId: null
+[DEBUG] Where Clause: {"OR":[{"status":{"in":["APPROVED","COMPLETED"]},"isSignedFormReceived":false},{"status":"CANCELLED","isCancelFormReceived":false}]}
+[DEBUG] Success! Found 20 unique records (originally 20). Total: 99

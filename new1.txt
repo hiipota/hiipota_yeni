@@ -1,0 +1,30 @@
+﻿    const startEnc = getYandexLoc(selectedStart);
+    const endEnc = getYandexLoc(selectedEnd);
+    let url = \https://yandex.com/map-widget/v1/?l=map,trf&mode=routes&rtext=${startEnc}~${endEnc}\;
+    
+    if (preferredCrossing !== "none") {
+      let viaStr = "";
+      if (preferredCrossing === "avrasya") viaStr = "41.003,29.020";
+      else if (preferredCrossing === "15temmuz") viaStr = "41.046,29.034";
+      else if (preferredCrossing === "fsm") viaStr = "41.091,29.062";
+      url = \https://yandex.com/map-widget/v1/?l=map,trf&mode=routes&rtext=${startEnc}~${viaStr}~${endEnc}\;
+    }
+    
+    let waypoints = '';
+    const sNameLower = (selectedStart + selectedEnd).toLowerCase();
+    if (sNameLower.includes('şile') || sNameLower.includes('sile')) {
+      waypoints = '~41.025,29.135~41.077,29.330';
+    }
+
+    if (waypoints) {
+      url = \https://yandex.com/map-widget/v1/?l=map,trf&mode=routes&rtext=${startEnc}${waypoints}~${endEnc}\;
+      if (preferredCrossing !== "none") {
+        let viaStr = "";
+        if (preferredCrossing === "avrasya") viaStr = "41.003,29.020";
+        else if (preferredCrossing === "15temmuz") viaStr = "41.046,29.034";
+        else if (preferredCrossing === "fsm") viaStr = "41.091,29.062";
+        url = \https://yandex.com/map-widget/v1/?l=map,trf&mode=routes&rtext=${startEnc}~${viaStr}${waypoints}~${endEnc}\;
+      }
+    }
+
+    setMapUrl(url);
