@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Mail, Save, Loader2, Server, Globe, CheckCircle, ShieldCheck, Eye, EyeOff, Building2, AtSign, Key } from "lucide-react";
+import { Mail, Save, Loader2, Server, Globe, CheckCircle, ShieldCheck, Eye, EyeOff, Building2, AtSign, Key, Plug } from "lucide-react";
 import ModuleBanner from "@/components/ModuleBanner";
 import { clsx } from "clsx";
 
@@ -29,6 +29,8 @@ export default function SmtpSettingsPage() {
   const [localSettings, setLocalSettings] = useState<Record<string, SmtpSettings>>({});
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<Record<string, { ok: boolean; message: string }>>({});
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -97,6 +99,40 @@ export default function SmtpSettingsPage() {
       console.error("Kaydetme hatası:", error);
     } finally {
       setTimeout(() => setUpdatingId(null), 2000);
+    }
+  };
+
+  const handleTest = async (tenantId: string) => {
+    setTestingId(tenantId);
+    setTestResult((prev) => {
+      const next = { ...prev };
+      delete next[tenantId];
+      return next;
+    });
+    try {
+      const res = await fetch("/api/admin/smtp-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantId,
+          smtpSettings: localSettings[tenantId],
+        }),
+      });
+      const data = await res.json();
+      setTestResult((prev) => ({
+        ...prev,
+        [tenantId]: {
+          ok: res.ok && data.success,
+          message: data.message || data.error || "Test tamamlandı",
+        },
+      }));
+    } catch {
+      setTestResult((prev) => ({
+        ...prev,
+        [tenantId]: { ok: false, message: "Bağlantı testi başarısız" },
+      }));
+    } finally {
+      setTestingId(null);
     }
   };
 
@@ -229,17 +265,49 @@ export default function SmtpSettingsPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button 
-                          onClick={() => handleSave(tenant.id)}
-                          disabled={isUpdating}
-                          className={clsx(
-                            "px-4 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all flex items-center gap-2 ml-auto",
-                            isUpdating ? "bg-emerald-500 text-white" : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 active:scale-95"
+                        <div className="flex flex-col items-end gap-2">
+                          {testResult[tenant.id] && (
+                            <span
+                              className={clsx(
+                                "text-[9px] font-bold max-w-[140px] text-right leading-tight",
+                                testResult[tenant.id].ok ? "text-emerald-600" : "text-rose-500"
+                              )}
+                            >
+                              {testResult[tenant.id].message}
+                            </span>
                           )}
-                        >
-                          {isUpdating ? <CheckCircle className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-                          {isUpdating ? "BAŞARILI" : "KAYDET"}
-                        </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleTest(tenant.id)}
+                              disabled={testingId === tenant.id}
+                              className={clsx(
+                                "px-3 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all flex items-center gap-2 border",
+                                testingId === tenant.id
+                                  ? "border-slate-200 text-slate-400"
+                                  : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                              )}
+                            >
+                              {testingId === tenant.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Plug className="w-3.5 h-3.5" />
+                              )}
+                              TEST
+                            </button>
+                            <button 
+                              onClick={() => handleSave(tenant.id)}
+                              disabled={isUpdating}
+                              className={clsx(
+                                "px-4 py-2.5 rounded-xl text-[10px] font-black uppercase italic transition-all flex items-center gap-2",
+                                isUpdating ? "bg-emerald-500 text-white" : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 active:scale-95"
+                              )}
+                            >
+                              {isUpdating ? <CheckCircle className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                              {isUpdating ? "BAŞARILI" : "KAYDET"}
+                            </button>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   );

@@ -102,6 +102,35 @@ export async function sendMail(
   }
 }
 
+/** SMTP bağlantısını doğrular (mail göndermeden). */
+export async function verifySmtpSettings(
+  settings?: SmtpSettings | null
+): Promise<MailSendResult> {
+  if (!settings?.host) {
+    return { success: false, error: "SMTP sunucu adresi tanımlı değil" };
+  }
+
+  if (DEV_MODE) {
+    console.log("📧 [SMTP TEST SİMÜLASYON]", settings.host);
+    return { success: true, simulated: true };
+  }
+
+  try {
+    const nodemailer = await import("nodemailer");
+    const transporter = nodemailer.createTransport({
+      host: settings.host,
+      port: settings.port,
+      secure: settings.secure,
+      auth: { user: settings.user, pass: settings.password },
+    });
+    await transporter.verify();
+    return { success: true };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Bağlantı hatası";
+    return { success: false, error: message };
+  }
+}
+
 // ── Mail Şablonları ──────────────────────────────────────────────────────────
 
 export function passwordResetTemplate(resetUrl: string, userName: string): string {

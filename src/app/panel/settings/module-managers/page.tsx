@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import TenantSelector from "@/components/TenantSelector";
 import { clsx } from "clsx";
+import { isModuleActiveForSettings } from "@/lib/settings-module-links";
 
 const MODULES = [
   { key: "employees", label: "Personel Yönetimi", icon: "👥", color: "blue" },
@@ -43,7 +44,7 @@ const MODULES = [
   { key: "crm", label: "Müşteri İlişkileri Yönetimi CRM", icon: "🤝", color: "indigo" },
   { key: "meetings", label: "Toplantı Yönetimi", icon: "📅", color: "sky" },
   { key: "exams", label: "Sınav Modülü", icon: "📝", color: "rose" },
-  { key: "training_needs", label: "Eğitim İhtiyaç Analizi", icon: "🧠", color: "purple" },
+  { key: "training-needs", label: "Eğitim İhtiyaç Analizi", icon: "🧠", color: "purple" },
   { key: "procedures", label: "Prosedür Modülü", icon: "📄", color: "indigo" },
   { key: "compliance", label: "Hukuki Uyum", icon: "🛡️", color: "slate" },
   { key: "approvals", label: "Onay Bekleyenler", icon: "⏱️", color: "amber" }
@@ -236,10 +237,15 @@ export default function ModuleManagersPage() {
             <>
               {(() => {
                 // Filter and sort the modules based on tenant configuration
-                const CORE_MODULES = ["employees", "leave", "tickets", "visitors", "reports", "approvals", "meetings", "training_needs", "procedures"];
-                const allowedModules = activeModules.length > 0 
-                  ? MODULES.filter(m => activeModules.includes(m.key) || CORE_MODULES.includes(m.key))
-                  : MODULES; // Fallback if no active modules defined
+                const MANAGER_ALWAYS_VISIBLE = [
+                  "employees", "leave", "tickets", "visitors", "reports",
+                  "approvals", "meetings", "training-needs", "procedures",
+                ];
+                const allowedModules = MODULES.filter(
+                  (m) =>
+                    MANAGER_ALWAYS_VISIBLE.includes(m.key) ||
+                    isModuleActiveForSettings(m.key, activeModules, false)
+                );
 
                 const sortedModules = [...allowedModules].sort((a, b) => {
                   const indexA = menuOrder.indexOf(a.key);

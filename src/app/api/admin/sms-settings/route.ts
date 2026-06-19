@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** GET /api/admin/sms-settings */
 export async function GET(req: NextRequest) {
@@ -66,6 +67,14 @@ export async function PUT(req: NextRequest) {
   await prisma.tenant.update({
     where: { id: tenantId },
     data: { smsSettings: JSON.stringify(smsSettings) },
+  });
+
+  await logSettingsChange({
+    tenantId,
+    userId: session.user.id,
+    area: "SMS",
+    summary: "SMS ayarları güncellendi",
+    changes: { provider: smsSettings?.provider, senderId: smsSettings?.senderId },
   });
 
   return NextResponse.json({ success: true });

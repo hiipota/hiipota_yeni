@@ -316,7 +316,7 @@ function Sidebar() {
           ...(isSuperAdmin ? [{ name: "Süper Admin Bilgileri", href: "/panel/admin/profile", icon: ShieldCheck }] : []),
           ...(isSuperAdmin || isCompanyAdmin ? [{ name: "Şirket Ayarları", href: "/panel/settings/company", icon: Building2 }] : []),
           ...(isSuperAdmin ? [{ name: "Yetki & İzin", href: "/panel/admin/permissions", icon: Shield }] : []),
-          ...(isSuperAdmin ? [{ name: "Şirket Yönetimi", href: "/panel/admin/tenants", icon: Building2 }] : []),
+          ...(isSuperAdmin ? [{ name: "Şirket Yönetimi", href: "/panel/settings/tenants", icon: Building2 }] : []),
           ...(isSuperAdmin ? [{ name: "Hata Ayıklama", href: "/panel/debug", icon: Bug }] : []),
         ].filter(Boolean)
       }] : [])

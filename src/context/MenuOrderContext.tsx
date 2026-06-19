@@ -29,7 +29,7 @@ export const DEFAULT_MENU_ORDER = [
   "crm",
   "meetings",
   "exams",
-  "training_needs",
+  "training-needs",
   "procedures"
 ];
 

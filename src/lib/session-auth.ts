@@ -1,4 +1,4 @@
-const MODULE_KEY_ALIASES: Record<string, string[]> = {
+export const MODULE_KEY_ALIASES: Record<string, string[]> = {
   training_needs: ["training-needs"],
   "training-needs": ["training_needs"],
 };

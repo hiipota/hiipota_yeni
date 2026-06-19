@@ -2,7 +2,14 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { TOGGLEABLE_MODULES, MENU_DEFINITIONS } from "@/lib/menu-definitions";
+import { useMenuOrder } from "@/context/MenuOrderContext";
+import {
+  MODULE_PACKAGES,
+  resolvePackageModules,
+  type ModulePackageId,
+} from "@/lib/module-packages";
 import { clsx } from "clsx";
 import { 
   Search, Settings2, ShieldCheck, ShieldAlert, 
@@ -32,6 +39,8 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
   const [newTenant, setNewTenant] = useState({ name: '', adminName: '', adminEmail: '', maxEmployees: '', licenseEnd: '' });
   const [isAdding, setIsAdding] = useState(false);
   const router = useRouter();
+  const { data: session, update: updateSession } = useSession();
+  const { refresh: refreshMenuOrder } = useMenuOrder();
 
   // Şirket Sıralaması ve Genişlikleri (Persistence)
   const [tenantOrder, setTenantOrder] = useState<string[]>([]);
@@ -118,7 +127,7 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
     };
   }, [resizing]);
 
-  const handleUpdate = async (id: string, updates: any) => {
+  const handleUpdate = async (id: string, updates: Record<string, unknown>) => {
     setSavingId(id);
     try {
       const res = await fetch(`/api/settings/tenants/${id}`, {
@@ -129,11 +138,56 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
       if (res.ok) {
         setTenants(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
         router.refresh();
+
+        if (updates.activeModules !== undefined && session?.user?.tenantId === id) {
+          await updateSession();
+          refreshMenuOrder();
+        }
       }
     } catch (err) {
       console.error(err);
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const saveAllTenants = async () => {
+    setGlobalSaving(true);
+    try {
+      const ownTenantId = session?.user?.tenantId;
+      let ownTenantUpdated = false;
+
+      await Promise.all(
+        tenants.map(async (t) => {
+          const res = await fetch(`/api/settings/tenants/${t.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              activeModules: t.activeModules,
+              maxEmployees: t.maxEmployees,
+              isActive: t.isActive,
+              licenseEnd: t.licenseEnd,
+              logoUrl: t.logoUrl,
+            }),
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.error || `${t.name} kaydedilemedi`);
+          }
+          if (t.id === ownTenantId) ownTenantUpdated = true;
+        })
+      );
+
+      if (ownTenantUpdated) {
+        await updateSession();
+        refreshMenuOrder();
+      }
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "Toplu kaydetme başarısız");
+    } finally {
+      setGlobalSaving(false);
     }
   };
 
@@ -172,6 +226,24 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
     }
     
     setTenants(prev => prev.map(t => t.id === tenantId ? { ...t, activeModules: JSON.stringify(modules) } : t));
+  };
+
+  const applyPackage = (tenantId: string, packageId: ModulePackageId) => {
+    const pkg = MODULE_PACKAGES.find((p) => p.id === packageId);
+    if (!pkg) return;
+    if (
+      !window.confirm(
+        `"${pkg.label}" paketi bu şirkete uygulanacak. Mevcut modül seçimi değişecek. Devam?`
+      )
+    ) {
+      return;
+    }
+    const modules = resolvePackageModules(packageId);
+    setTenants((prev) =>
+      prev.map((t) =>
+        t.id === tenantId ? { ...t, activeModules: JSON.stringify(modules) } : t
+      )
+    );
   };
 
   const getCompanyIcon = (name: string) => {
@@ -447,6 +519,22 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
                         );
                         case "moduleCount": return <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-lg">{visibleActiveModules.length}</span>;
                         case "save": return (
+                            <div className="flex flex-col items-center gap-1">
+                              <select
+                                className="text-[8px] font-bold uppercase bg-slate-100 dark:bg-slate-800 border-none rounded px-1 py-0.5 max-w-[88px]"
+                                defaultValue=""
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    applyPackage(t.id, e.target.value as ModulePackageId);
+                                    e.target.value = "";
+                                  }
+                                }}
+                              >
+                                <option value="">Paket...</option>
+                                {MODULE_PACKAGES.map((p) => (
+                                  <option key={p.id} value={p.id}>{p.label}</option>
+                                ))}
+                              </select>
                             <button 
                                 onClick={() => handleUpdate(t.id, { 
                                     activeModules: t.activeModules, 
@@ -464,6 +552,7 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
                                 {savingId === t.id ? <Check className="w-3 h-3" /> : <Save className="w-3 h-3" />}
                                 {savingId === t.id ? "OK" : "KAYDET"}
                             </button>
+                            </div>
                         );
                         default: return null;
                     }
@@ -485,18 +574,35 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
       </div>
 
       {/* Global Actions */}
-      <div className="p-4 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-white/10 flex justify-between items-center sticky bottom-0 z-40">
-        <div className="flex gap-6 items-center">
+      <div className="p-4 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-white/10 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4 sticky bottom-0 z-40">
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
             <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
-                <span className="text-[10px] font-black text-slate-500 uppercase italic">Tüm Değişiklikler İçin Sağdaki Global Butonu Kullanın</span>
+                <span className="text-[10px] font-black text-slate-500 uppercase italic">Değişiklikleri kaydetmeyi unutmayın</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <span className="text-[10px] font-black text-slate-400 uppercase self-center">Paket:</span>
+              {MODULE_PACKAGES.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  title={pkg.description}
+                  onClick={() => {
+                    if (orderedTenants.length !== 1) {
+                      alert("Paket uygulamak için tabloda tek şirket görünür olmalı veya şirket satırındaki paket menüsünü kullanın.");
+                      return;
+                    }
+                    applyPackage(orderedTenants[0].id, pkg.id);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-[10px] font-black uppercase text-indigo-600 hover:bg-indigo-50 transition-colors"
+                >
+                  {pkg.label}
+                </button>
+              ))}
             </div>
         </div>
         <button 
-            onClick={() => {
-                setGlobalSaving(true);
-                setTimeout(() => setGlobalSaving(false), 2000);
-            }}
+            onClick={saveAllTenants}
             disabled={globalSaving}
             className="px-8 py-3 bg-indigo-600 text-white rounded-2xl text-xs font-black uppercase italic shadow-xl shadow-indigo-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
         >

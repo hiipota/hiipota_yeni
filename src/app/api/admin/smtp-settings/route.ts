@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** GET /api/admin/smtp-settings */
 export async function GET(req: NextRequest) {
@@ -76,6 +77,14 @@ export async function PUT(req: NextRequest) {
   await prisma.tenant.update({
     where: { id: tenantId },
     data: { smtpSettings: JSON.stringify(finalSettings) },
+  });
+
+  await logSettingsChange({
+    tenantId,
+    userId: session.user.id,
+    area: "SMTP",
+    summary: "SMTP ayarları güncellendi",
+    changes: { host: finalSettings.host, port: finalSettings.port, fromEmail: finalSettings.fromEmail },
   });
 
   return NextResponse.json({ success: true });

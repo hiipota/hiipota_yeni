@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 export async function PATCH(
   request: Request,
@@ -31,6 +32,24 @@ export async function PATCH(
       where: { id: params.id },
       data: updateData,
     });
+
+    if (updateData.activeModules !== undefined) {
+      await logSettingsChange({
+        tenantId: params.id,
+        userId: session.user.id,
+        area: "TENANT_MODULES",
+        summary: "Şirket modül listesi güncellendi",
+        changes: { activeModules: updateData.activeModules },
+      });
+    } else {
+      await logSettingsChange({
+        tenantId: params.id,
+        userId: session.user.id,
+        area: "TENANT",
+        summary: "Şirket ayarları güncellendi",
+        changes: updateData,
+      });
+    }
 
     return NextResponse.json(tenant);
   } catch (error) {

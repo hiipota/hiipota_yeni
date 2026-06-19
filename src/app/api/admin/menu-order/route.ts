@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logSystem } from "@/lib/system-logger";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 // Varsayılan menü sırası (sabit tanımlı)
 const DEFAULT_MENU_ORDER = [
@@ -31,7 +32,7 @@ const DEFAULT_MENU_ORDER = [
   "crm",
   "meetings",
   "exams",
-  "training_needs",
+  "training-needs",
   "procedures"
 ];
 
@@ -145,6 +146,15 @@ export async function PUT(req: NextRequest) {
       level: "DETAILED",
       data: { action: "BULK_UPDATE_MENU_ORDER", menuOrder: filtered }
     });
+    if (session.user.tenantId) {
+      await logSettingsChange({
+        tenantId: session.user.tenantId,
+        userId: session.user.id,
+        area: "MENU_ORDER",
+        summary: "Menü sırası tüm şirketlere uygulandı",
+        changes: { menuOrder: filtered },
+      });
+    }
   } else {
     // Tek şirkete uygula
     await prisma.tenant.update({
@@ -159,6 +169,13 @@ export async function PUT(req: NextRequest) {
       type: "AUDIT",
       level: "BASIC",
       data: { action: "UPDATE_MENU_ORDER", tenantId, menuOrder: filtered }
+    });
+    await logSettingsChange({
+      tenantId: tenantId!,
+      userId: session.user.id,
+      area: "MENU_ORDER",
+      summary: "Menü sırası güncellendi",
+      changes: { menuOrder: filtered },
     });
   }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** GET /api/admin/security-settings */
 export async function GET(req: NextRequest) {
@@ -71,6 +72,14 @@ export async function PUT(req: NextRequest) {
       ...(passwordExpiryDays !== undefined && { passwordExpiryDays: Number(passwordExpiryDays) }),
       ...(maxFailedAttempts !== undefined && { maxFailedAttempts: Number(maxFailedAttempts) }),
     },
+  });
+
+  await logSettingsChange({
+    tenantId: targetTenantId,
+    userId: session.user.id,
+    area: "SECURITY",
+    summary: "Güvenlik ayarları güncellendi",
+    changes: { lockoutDurationMinutes, passwordExpiryDays, maxFailedAttempts },
   });
 
   return NextResponse.json({ success: true, tenant: updated });

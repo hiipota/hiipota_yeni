@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** GET /api/admin/idle-timeout
  * SuperAdmin → tüm şirketlerin listesi + süreleri
@@ -117,6 +118,14 @@ export async function PUT(req: NextRequest) {
       idleTimeoutChangedBy: true,
       idleTimeoutChangedAt: true,
     },
+  });
+
+  await logSettingsChange({
+    tenantId: targetTenantId,
+    userId: session.user.id,
+    area: "IDLE_TIMEOUT",
+    summary: "Oturum süresi güncellendi",
+    changes: { idleTimeoutMinutes: Number(minutes) },
   });
 
   return NextResponse.json({ success: true, tenant: updated });

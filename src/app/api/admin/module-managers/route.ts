@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 export async function GET(req: NextRequest) {
   try {
@@ -47,6 +48,14 @@ export async function POST(req: NextRequest) {
     await prisma.tenant.update({
       where: { id: targetTenantId },
       data: { moduleManagers: JSON.stringify(body.moduleManagers) }
+    });
+
+    await logSettingsChange({
+      tenantId: targetTenantId,
+      userId: session.user.id,
+      area: "MODULE_MANAGERS",
+      summary: "Modül sorumluları güncellendi",
+      changes: { moduleManagers: body.moduleManagers },
     });
 
     return NextResponse.json({ success: true });
