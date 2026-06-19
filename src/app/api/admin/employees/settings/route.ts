@@ -4,14 +4,23 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_EMPLOYEE_FIELDS } from "@/lib/employee-fields";
 
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_EMPLOYEE_FIELDS } from "@/lib/employee-fields";
+import { isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
+
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
-  const tenantId = searchParams.get("tenantId") || session.user.tenantId;
-
-  if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+  const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tenantId = scope.tenantId;
 
   const tenant = await (prisma.tenant as any).findUnique({
     where: { id: tenantId },
@@ -35,14 +44,16 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || !["SUPER_ADMIN", "COMPANY_ADMIN"].includes(session.user.role)) {
+  if (!session || !isTenantAdmin(session)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { tenantId, config } = await req.json();
-  const targetTenantId = tenantId || session.user.tenantId;
-
-  if (!targetTenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+  const scope = resolveScopedTenantId(session, tenantId);
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const targetTenantId = scope.tenantId;
 
   await (prisma.tenant as any).update({
     where: { id: targetTenantId },

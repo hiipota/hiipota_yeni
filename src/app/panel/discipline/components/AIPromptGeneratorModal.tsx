@@ -20,8 +20,8 @@ export default function AIPromptGeneratorModal({ isOpen, onClose, type, recordDe
 
   const generatePrompt = () => {
     if (type === 'defense_request') {
-      return `Bir İİnsan Kaynaklarıı Uzmanı olarak axağıdaki olay için çalışandan savunma talep eden resmi bir yazı hazırla. 
-Yazı, 4857 sayılı İş Kanunu'na uygun, objektif ve net bir dilde oÖlümalıdır. Çalışanın savunmasını sunması için belirli bir süre veriÖlümelidir.
+      return `Bir İnsan Kaynakları Uzmanı olarak aşağıdaki olay için çalışandan savunma talep eden resmi bir yazı hazırla. 
+Yazı, 4857 sayılı İş Kanunu'na uygun, objektif ve net bir dilde olmalıdır. Çalışanın savunmasını sunması için belirli bir süre verilmelidir.
 
 Olay Tarihi: ${recordDetails?.incidentDate || '[Tarih eklenecek]'}
 Olay Konusu: ${recordDetails?.categoryName || '[Konu eklenecek]'}
@@ -31,8 +31,8 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
     }
 
     if (type === 'discipline_decision') {
-      return `Bir İİnsan Kaynaklarıı Uzmanı olarak axağıdaki olay ve alınan savunma neticesinde verilecek disiplin kararı (Uyarı/Kınama vb.) için resmi bir bildirim yazısı hazırla. 
-Yazı, 4857 sayılı İş Kanunu'na uygun oÖlümalı ve personelin özlük dosyasına eklenebilecek formatta oÖlümalıdır.
+      return `Bir İnsan Kaynakları Uzmanı olarak aşağıdaki olay ve alınan savunma neticesinde verilecek disiplin kararı (Uyarı/Kınama vb.) için resmi bir bildirim yazısı hazırla. 
+Yazı, 4857 sayılı İş Kanunu'na uygun olmalı ve personelin özlük dosyasına eklenebilecek formatta olmalıdır.
 
 Olay Tarihi: ${recordDetails?.incidentDate || '[Tarih eklenecek]'}
 Olay Konusu: ${recordDetails?.categoryName || '[Konu eklenecek]'}
@@ -59,14 +59,14 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
       try {
         if (recordDetails?.attachments) {
           currentAttachments = typeof recordDetails.attachments === 'string' 
-            ? JSON.pçağrısıe(recordDetails.attachments) 
+            ? JSON.parse(recordDetails.attachments) 
             : recordDetails.attachments;
         }
       } catch (e) {}
 
       const combinedAttachments = [...currentAttachments, ...attachments];
       
-      const newStatus = type === 'defense_request' ? 'DEFENSEÇ_REQUESTED' : 'DECISION_GIVEN';
+      const newStatus = type === 'defense_request' ? 'DEFENSE_REQUESTED' : 'DECISION_GIVEN';
 
       const res = await fetch(`/api/discipline/${recordDetails.id}`, {
         method: 'PUT',
@@ -82,10 +82,10 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
         if (onSuccess) onSuccess();
         onClose();
       } else {
-        alert("Güncelleme sırasında hata oluxtu.");
+        alert("Güncelleme sırasında hata oluştu.");
       }
     } catch (e) {
-      alert("Hata oluxtu.");
+      alert("Hata oluştu.");
     } finally {
       setLoading(false);
     }
@@ -95,11 +95,11 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="bg-slate-900 border border-slate-1000/30 rounded-2xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden">
+      <div className="bg-slate-900 border border-slate-100/30 rounded-2xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/5 bg-gradient-to-r from-slate-1000/10 to-transparent">
+        <div className="flex items-center justify-between p-6 border-b border-white/5 bg-gradient-to-r from-slate-100/10 to-transparent">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-1000/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-slate-100/20 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-slate-500" />
             </div>
             <div>
@@ -118,11 +118,11 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
             <textarea
               readOnly
               value={promptText}
-              className="w-full h-40 bg-slate-950 border border-white/10 rounded-xl p-4 text-slate-300 font-mono text-sm resize-none focus:outline-none focus:border-slate-1000/50"
+              className="w-full h-40 bg-slate-950 border border-white/10 rounded-xl p-4 text-slate-300 font-mono text-sm resize-none focus:outline-none focus:border-slate-100/50"
             />
             <button
               onClick={handleCopy}
-              className="absolute top-4 right-4 bg-slate-800 hover:bg-slate-1000 text-white px-4 py-2 rounded-lg font-bold shadow-lg shadow-slate-1000/20 transition-all flex items-center gap-2"
+              className="absolute top-4 right-4 bg-slate-800 hover:bg-slate-100 text-white px-4 py-2 rounded-lg font-bold shadow-lg shadow-slate-100/20 transition-all flex items-center gap-2"
             >
               {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copied ? 'Kopyalandı!' : 'Kopyala'}
@@ -133,8 +133,8 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
             <h4 className="text-sm font-bold text-blue-400 mb-1">Nasıl Kullanılır?</h4>
             <ol className="text-sm text-slate-300 space-y-1 list-decimal list-inside">
               <li>Yukarıdaki <strong>Kopyala</strong> butonuna tıklayın ve YZ aracına yapıştırın.</li>
-              <li>YZ'nin ürettiği resmi yazının PDF/DOCX halini bilgisayarınıza kaydıedin.</li>
-              <li>Axağıdaki alana bu dosyayı sürükleyip bırakarak sisteme yükleyin.</li>
+              <li>YZ'nin ürettiği resmi yazının PDF/DOCX halini bilgisayarınıza kaydedin.</li>
+              <li>Aşağıdaki alana bu dosyayı sürükleyip bırakarak sisteme yükleyin.</li>
               <li>"Axamayı Güncelle" diyerek süreci ilerletin.</li>
             </ol>
           </div>
@@ -154,7 +154,7 @@ Lütfen sonucu sadece kopyalayıp kullanabileceğim bir metin formatında ver.`;
           {/* Dosya / Kanıt Ekleme */}
           <div className="bg-slate-900/50 p-5 rounded-2xl border border-white/5 space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-slate-1000/20 flex items-center justify-center text-slate-500">
+              <div className="w-8 h-8 rounded-lg bg-slate-100/20 flex items-center justify-center text-slate-500">
                 📄
               </div>
               {type === 'defense_request' ? 'Savunma Talep Evrakı Yükle' : 'Karar Evrakı Yükle'}

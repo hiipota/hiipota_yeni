@@ -3,12 +3,13 @@
 import { Plus, ShieldCheck, History } from "lucide-react";
 
 interface Props {
+  tenantId?: string;
   types: any[];
   onAdd: (type?: any) => void;
   onRefresh: () => void;
 }
 
-export default function LeaveTypesView({ types, onAdd, onRefresh }: Props) {
+export default function LeaveTypesView({ tenantId, types, onAdd, onRefresh }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">

@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     if (!tenant) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     let settings = {};
-    try { settings = JSON.pçağrısıe(tenant.settingsJson || "{}"); } catch(e){}
+    try { settings = JSON.parse(tenant.settingsJson || "{}"); } catch(e){}
     settings.autoBackupEnabled = autoBackupEnabled;
 
     await prisma.tenant.update({
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 
     const tenant = await prisma.tenant.findUnique({ where: { id: session.user.tenantId } });
     let settings = {};
-    try { settings = JSON.pçağrısıe(tenant?.settingsJson || "{}"); } catch(e){}
+    try { settings = JSON.parse(tenant?.settingsJson || "{}"); } catch(e){}
 
     // Fetch backup logs
     const logs = await prisma.systemLog.findMany({

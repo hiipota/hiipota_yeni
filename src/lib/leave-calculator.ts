@@ -5,7 +5,8 @@ export async function calculateRequiredDays(
   startDate: Date,
   endDate: Date,
   tenantId: string,
-  leaveTypeId: string
+  leaveTypeId: string,
+  employeeId?: string
 ): Promise<number> {
   if (endDate < startDate) {
     throw new Error("Bitiş tarihi başlangıç tarihinden önce olamaz.");
@@ -17,6 +18,11 @@ export async function calculateRequiredDays(
 
   const holidays = await prisma.publicHoliday.findMany({ where: { tenantId } });
 
+  let employee = null;
+  if (employeeId) {
+    employee = await prisma.employee.findUnique({ where: { id: employeeId } });
+  }
+
   const workOnSaturday = config?.workOnSaturday ?? false;
   const countsWeekends = type.countsWeekends ?? false;
   
@@ -27,6 +33,11 @@ export async function calculateRequiredDays(
   for (let i = 0; i <= totalDuration; i++) {
     const isSun = isSunday(currentDate);
     const isSat = isSaturday(currentDate);
+
+    // Doğum Günü Kontrolü
+    const isBirthday = employee?.birthDate && 
+      getMonth(employee.birthDate) === getMonth(currentDate) && 
+      getDate(employee.birthDate) === getDate(currentDate);
 
     // Tatil kontrolü
     let holidayMatch = null;
@@ -44,7 +55,9 @@ export async function calculateRequiredDays(
       }
     }
 
-    if (isSun) {
+    if (isBirthday) {
+      totalDays += 0; // Doğum günü ücretsiz (bakiyeden düşmez)
+    } else if (isSun) {
       totalDays += countsWeekends ? 1 : 0;
     } else if (isSat) {
       if (countsWeekends) {
@@ -55,7 +68,7 @@ export async function calculateRequiredDays(
     } else {
       // Hafta içi
       if (holidayMatch) {
-        totalDays += 0; // Tam gün tatil (isHalfDay schema'da yok)
+        totalDays += holidayMatch.isHalfDay ? 0.5 : 0;
       } else {
         totalDays += 1;
       }

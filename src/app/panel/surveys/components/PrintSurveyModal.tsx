@@ -8,7 +8,7 @@ export function PrintSurveyModal({ surveys, onClose, onPrint }: any) {
   const [printSet, setPrintSet] = useState("all");
   const [withWatermark, setWithWatermark] = useState(false);
 
-  const activeSurveys = surveys.filter((s: any) => s.status === "ACTIVE" || s.status === "DRAFT" || s.status === "CLOSE!D"); // or just all surveys
+  const activeSurveys = surveys.filter((s: any) => s.status === "ACTIVE" || s.status === "DRAFT" || s.status === "CLOSED"); // or just all surveys
 
   const handlePrint = () => {
     const targetId = selectedSurvey || "all-questions";
@@ -40,7 +40,7 @@ export function PrintSurveyModal({ surveys, onClose, onPrint }: any) {
             <select
               value={selectedSurvey}
               onChange={(e) => setSelectedSurvey(e.target.value)}
-              className="w-full h-12 px-4 rounded-xl border-slate-200 bg-slate-50 text-sm focus:ring-2 focus:ring-slate-1000 focus:border-slate-1000 outline-none transition-all"
+              className="w-full h-12 px-4 rounded-xl border-slate-200 bg-slate-50 text-sm focus:ring-2 focus:ring-slate-100 focus:border-slate-100 outline-none transition-all"
             >
               <option value="">Tüm Soru Bankasını Yazdır</option>
               {activeSurveys.map((s: any) => (

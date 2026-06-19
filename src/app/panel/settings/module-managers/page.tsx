@@ -68,17 +68,15 @@ export default function ModuleManagersPage() {
   const isCompanyAdmin = session?.user?.role === "COMPANY_ADMIN";
   const isAdmin = isSuperAdmin || isCompanyAdmin;
 
-  // 1. İlk Yüklemede Şirketi Belirle (Sadece bir kez)
+  // URL ve oturumdan şirket seçimini senkronize et
   useEffect(() => {
-    if (authStatus === "authenticated" && session?.user && selectedTenantId === null) {
-      const urlTenantId = searchParams.get("tenantId");
-      if (isSuperAdmin) {
-        if (urlTenantId) setSelectedTenantId(urlTenantId);
-      } else if (isCompanyAdmin) {
-        setSelectedTenantId(session.user.tenantId || null);
-      }
+    if (authStatus !== "authenticated" || !session?.user) return;
+    if (isSuperAdmin) {
+      setSelectedTenantId(searchParams.get("tenantId"));
+    } else if (isCompanyAdmin) {
+      setSelectedTenantId(session.user.tenantId || null);
     }
-  }, [authStatus, session, isSuperAdmin, isCompanyAdmin]);
+  }, [authStatus, session, isSuperAdmin, isCompanyAdmin, searchParams]);
 
   // 2. Şirket Değiştiğinde Veriyi Çek
   useEffect(() => {
@@ -202,18 +200,10 @@ export default function ModuleManagersPage() {
 
         {isSuperAdmin && (
           <div className="bg-slate-900 p-2.5 rounded-[2rem] shadow-2xl ring-4 ring-indigo-50">
-            <TenantSelector 
-              selectedTenantId={selectedTenantId} 
-              onSelect={(id) => {
-                setSelectedTenantId(id);
-                const url = new URL(window.location.href);
-                if (id) {
-                  url.searchParams.set("tenantId", id);
-                } else {
-                  url.searchParams.delete("tenantId");
-                }
-                window.history.replaceState({}, "", url.toString());
-              }} 
+            <TenantSelector
+              selectedTenantId={selectedTenantId}
+              syncToUrl
+              onSelect={setSelectedTenantId}
             />
           </div>
         )}

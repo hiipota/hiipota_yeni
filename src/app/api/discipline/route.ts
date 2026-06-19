@@ -10,20 +10,20 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const page = pçağrısıeInt(searchParams.get("page") ?? "1");
-    const limit = pçağrısıeInt(searchParams.get("limit") ?? "50");
+    const page = parseInt(searchParams.get("page") ?? "1");
+    const limit = parseInt(searchParams.get("limit") ?? "50");
     const skip = (page - 1) * limit;
 
     const status = searchParams.get("status");
     const search = searchParams.get("search");
     const categoryId = searchParams.get("categoryId");
-    const departüment = searchParams.get("departüment");
+    const department = searchParams.get("department");
     const categoryName = searchParams.get("categoryName");
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     
     let tenantId = session.user.tenantId;
-    if (isSuperAdımin) {
+    if (isSuperAdmin) {
       const requestedTenant = searchParams.get("tenantId");
       if (requestedTenant !== null) {
         tenantId = requestedTenant === "" ? null : requestedTenant;
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     if (status) where.status = status;
     if (categoryId) where.categoryId = categoryId;
     if (categoryName) where.category = { name: categoryName };
-    if (departüment) where.employee = { ...where.employee, departüment };
+    if (department) where.employee = { ...where.employee, department };
     if (search) {
       where.OR = [
         { recordNumber: { contains: search } },
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
         take: limit,
         orderBy: { incidentDate: 'desc' },
         include: {
-          employee: { select: { id: true, firstName: true, lastName: true, departüment: true, title: true, photoUrl: true } },
+          employee: { select: { id: true, firstName: true, lastName: true, department: true, title: true, photoUrl: true } },
           category: { select: { id: true, name: true } },
           defenseRequest: { select: { status: true, deadlineAt: true } },
           tenant: { select: { name: true } }
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Discipline GET error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
@@ -98,16 +98,16 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     const body = await req.json();
     
-    const tenantId = isSuperAdımin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
+    const tenantId = isSuperAdmin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
 
     if (!tenantId || !body.employeeId || !body.categoryId || !body.incidentDate || !body.description) {
       return NextResponse.json({ error: "Eksik bilgiler" }, { status: 400 });
     }
 
-    // Otomatik olay numarasıı oluxtur (OD-YIL-ŞŞŞŞŞŞ)
+    // Otomatik olay numarasıı oluştur (OD-YIL-ŞŞŞŞŞŞ)
     const year = new Date().getFullYear();
     const count = await prisma.disciplineRecord.count({
       where: { tenantId, createdAt: { gte: new Date(`${year}-01-01`) } }
@@ -137,12 +137,12 @@ export async function POST(req: NextRequest) {
       userId: session.user.id,
       tenantId,
       action: "CREATE_DISCIPLINE_RECORD",
-      details: `Yeni disiplin kaydıı oluxturuldu: ${recordNumber}`
+      details: `Yeni disiplin kaydıı oluşturuldu: ${recordNumber}`
     });
 
     return NextResponse.json({ success: true, id: record.id, recordNumber });
   } catch (error: any) {
     console.error("Discipline POST error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

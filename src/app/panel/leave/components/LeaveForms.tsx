@@ -211,11 +211,18 @@ export function LeaveRequestDetail({ onClose, onPreviewDoc, requestId, onRefresh
                </div>
             </div>
             
-            {showPrintButton && (
-              <button onClick={() => window.open(`/panel/leave/print/${request.id}`, "_blank")} className="p-3 bg-white rounded-2xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm flex items-center gap-2 text-[10px] font-black uppercase italic border border-slate-100">
+            <div className="flex gap-2">
+             {showPrintButton && onPreviewDoc && (
+              <button onClick={() => onPreviewDoc(`/panel/leave/print/${request.id}?preview=true`)} className="p-3 bg-white rounded-2xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm flex items-center gap-2 text-[10px] font-black uppercase italic border border-slate-100">
+                 <FileText className="w-4 h-4" /> Belge Önizleme
+              </button>
+             )}
+             {showPrintButton && (
+              <button onClick={() => window.open(`/panel/leave/print/${request.id}`, "_blank")} className="p-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 transition-all shadow-sm flex items-center gap-2 text-[10px] font-black uppercase italic border border-indigo-500">
                  <Printer className="w-4 h-4" /> Yazdır
               </button>
-            )}
+             )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 text-[11px] font-black uppercase italic">

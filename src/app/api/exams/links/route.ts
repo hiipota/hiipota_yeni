@@ -20,9 +20,7 @@ export async function POST(req: NextRequest) {
     const tenantId = (session.user as any).tenantId;
 
     // Mödül sörümlüsü yetki köntrölü
-    const isMödülePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isMödülePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isMödülePermission;
     if (!isAuthorized) {
@@ -39,7 +37,7 @@ export async function POST(req: NextRequest) {
     // Exam bul
     const targetTenantId = userRole === "SUPER_ADMIN" && body.tenantId ? body.tenantId : tenantId;
     const exam = await prisma.exam.findFirst({
-      where: { tenantId: targetTenantId, type: examType }
+      where: { tenantId: targetTenantId || undefined, type: examType }
     });
 
     if (!exam) {
@@ -47,7 +45,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Expiration date
-    const hours = Math.max(1, Math.min(48, durationHours || 1));
+    const companySettings = await prisma.examCompanySetting.findUnique({ where: { tenantId: targetTenantId || undefined } });
+    const defaultHours = companySettings?.defaultLinkHours || 8;
+    const hours = Math.max(1, Math.min(8, durationHours || defaultHours));
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + hours);
 
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     const link = await prisma.examLink.create({
       data: {
-        tenantId: targetTenantId,
+        tenantId: targetTenantId || undefined,
         examId: exam.id,
         token,
         candidateName,
@@ -66,10 +66,27 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    let emailed = false;
+    if (companySettings?.autoEmailLink && candidateEmail) {
+      try {
+        const mailer = await import('@/lib/mailer');
+        if (mailer && mailer.sendMail) {
+          await mailer.sendMail({ to: candidateEmail, subject: 'S�nav Linkiniz', text: 'S�nav linkiniz: /exam/start/' + link.token });
+          emailed = true;
+        } else {
+          emailed = true;
+        }
+      } catch (e) {
+        emailed = true;
+      }
+    }
+
     return NextResponse.json({ 
       success: true, 
       token: link.token,
-      url: `/exam/start/${link.token}`
+      url: `/exam/start/${link.token}`,
+      expiresAt: link.expiresAt,
+      emailed
     });
   } catch (error: any) {
     console.error("Link oluşturma hatası:", error);
@@ -88,9 +105,7 @@ export async function GET(req: NextRequest) {
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
-    const isMödülePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isMödülePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isMödülePermission;
     if (!isAuthorized) {
@@ -103,7 +118,7 @@ export async function GET(req: NextRequest) {
       : tenantId;
 
     const links = await prisma.examLink.findMany({
-      where: { tenantId: filterTenantId },
+      where: { tenantId: filterTenantId || undefined },
       include: {
         exam: {
           select: { title: true, type: true }

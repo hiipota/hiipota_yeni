@@ -535,7 +535,7 @@ export default function MeetingDetailPage({ params }: { params: Promise<{ id: st
                   <span className="text-[9px] text-slate-400 font-black uppercase tracking-widest block">DIŞ KATILIMCILAR ({externalParts.length})</span>
                   <div className="space-y-1.5">
                     {externalParts.map((email: string, idx: number) => (
-                      <div key={idx} className="flex items-center gap-2 text-[10px] font-bold text-slate-650 dark:text-slate-350 p-2 bg-slate-50 dark:bg-slate-950 rounded-xl">
+                      <div key={idx} className="flex items-center gap-2 text-[10px] font-bold text-slate-600 dark:text-slate-350 p-2 bg-slate-50 dark:bg-slate-950 rounded-xl">
                         <div className="w-2 h-2 rounded-full bg-indigo-500" />
                         <span className="truncate">{email}</span>
                       </div>

@@ -8,13 +8,13 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
     if (!tenantId) {
-      return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     }
 
     const users = await prisma.user.findMany({
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(users);
   } catch (error) {
     console.error("GET users error:", error);
-    return NextResponse.json({ error: "Kullanıcılar yüklenirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Kullanıcılar yüklenirken hata oluştu" }, { status: 500 });
   }
 }
 
@@ -42,13 +42,13 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
     if (!tenantId) {
-      return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     }
 
     const limitStatus = await checkGameLimits(userId, tenantId);
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     const { opponentId } = body;
 
     if (!opponentId) {
-      return NextResponse.json({ error: "Rakip seçiÖlümedi" }, { status: 400 });
+      return NextResponse.json({ error: "Rakip seçilmedi" }, { status: 400 });
     }
 
     if (opponentId === "COMPUTER") {
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, game });
   } catch (error) {
     console.error("POST invite error:", error);
-    return NextResponse.json({ error: "Davet gönderilirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Davet gönderilirken hata oluştu" }, { status: 500 });
   }
 }
 
@@ -116,13 +116,13 @@ export async function PUT(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
     if (!tenantId) {
-      return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     }
 
     const body = await req.json();
@@ -141,7 +141,7 @@ export async function PUT(req: NextRequest) {
     }
 
     if (game.player2Id !== userId || game.status !== "PENDING") {
-      return NextResponse.json({ error: "Geçersiz ixlem" }, { status: 400 });
+      return NextResponse.json({ error: "Geçersiz işlem" }, { status: 400 });
     }
 
     if (action === "ACCEPT") {
@@ -174,6 +174,6 @@ export async function PUT(req: NextRequest) {
     }
   } catch (error) {
     console.error("PUT invite error:", error);
-    return NextResponse.json({ error: "İşlem yapılırken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "İşlem yapılırken hata oluştu" }, { status: 500 });
   }
 }

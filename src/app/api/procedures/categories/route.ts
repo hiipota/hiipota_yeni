@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { MANAGE_ROLES, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 function slugify(text: string) {
   return text
@@ -19,11 +20,11 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
-
-    if (!tenantId) {
-      return NextResponse.json({ error: "Şirket bilgisi eksik" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
     }
+    const tenantId = scope.tenantId;
 
     const categories = await prisma.procedureCategory.findMany({
       where: { tenantId },
@@ -42,18 +43,26 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const userRole = session.user.role;
-    // Super Admin, Company Admin or module manager can create categories
-    const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || userRole === "HR_ADMIN" || ((session.user as any).isAlsoEmployee); // or check permissions
-    // Yazar is also allowed to create categories? Yazar can create procedures, Prosedür Modül Yetkilisi creates categories.
-    // Let's check: Prosedür Modül Yetkilisi: "Prosedür kategorileri oluşturma"
-    // So Super Admin, Company Admin, Modül Yetkilisi can create categories.
-    
+    const authorizedModules = Array.isArray((session.user as any).authorizedModules)
+      ? (session.user as any).authorizedModules
+      : [];
+    const isAuthorized =
+      MANAGE_ROLES.includes(userRole as (typeof MANAGE_ROLES)[number]) ||
+      authorizedModules.includes("procedures");
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+
     const body = await req.json();
     const { name } = body;
     if (!name) return NextResponse.json({ error: "Kategori adı gerekli" }, { status: 400 });
 
-    const tenantId = userRole === "SUPER_ADMIN" ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
-    if (!tenantId) return NextResponse.json({ error: "Şirket bilgisi eksik" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, body.tenantId);
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.tenantId;
 
     const slug = slugify(name);
     

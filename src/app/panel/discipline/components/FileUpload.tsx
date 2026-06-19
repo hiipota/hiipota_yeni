@@ -29,14 +29,14 @@ export default function FileUpload({
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTÜMÜLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatSize = (bytes: number) => {
     if (bytes === 0) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return pçağrısıeFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   const calculateTotalSize = (currentFiles: UploadedFile[], newFilesList: File[]) => {
@@ -80,7 +80,7 @@ export default function FileUpload({
             stage: data.stage
           });
         } else {
-          setError(data.error || "Bir dosya yüklenirken hata oluxtu.");
+          setError(data.error || "Bir dosya yüklenirken hata oluştu.");
           hasError = true;
           break;
         }
@@ -100,7 +100,7 @@ export default function FileUpload({
     }
   };
 
-  const onFileChange = (e: React.ChangeEvent<HTÜMÜLInputElement>) => {
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       handleFiles(Array.from(e.target.files));
     }
@@ -120,8 +120,8 @@ export default function FileUpload({
         <div 
           className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
             isDragging 
-              ? "border-slate-1000 bg-slate-1000/10" 
-              : "border-slate-600 bg-slate-800/50 hover:border-slate-500 hover:bg-slate-800"
+              ? "border-indigo-400 dark:border-slate-100 bg-indigo-50 dark:bg-slate-100/10" 
+              : "border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/50 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           } ${isUploading ? "opacity-50 pointer-events-none" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
           onDragLeave={() => setIsDragging(false)}
@@ -144,17 +144,17 @@ export default function FileUpload({
           
           <div className="flex flex-col items-center justify-center gap-3">
             {isUploading ? (
-              <Loader2 className="w-10 h-10 text-slate-1000 animate-spin" />
+              <Loader2 className="w-10 h-10 text-indigo-500 dark:text-slate-100 animate-spin" />
             ) : (
-              <UploadCloud className={`w-10 h-10 ${isDragging ? "text-slate-1000" : "text-slate-400"}`} />
+              <UploadCloud className={`w-10 h-10 ${isDragging ? "text-indigo-500 dark:text-slate-100" : "text-slate-400"}`} />
             )}
             
             <div>
-              <p className="text-white font-bold mb-1">
+              <p className="text-slate-900 dark:text-white font-bold mb-1">
                 {isUploading ? "Dosyalar Yükleniyor..." : "Dosyaları sürükleyip bırakın"}
               </p>
-              <p className="text-slate-400 text-sm">
-                veya <button type="button" onClick={() => fileInputRef.current?.click()} className="text-slate-500 font-bold hover:underline">bilgisayarınızdan seçin</button>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
+                veya <button type="button" onClick={() => fileInputRef.current?.click()} className="text-indigo-600 dark:text-slate-500 font-bold hover:underline">bilgisayarınızdan seçin</button>
               </p>
             </div>
             
@@ -176,13 +176,13 @@ export default function FileUpload({
         <div className="mt-4 space-y-2">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Eklenen Dosyalar ({files.length})</p>
           {files.map((file, idx) => (
-            <div key={idx} className="flex items-center justify-between bg-slate-800/80 border border-white/5 p-3 rounded-xl group">
+            <div key={idx} className="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-white/5 p-3 rounded-xl group">
               <div className="flex items-center gap-3 overflow-hidden">
-                <div className="w-10 h-10 rounded-lg bg-slate-1000/20 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-slate-500" />
+                <div className="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-100/20 flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-slate-600 dark:text-slate-500" />
                 </div>
                 <div className="min-w-0">
-                  <a href={file.url} target="_blank" rel="noreferrer" className="text-sm font-bold text-white hover:text-slate-500 truncate block transition-colors">
+                  <a href={file.url} target="_blank" rel="noreferrer" className="text-sm font-bold text-slate-900 dark:text-white hover:text-slate-500 truncate block transition-colors">
                     {file.name}
                   </a>
                   <div className="flex items-center gap-2 text-xs text-slate-400">

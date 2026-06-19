@@ -5,10 +5,11 @@ import { Eye } from "lucide-react";
 import { clsx } from "clsx";
 
 interface Props {
+  tenantId?: string;
   onOpenDetail: (id: string) => void;
 }
 
-export default function SignedFormTrackingView({ onOpenDetail }: Props) {
+export default function SignedFormTrackingView({ tenantId, onOpenDetail }: Props) {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 

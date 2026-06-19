@@ -66,7 +66,7 @@ export default function PublicWhistleblowingPage() {
       const data = await res.json();
       
       if (!res.ok) {
-        throw new Error(data.error || 'Gönderim sırasında bir hata oluxtu.');
+        throw new Error(data.error || 'Gönderim sırasında bir hata oluştu.');
       }
 
       setTrackingId(data.trackingId);
@@ -79,7 +79,7 @@ export default function PublicWhistleblowingPage() {
   };
 
   if (loading) {
-    return <div className="min-h-screen bg-slate-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-slate-1000 border-t-transparent rounded-full animate-spin"></div></div>;
+    return <div className="min-h-screen bg-slate-950 flex items-center justify-center"><div className="w-10 h-10 border-4 border-slate-100 border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
   if (!tenantName) {
@@ -87,7 +87,7 @@ export default function PublicWhistleblowingPage() {
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
         <AlertTriangle className="w-16 h-16 text-red-500 mb-4" />
         <h1 className="text-2xl font-bold text-white mb-2">Geçersiz Bağlantı</h1>
-        <p className="text-slate-400 text-center">Bu ihbar bağlantısı geçersiz veya şŞirket bulunamadı.</p>
+        <p className="text-slate-400 text-center">Bu ihbar bağlantısı geçersiz veya şirket bulunamadı.</p>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export default function PublicWhistleblowingPage() {
           </div>
           <h2 className="text-2xl font-black text-white mb-4">Bildiriminiz Alındı</h2>
           <p className="text-slate-400 mb-6 leading-relaxed">
-            Etik bildiriminiz güvenli bir şekilde ilgili yöneticilere iletiÖlümixtir. Hassasiyetiniz için texekkür ederiz.
+            Etik bildiriminiz güvenli bir şekilde ilgili yöneticilere iletilmiştir. Hassasiyetiniz için teşekkür ederiz.
           </p>
           <div className="bg-slate-950 rounded-2xl p-4 border border-white/5 mb-8">
             <p className="text-sm text-slate-500 mb-1">İhbar Takip Numarası</p>
@@ -126,13 +126,13 @@ export default function PublicWhistleblowingPage() {
       <div className="max-w-2xl mx-auto relative z-10">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-1000/20 text-slate-1000 mb-6 shadow-lg shadow-slate-1000/20 border border-slate-1000/30">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-100/20 text-slate-100 mb-6 shadow-lg shadow-slate-100/20 border border-slate-100/30">
             <ShieldAlert className="w-8 h-8" />
           </div>
           <h1 className="text-3xl font-black text-white mb-2">{tenantName}</h1>
           <h2 className="text-xl font-bold text-slate-300">Etik ve İhbar Bildirim Formu</h2>
           <p className="mt-4 text-slate-400 text-sm max-w-xl mx-auto leading-relaxed">
-            Bu form aracılığıyla şŞirket içindeki etik dışı davranışları, usulsüzlükleri veya kural ihlallerini güvenli bir şekilde bildirebilirsiniz. 
+            Bu form aracılığıyla şirket içindeki etik dışı davranışları, usulsüzlükleri veya kural ihlallerini güvenli bir şekilde bildirebilirsiniz. 
             <strong> Kimliğinizi gizli tutümayı seçebilirsiniz.</strong>
           </p>
         </div>
@@ -151,8 +151,8 @@ export default function PublicWhistleblowingPage() {
                 type="text"
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
-                placeholder="Örn: X Departümanında Usulsüzlük"
-                className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 focus:ring-1 focus:ring-slate-1000 outline-none transition-all placeholder:text-slate-600"
+                placeholder="Örn: X Departmanında Usulsüzlük"
+                className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-100 focus:ring-1 focus:ring-slate-100 outline-none transition-all placeholder:text-slate-600"
                 required
               />
             </div>
@@ -166,8 +166,8 @@ export default function PublicWhistleblowingPage() {
               <textarea
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                placeholder="Lütfen olayı, tarihleri ve dahil olan kixileri olabildiğince net bir şekilde açıklayın..."
-                className="w-full h-32 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 focus:ring-1 focus:ring-slate-1000 outline-none transition-all resize-none placeholder:text-slate-600 custom-scrollbar"
+                placeholder="Lütfen olayı, tarihleri ve dahil olan kişileri olabildiğince net bir şekilde açıklayın..."
+                className="w-full h-32 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-100 focus:ring-1 focus:ring-slate-100 outline-none transition-all resize-none placeholder:text-slate-600 custom-scrollbar"
                 required
               />
             </div>
@@ -175,7 +175,7 @@ export default function PublicWhistleblowingPage() {
             <hr className="border-white/5 my-8" />
 
             {/* Anonymity Toggle */}
-            <div className="bg-slate-1000/5 border border-slate-1000/20 rounded-2xl p-5">
+            <div className="bg-slate-100/5 border border-slate-100/20 rounded-2xl p-5">
               <div className="flex items-start gap-4">
                 <div className="mt-1">
                   <Lock className="w-6 h-6 text-slate-500" />
@@ -183,7 +183,7 @@ export default function PublicWhistleblowingPage() {
                 <div className="flex-1">
                   <h3 className="font-bold text-white mb-1">Kimlik Gizliliği</h3>
                   <p className="text-sm text-slate-400 mb-4">
-                    İhbarınızı anonim (isimsiz) olarak yapmayı seçebilirsiniz. Bu durumda sistem hiçbir kixisel verinizi kaydıetümez.
+                    İhbarınızı anonim (isimsiz) olarak yapmayı seçebilirsiniz. Bu durumda sistem hiçbir kişisel verinizi kaydetümez.
                   </p>
                   
                   <div className="flex flex-wrap gap-4">
@@ -195,7 +195,7 @@ export default function PublicWhistleblowingPage() {
                         onChange={() => setIsAnonymous(true)}
                         className="w-4 h-4 text-slate-800 bg-slate-900 border-white/20 focus:ring-slate-800 focus:ring-2"
                       />
-                      <span className="text-sm font-bold text-slate-300">Anonim KaÖlümak İstiyorum</span>
+                      <span className="text-sm font-bold text-slate-300">Anonim Kalmak İstiyorum</span>
                     </label>
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input 
@@ -213,22 +213,22 @@ export default function PublicWhistleblowingPage() {
 
               {/* Personal Info Fields (Conditional) */}
               {!isAnonymous && (
-                <div className="mt-6 pt-6 border-t border-slate-1000/10 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                <div className="mt-6 pt-6 border-t border-slate-100/10 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
                   <div>
-                    <label className="block text-xs font-bold text-slate-400 mb-1">Adıınız</label>
-                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-1000 outline-none" />
+                    <label className="block text-xs font-bold text-slate-400 mb-1">Adınız</label>
+                    <input type="text" value={firstName} onChange={e => setFirstName(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-100 outline-none" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-400 mb-1">Soyadınız</label>
-                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-1000 outline-none" />
+                    <input type="text" value={lastName} onChange={e => setLastName(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-100 outline-none" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-400 mb-1">E-Posta Adıresiniz</label>
-                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-1000 outline-none" />
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-100 outline-none" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-400 mb-1">Telefon Numaranız</label>
-                    <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-1000 outline-none" />
+                    <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="w-full bg-slate-950/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:border-slate-100 outline-none" />
                   </div>
                 </div>
               )}
@@ -243,7 +243,7 @@ export default function PublicWhistleblowingPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-slate-800 hover:bg-slate-1000 text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-slate-1000/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-slate-800 hover:bg-slate-100 text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-slate-100/20 transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin" />

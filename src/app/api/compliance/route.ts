@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isTenantAdmin } from "@/lib/tenant-auth";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
         })));
 
       case "policies":
-        if (session.user.role === "ADMIN" || session.user.role === "SUPERADMIN") {
+        if (isTenantAdmin(session)) {
           return NextResponse.json(await (prisma as any).companyPolicy.findMany({ where: { tenantId } }));
         }
         // Filter by department for regular employees

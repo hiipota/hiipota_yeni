@@ -5,6 +5,11 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
   if (!session || !session.user.tenantId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

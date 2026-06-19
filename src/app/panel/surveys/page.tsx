@@ -17,7 +17,6 @@ import { FillSurveyModal } from "./components/FillSurveyModal";
 import { SurveyResultsModal } from "./components/SurveyResultsModal";
 import { SurveySettingsModal } from "./components/SurveySettingsModal";
 import { BulkReminderModal, SimulatedEmailModal, ReminderStatsModal, UserReminderHistoryModal } from "./components/ReminderModals";
-import { DebugModal } from "./components/DebugModal";
 import { SurveyAdminTable } from "./components/SurveyAdminTable";
 import { SurveyPersonnelGrid } from "./components/SurveyPersonnelGrid";
 
@@ -46,8 +45,6 @@ export default function SurveysPage({ initialShowCreate = false }: { initialShow
   const hasAccess = isAdmin || authorizedModules.includes("surveys");
 
   const [selectedTenantId, setSelectedTenantId] = useState<string | null>(null);
-  const [showDebug, setShowDebug] = useState(false);
-  const [debugData, setDebugData] = useState<any>(null);
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -80,7 +77,6 @@ export default function SurveysPage({ initialShowCreate = false }: { initialShow
       const res = await fetch(`/api/surveys?tenantId=${tid}`);
       if (!res.ok) throw new Error("Anketler alınamadı");
       const data = await res.json();
-      setDebugData(data);
       setSurveys(data.surveys || []);
     } catch (err) {
       toast.error("Anket verileri yüklenirken bir hata oluştu.");
@@ -297,9 +293,6 @@ export default function SurveysPage({ initialShowCreate = false }: { initialShow
       {showSimulatedEmail && <SimulatedEmailModal details={emailDetails} onClose={() => setShowSimulatedEmail(false)} />}
       {showStatsModal && <ReminderStatsModal stats={reminderStats} onClose={() => setShowStatsModal(false)} />}
       {showUserReminderHistory && <UserReminderHistoryModal history={selectedUserHistory?.history} name={selectedUserHistory?.name} onClose={() => setShowUserReminderHistory(false)} />}
-      {showDebug && <DebugModal session={session} activeTenantId={activeTenantId} isAdmin={isAdmin} effectiveIsAdmin={effectiveIsAdmin} surveys={surveys} debugData={debugData} onClose={() => setShowDebug(false)} />}
-      
-      <button onClick={() => setShowDebug(true)} className="fixed bottom-4 right-4 p-2 bg-slate-900 text-white text-[8px] font-black rounded-full opacity-50 hover:opacity-100 transition-all z-[9999]">DEBUG</button>
     </div>
   );
 }

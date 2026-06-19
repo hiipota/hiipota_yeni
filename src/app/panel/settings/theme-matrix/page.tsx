@@ -77,7 +77,7 @@ export default function ThemeMatrixPage() {
         })
       });
 
-      if (!res.ok) throw new Error("Güncelleme baxarısız");
+      if (!res.ok) throw new Error("Güncelleme başarısız");
 
       toast.success("Seçili şirketlerin temaları güncellendi!");
       
@@ -87,7 +87,7 @@ export default function ThemeMatrixPage() {
       ));
       setSelectedIds(new Set());
     } catch (error) {
-      toast.error("Bir hata oluxtu");
+      toast.error("Bir hata oluştu");
     } finally {
       setSaving(false);
     }

@@ -31,9 +31,16 @@ export async function GET() {
   }
 }
 
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
+
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const user = session.user as any;
+  if (!MANAGE_ROLES.includes(user.role)) {
+    return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
+  }
 
   try {
     const body = await req.json();

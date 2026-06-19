@@ -6,6 +6,11 @@ import { prisma } from "@/lib/prisma";
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN","MANAGER"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
     if (!session?.user) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
 
     const tenantId = session.user.tenantId;

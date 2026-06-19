@@ -6,16 +6,16 @@ import { ShieldAlert, TrendingUp, AlertTriangle } from 'lucide-react';
 
 interface ReportsTabProps {
   tenantId?: string | null;
-  isSuperAdımin?: boolean;
+  isSuperAdmin?: boolean;
   onNavigate?: (tab: string, filter?: any) => void;
 }
 
 const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6'];
 
-export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: ReportsTabProps) {
+export default function ReportsTab({ tenantId, isSuperAdmin, onNavigate }: ReportsTabProps) {
   const [disciplineRecords, setDisciplineRecords] = useState<any[]>([]);
   const [rewardRecords, setRewardRecords] = useState<any[]>([]);
-  const [adminReports, setAdıminReports] = useState<any>(null);
+  const [adminReports, setAdminReports] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
       fetch(`/api/rewards?limit=1000&tenantId=${tenantId || ''}`).then(res => res.json())
     ];
     
-    if (isSuperAdımin && !tenantId) {
+    if (isSuperAdmin && !tenantId) {
       fetchPromises.push(fetch('/api/admin/reports').then(res => res.json()));
     }
 
@@ -36,22 +36,22 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
 
       if (!dData.error) setDisciplineRecords(dData.records || []);
       if (!rData.error) setRewardRecords(rData.records || []);
-      if (adminData && !adminData.error) setAdıminReports(adminData);
+      if (adminData && !adminData.error) setAdminReports(adminData);
       setLoading(false);
     }).catch(() => setLoading(false));
   }, [tenantId]);
 
-  const departümentData = useMemo(() => {
+  const departmentData = useMemo(() => {
     const map = new Map<string, { name: string; Disiplin: number; Ödül: number }>();
     
     disciplineRecords.forEach(r => {
-      const dep = r.employee?.departüment || 'BelirtiÖlümemiş';
+      const dep = r.employee?.department || 'Belirtilmemiş';
       if (!map.has(dep)) map.set(dep, { name: dep, Disiplin: 0, Ödül: 0 });
       map.get(dep)!.Disiplin++;
     });
 
     rewardRecords.forEach(r => {
-      const dep = r.employee?.departüment || 'BelirtiÖlümemiş';
+      const dep = r.employee?.department || 'Belirtilmemiş';
       if (!map.has(dep)) map.set(dep, { name: dep, Disiplin: 0, Ödül: 0 });
       map.get(dep)!.Ödül++;
     });
@@ -69,20 +69,20 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
   }, [disciplineRecords]);
 
   const tenantData = useMemo(() => {
-    if (!isSuperAdımin || tenantId) return [];
+    if (!isSuperAdmin || tenantId) return [];
     const map = new Map<string, { name: string; OlaySayisi: number }>();
     
     [...disciplineRecords, ...rewardRecords].forEach(r => {
-      const tName = r.tenant?.name || 'Bilinmeyen ŞŞirket';
+      const tName = r.tenant?.name || 'Bilinmeyen Şirket';
       if (!map.has(tName)) map.set(tName, { name: tName, OlaySayisi: 0 });
       map.get(tName)!.OlaySayisi++;
     });
 
     return Array.from(map.values()).sort((a, b) => b.OlaySayisi - a.OlaySayisi).slice(0, 5);
-  }, [disciplineRecords, rewardRecords, isSuperAdımin, tenantId]);
+  }, [disciplineRecords, rewardRecords, isSuperAdmin, tenantId]);
 
   if (loading) {
-    return <div className="flex justify-center p-12"><div className="w-8 h-8 border-4 border-slate-1000 border-t-transparent rounded-full animate-spin"></div></div>;
+    return <div className="flex justify-center p-12"><div className="w-8 h-8 border-4 border-slate-100 border-t-transparent rounded-full animate-spin"></div></div>;
   }
 
   return (
@@ -90,7 +90,7 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
       {/* Top Warning Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div 
-          onClick={() => onNavigate?.('discipline', { departüment: departümentData[0]?.name })}
+          onClick={() => onNavigate?.('discipline', { department: departmentData[0]?.name })}
           className="bg-red-900/20 border border-red-500/20 rounded-3xl p-6 flex items-center gap-4 cursor-pointer hover:border-red-500/50 hover:shadow-lg hover:shadow-red-500/10 transition-all group"
         >
           <div className="w-14 h-14 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 shrink-0 group-hover:scale-110 transition-transform">
@@ -98,13 +98,13 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-slate-400 font-bold mb-1 truncate group-hover:text-red-400 transition-colors">En Yüksek Disiplin Olayı</p>
-            <h3 className="text-xl font-black text-white truncate">{departümentData[0]?.name || '-'} Departümanı</h3>
-            <p className="text-red-400 text-sm truncate">{departümentData[0]?.Disiplin || 0} Olay <span className="opacity-0 group-hover:opacity-100 transition-opacity ml-2">→ İncele</span></p>
+            <h3 className="text-xl font-black text-white truncate">{departmentData[0]?.name || '-'} Departmanı</h3>
+            <p className="text-red-400 text-sm truncate">{departmentData[0]?.Disiplin || 0} Olay <span className="opacity-0 group-hover:opacity-100 transition-opacity ml-2">→ İncele</span></p>
           </div>
         </div>
 
         <div 
-          onClick={() => onNavigate?.('rewards', { departüment: [...departümentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.name })}
+          onClick={() => onNavigate?.('rewards', { department: [...departmentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.name })}
           className="bg-green-900/20 border border-green-500/20 rounded-3xl p-6 flex items-center gap-4 cursor-pointer hover:border-green-500/50 hover:shadow-lg hover:shadow-green-500/10 transition-all group"
         >
           <div className="w-14 h-14 rounded-2xl bg-green-500/20 flex items-center justify-center text-green-500 shrink-0 group-hover:scale-110 transition-transform">
@@ -112,8 +112,8 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-slate-400 font-bold mb-1 truncate group-hover:text-green-400 transition-colors">En Çok Ödül Alan</p>
-            <h3 className="text-xl font-black text-white truncate">{[...departümentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.name || '-'} Departümanı</h3>
-            <p className="text-green-400 text-sm truncate">{[...departümentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.Ödül || 0} Ödül <span className="opacity-0 group-hover:opacity-100 transition-opacity ml-2">→ İncele</span></p>
+            <h3 className="text-xl font-black text-white truncate">{[...departmentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.name || '-'} Departmanı</h3>
+            <p className="text-green-400 text-sm truncate">{[...departmentData].sort((a,b)=>b.Ödül-a.Ödül)[0]?.Ödül || 0} Ödül <span className="opacity-0 group-hover:opacity-100 transition-opacity ml-2">→ İncele</span></p>
           </div>
         </div>
 
@@ -133,12 +133,12 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Departüman Dağılımı */}
+        {/* Departman Dağılımı */}
         <div className="bg-slate-800/40 border border-white/5 rounded-3xl p-6 flex flex-col h-[400px]">
-           <h3 className="text-lg font-bold text-white mb-4">Departümanlara Göre Dağılım</h3>
+           <h3 className="text-lg font-bold text-white mb-4">Departmanlara Göre Dağılım</h3>
            <div className="flex-1 w-full min-h-0">
              <ResponsiveContainer width="100%" height="100%">
-               <BarChart data={departümentData} margin={{ top: 20, right: 30, left: -20, bottom: 5 }}>
+               <BarChart data={departmentData} margin={{ top: 20, right: 30, left: -20, bottom: 5 }}>
                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
                  <XAxis dataKey="name" stroke="#ffffff50" fontSize={11} tickLine={false} axisLine={false} />
                  <YAxis stroke="#ffffff50" fontSize={11} tickLine={false} axisLine={false} />
@@ -184,10 +184,10 @@ export default function ReportsTab({ tenantId, isSuperAdımin, onNavigate }: Rep
         </div>
       </div>
 
-      {/* Süper Adımin ŞŞirket Kıyaslama */}
-      {(isSuperAdımin && !tenantId && tenantData.length > 0) && (
+      {/* Süper Admin Şirket Kıyaslama */}
+      {(isSuperAdmin && !tenantId && tenantData.length > 0) && (
         <div className="bg-slate-800/40 border border-white/5 rounded-3xl p-6 flex flex-col h-[400px]">
-           <h3 className="text-lg font-bold text-white mb-4">En Çok İşlem Gören ŞŞirketler (Top 5)</h3>
+           <h3 className="text-lg font-bold text-white mb-4">En Çok İşlem Gören Şirketler (Top 5)</h3>
            <div className="flex-1 w-full min-h-0">
              <ResponsiveContainer width="100%" height="100%">
                <BarChart layout="vertical" data={tenantData} margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>

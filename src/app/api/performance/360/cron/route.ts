@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma as prismaClient } from "@/lib/prisma";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
 const prisma = prismaClient as any;
 
 export async function GET(req: Request) {
-  // Bu uç nokta normalde bir cron job tarafından çağrılır.
-  // Güvenlik için bir secret key eklenebilir.
-  const { searchParams } = new URL(req.url);
-  const secret = searchParams.get("secret");
+  if (!verifyCronAuth(req)) {
+    return NextResponse.json({ error: "Unauthorized cron request" }, { status: 401 });
+  }
 
-  // Simülasyon için secret kontrolünü opsiyonel bırakıyoruz
-  
   try {
     const now = new Date();
     

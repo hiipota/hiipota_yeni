@@ -10,6 +10,7 @@ import {
 import { clsx } from "clsx";
 import { toast } from "react-hot-toast";
 import { useSession } from "next-auth/react";
+import TenantSelector from "@/components/TenantSelector";
 
 export default function Initiate360Page() {
   const router = useRouter();
@@ -102,18 +103,18 @@ export default function Initiate360Page() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="w-14 h-14 bg-slate-900 rounded-3xl flex items-center justify-center shadow-2xl">
-              <Rocket className="w-8 h-8 text-white animate-bounce" />
+            <div className="w-14 h-14 bg-slate-100 dark:bg-slate-900 rounded-3xl flex items-center justify-center shadow-sm dark:shadow-2xl">
+              <Rocket className="w-8 h-8 text-indigo-600 dark:text-white animate-bounce" />
             </div>
             <div>
-              <h1 className="text-4xl font-black text-slate-900 tracking-tight">Yeni Süreç Başlat</h1>
-              <p className="text-slate-400 font-medium">Değerlendirme dönemini ve katılımcıları yapılandırın.</p>
+              <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Yeni Süreç Başlat</h1>
+              <p className="text-slate-500 dark:text-slate-400 font-medium">Değerlendirme dönemini ve katılımcıları yapılandırın.</p>
             </div>
           </div>
         </div>
         
         {/* Step Indicator */}
-        <div className="flex items-center gap-4 bg-white p-2 rounded-full border border-slate-100 shadow-sm">
+        <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-full border border-slate-100 dark:border-white/5 shadow-sm">
            {(isSuperAdmin ? [0, 1, 2, 3] : [1, 2, 3]).map((s) => (
              <div 
                key={s} 
@@ -136,30 +137,16 @@ export default function Initiate360Page() {
               <h3 className="text-2xl font-black text-slate-900">Şirket Seçimi</h3>
               <p className="text-slate-400 font-medium">Süreci hangi şirket için başlatmak istiyorsunuz?</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[400px] overflow-y-auto p-2">
-              {tenants.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setFormData({ ...formData, tenantId: t.id })}
-                  className={clsx(
-                    "p-6 rounded-[2.5rem] border-2 transition-all text-left flex items-center gap-4 group",
-                    formData.tenantId === t.id 
-                      ? "border-indigo-600 bg-indigo-50" 
-                      : "border-slate-50 bg-slate-50 hover:border-slate-200"
-                  )}
-                >
-                  <div className={clsx(
-                    "w-12 h-12 rounded-2xl flex items-center justify-center transition-all",
-                    formData.tenantId === t.id ? "bg-indigo-600 text-white" : "bg-white text-slate-400 group-hover:scale-110"
-                  )}>
-                    <Building2 className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="font-black text-slate-900 truncate">{t.name}</p>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t.slug}</p>
-                  </div>
-                </button>
-              ))}
+            <div className="max-w-md mx-auto">
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={formData.tenantId || null}
+                onSelect={(id) => setFormData({ ...formData, tenantId: id || "" })}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+                fullWidth
+              />
             </div>
           </div>
           <div className="flex justify-end">
@@ -268,8 +255,8 @@ export default function Initiate360Page() {
                  </div>
               </div>
 
-              <div className="space-y-6 bg-slate-900 p-10 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
-                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
+              <div className="space-y-6 bg-indigo-50 dark:bg-slate-900 p-10 rounded-[3rem] text-slate-900 dark:text-white shadow-sm dark:shadow-2xl relative overflow-hidden border border-indigo-100 dark:border-white/5">
+                 <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-200/50 dark:bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
                  <div className="flex items-center gap-3 mb-4">
                     <Info className="w-6 h-6 text-indigo-400" />
                     <h3 className="text-xl font-black italic uppercase">Bilgilendirme</h3>

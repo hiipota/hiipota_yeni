@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { assertResourceTenant, isCompanyLevelAdmin, isSuperAdmin } from "@/lib/tenant-auth";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -11,8 +12,8 @@ export async function POST(req: NextRequest) {
   const { employeeId, settings } = await req.json();
 
   // Authorization check (Super Admin, Admin, or CRM Manager)
-  const isSuperAdmin = user.role === 'SUPER_ADMIN';
-  const isCompanyAdmin = user.role === 'ADMIN';
+  const isSuperAdminUser = isSuperAdmin(session);
+  const isCompanyAdminUser = isCompanyLevelAdmin(session);
   
   const tenant = await (prisma as any).tenant.findUnique({
     where: { id: user.tenantId },
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
   const crmManagers = Array.isArray(managers.crm) ? managers.crm : [];
   const isModuleManager = crmManagers.includes(user.id);
 
-  if (!isSuperAdmin && !isCompanyAdmin && !isModuleManager) {
+  if (!isSuperAdminUser && !isCompanyAdminUser && !isModuleManager) {
     return NextResponse.json({ error: "Yetkisiz işlem" }, { status: 403 });
   }
 
@@ -33,9 +34,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!employee) return NextResponse.json({ error: "Personel bulunamadı" }, { status: 404 });
+    if (!assertResourceTenant(session, employee.tenantId)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
 
-    // Generate dynamic QR data
-    // In a real app, this might be a signed JWT or a unique ID that resolves to a profile
     const qrData = `${settings.targetUrl}${employee.id}?name=${encodeURIComponent(employee.firstName + ' ' + employee.lastName)}&title=${encodeURIComponent(employee.title || '')}`;
 
     await prisma.employee.update({

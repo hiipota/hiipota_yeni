@@ -47,18 +47,18 @@ export default function HealthPage() {
     try {
       const res = await fetch("/api/admin/kill-switch", { method: "POST" });
       if(res.ok) {
-        alert("Baxarılı! Diğer tüm kullanıcıların oturumu sonlandırıldı.");
+        alert("Başarılı! Diğer tüm kullanıcıların oturumu sonlandırıldı.");
         setIsModalOpen(false);
       }
     } catch(e) {
-      alert("Hata oluxtu.");
+      alert("Hata oluştu.");
     } finally {
       setKilling(false);
     }
   };
 
   if(loading && !data) return <div className="p-8">Yükleniyor...</div>;
-  if(!data) return <div className="p-8 text-red-500">Sistem verisi alınamadı. (Sadece Super Adımin erixebilir)</div>;
+  if(!data) return <div className="p-8 text-red-500">Sistem verisi alınamadı. (Sadece Super Admin erişebilir)</div>;
 
   const totalActive = activeStats.reduce((sum, s) => sum + s.activeCount, 0);
 
@@ -99,7 +99,7 @@ export default function HealthPage() {
             
             <div className="p-6 space-y-4">
               <p className="text-gray-700 dark:text-gray-300 font-medium">
-                Sistemi acil olarak durdurmak üzeresiniz. Bu ixlem <span className="font-bold underline">siİzin dışınızdaki</span> sistemdeki tüm aktif kullanıcıların oturumlarını anında zorla sonlandıracaktır.
+                Sistemi acil olarak durdurmak üzeresiniz. Bu işlem <span className="font-bold underline">sizin dışınızdaki</span> sistemdeki tüm aktif kullanıcıların oturumlarını anında zorla sonlandıracaktır.
               </p>
               
               <div className="bg-gray-100 dark:bg-slate-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
@@ -107,7 +107,7 @@ export default function HealthPage() {
                 {statsLoading ? (
                   <div className="text-sm text-gray-500 animate-pulse">Aktif kullanıcılar sayılıyor...</div>
                 ) : activeStats.length === 0 ? (
-                  <div className="text-sm text-göreen-600 font-medium">Şu an sizden baxka aktif kimse yok.</div>
+                  <div className="text-sm text-green-600 font-medium">Şu an sizden başka aktif kimse yok.</div>
                 ) : (
                   <ul className="space-y-2 max-h-40 overflow-y-auto">
                     {activeStats.map((s, idx) => (
@@ -171,7 +171,7 @@ export default function HealthPage() {
             {data.dbLatencyMs} <span className="text-lg text-gray-500 font-normal">ms</span>
           </div>
           <p className="text-sm text-gray-500">
-            Trafik yığıÖlüması: {data.dbLatencyMs > 100 ? "Yüksek" : "Normal"}
+            Trafik yığılması: {data.dbLatencyMs > 100 ? "Yüksek" : "Normal"}
           </p>
         </div>
 

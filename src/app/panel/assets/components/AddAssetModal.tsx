@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { X, Save, Loader2, Package, Tag, Hash, Plus, AlertCircle } from "lucide-react";
+import TenantSelector from "@/components/TenantSelector";
 
 interface Employee { id: string; firstName: string; lastName: string; }
 interface Tenant { id: string; name: string; }
@@ -108,11 +109,15 @@ export function AddAssetModal({ onClose, onSuccess, isSuperAdmin }: { onClose: (
           {isSuperAdmin && (
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1 block">Şirket</label>
-              <select required value={form.tenantId} onChange={e => setForm({...form, tenantId: e.target.value})}
-                className="w-full border-2 border-slate-100 rounded-2xl px-5 py-4 text-sm focus:border-indigo-500 outline-none transition-all bg-slate-50 font-bold">
-                <option value="">Şirket seçin...</option>
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={form.tenantId || null}
+                onSelect={(id) => setForm({ ...form, tenantId: id || "" })}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+                fullWidth
+              />
             </div>
           )}
 

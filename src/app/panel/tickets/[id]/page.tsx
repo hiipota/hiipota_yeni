@@ -387,7 +387,7 @@ export default function TicketDetail({ params }: { params: Promise<{ id: string 
              <div className="space-y-4">
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 font-black italic">
-                    {ticket.requester.firstName[0]}
+                    {ticket.requester?.firstName?.[0] || "?"}
                   </div>
                   <div>
                     <div className="text-[9px] font-black text-slate-500 uppercase">TALEP EDEN</div>
@@ -399,7 +399,7 @@ export default function TicketDetail({ params }: { params: Promise<{ id: string 
 
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-full bg-indigo-600/20 flex items-center justify-center text-indigo-400 font-black italic">
-                    {ticket.assignee ? ticket.assignee.firstName[0] : "?"}
+                    {ticket.assignee?.firstName?.[0] || "?"}
                   </div>
                   <div>
                     <div className="text-[9px] font-black text-indigo-400 uppercase">SORUMLU</div>
@@ -414,7 +414,7 @@ export default function TicketDetail({ params }: { params: Promise<{ id: string 
                     <div className="h-px bg-slate-800" />
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-amber-600/20 flex items-center justify-center text-amber-500 font-black italic">
-                        {ticket.approver.firstName[0]}
+                        {ticket.approver?.firstName?.[0] || "?"}
                       </div>
                       <div>
                         <div className="text-[9px] font-black text-amber-500 uppercase">ONAYLAYACAK</div>

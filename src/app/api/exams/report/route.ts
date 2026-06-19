@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveBand } from "@/lib/exam-bands";
 
 export async function GET(req: NextRequest) {
   try {
@@ -44,7 +45,14 @@ export async function GET(req: NextRequest) {
       }
     });
 
+    
+    const allSettings = await prisma.examCompanySetting.findMany();
+    const settingsMap = new Map(allSettings.map((s: any) => [s.tenantId, s]));
+
     const reportData = links.map(link => {
+      const companySettings = settingsMap.get(link.tenantId);
+      const scoreBands = companySettings?.scoreBands || "[]";
+
       const result = link.result;
       const isExpired = new Date(link.expiresAt) < new Date();
       
@@ -72,6 +80,8 @@ export async function GET(req: NextRequest) {
         completedAt: result ? result.createdAt : null,
         durationMinutes: result ? result.durationMinutes : null,
         score: result ? result.score : null,
+        bandLabel: result && result.score !== null ? resolveBand(result.score, scoreBands, link.exam.type).label : null,
+        bandColor: result && result.score !== null ? resolveBand(result.score, scoreBands, link.exam.type).color : null,
         correctCount: result ? result.correctCount : 0,
         wrongCount: result ? result.wrongCount : 0,
         emptyCount: result ? result.emptyCount : 0,

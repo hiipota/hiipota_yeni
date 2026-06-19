@@ -1,22 +1,28 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../../lib/auth";
+import { resolveManagedTenantId } from "@/lib/tenant-auth";
+
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { searchParams } = new URL(req.url);
   const user = session.user as any;
-  let tenantId = user.role === "SUPER_ADMIN" ? searchParams.get("tenantId") : user.tenantId;
-  
-  if (!tenantId && user.role === "SUPER_ADMIN") {
+  if (!MANAGE_ROLES.includes(user.role))
+    return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
+
+  const { searchParams } = new URL(req.url);
+  const scope = await resolveManagedTenantId(session, searchParams.get("tenantId"), async () => {
     const firstTenant = await prisma.tenant.findFirst({ select: { id: true } });
-    tenantId = firstTenant?.id || null;
+    return firstTenant?.id || null;
+  });
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
   }
-  
-  if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+  const tenantId = scope.tenantId;
 
   try {
     // 0. Şirket adını çekelim

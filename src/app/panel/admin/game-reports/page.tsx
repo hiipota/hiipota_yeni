@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-export default function AdıminGameReports() {
+export default function AdminGameReports() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -36,7 +36,7 @@ export default function AdıminGameReports() {
       
       // Fetch stats to verify role
       const resStats = await fetch("/api/games/stats");
-      if (!resStats.ok) throw new Error("Yetkilendirme kontrolü baxarısız.");
+      if (!resStats.ok) throw new Error("Yetkilendirme kontrolü başarısız.");
       const statsData = await resStats.json();
       
       // Let's check if the role is allowed
@@ -90,9 +90,9 @@ export default function AdıminGameReports() {
         body: JSON.stringify(settings)
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Ayarlar kaydıedilemedi.");
+      if (!res.ok) throw new Error(data.error || "Ayarlar kaydedilemedi.");
       
-      toast.success("Mola dostu limit ayarları baxarıyla güncellendi!");
+      toast.success("Mola dostu limit ayarları başarıyla güncellendi!");
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -138,11 +138,11 @@ export default function AdıminGameReports() {
       <div className="max-w-md mx-auto py-16 text-center space-y-6 animate-in fade-in duration-300">
         <div className="bg-red-500/10 border-2 border-red-500/30 rounded-3xl p-8 space-y-6 shadow-2xl">
           <ShieldAlert className="w-16 h-16 text-red-500 mx-auto animate-pulse" />
-          <h2 className="text-xl font-black text-white uppercase tracking-wider">Yetkisiz Erixim</h2>
+          <h2 className="text-xl font-black text-white uppercase tracking-wider">Yetkisiz Erişim</h2>
           <p className="text-xs text-slate-350 px-4 leading-relaxed">
-            Bu sayfa yalnızca ŞŞirket Yöneticileri, İK Yöneticileri ve Süper Adıminlerin eriximine açıktır. Lütfen lobiye veya ana sayfaya geri dönün.
+            Bu sayfa yalnızca Şirket Yöneticileri, İK Yöneticileri ve Süper Adminlerin erişimine açıktır. Lütfen lobiye veya ana sayfaya geri dönün.
           </p>
-          <Link href="/panel/game" className="inline-block px-6 py-3.5 bg-gradient-to-r from-fuchsia-500 to-slate-1000 hover:from-fuchsia-600 hover:to-slate-800 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-slate-800/20 active:scale-95">
+          <Link href="/panel/game" className="inline-block px-6 py-3.5 bg-gradient-to-r from-fuchsia-500 to-slate-100 hover:from-fuchsia-600 hover:to-slate-800 text-white rounded-2xl text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-slate-800/20 active:scale-95">
             Lobiye Geri Dön
           </Link>
         </div>
@@ -172,9 +172,9 @@ export default function AdıminGameReports() {
   return (
     <div className="space-y-8 pb-12 animate-in fade-in duration-500 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950/20 p-3 sm:p-6 rounded-[2.5rem]">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950/60 border border-slate-1000/30 p-5 rounded-3xl backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.1)]">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950/60 border border-slate-100/30 p-5 rounded-3xl backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.1)]">
         <div className="flex items-center gap-3">
-          <Link href="/panel/game" className="p-2.5 bg-slate-900/85 hover:bg-slate-800 rounded-2xl transition-all border border-slate-1000/30 text-slate-300 hover:text-white shadow-lg active:scale-95">
+          <Link href="/panel/game" className="p-2.5 bg-slate-900/85 hover:bg-slate-800 rounded-2xl transition-all border border-slate-100/30 text-slate-300 hover:text-white shadow-lg active:scale-95">
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
@@ -182,13 +182,13 @@ export default function AdıminGameReports() {
               <Settings className="w-6 h-6 text-fuchsia-400 animate-pulse" />
               OYUN AYARLARI & RAPORLAR
             </h1>
-            <p className="text-[10px] text-slate-450">ŞŞirket içi sayı tahmin oyunu aktiviteleri ve mesai mola limit yönetimi.</p>
+            <p className="text-[10px] text-slate-450">Şirket içi sayı tahmin oyunu aktiviteleri ve mesai mola limit yönetimi.</p>
           </div>
         </div>
 
         <button 
           onClick={checkAuthAndFetchData}
-          className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border-2 border-slate-1000/30 text-fuchsia-400 hover:text-fuchsia-350 rounded-2xl transition-all flex items-center gap-2 text-xs font-black uppercase tracking-wider shadow-md transform active:scale-95"
+          className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border-2 border-slate-100/30 text-fuchsia-400 hover:text-fuchsia-350 rounded-2xl transition-all flex items-center gap-2 text-xs font-black uppercase tracking-wider shadow-md transform active:scale-95"
         >
           <RefreshCw className="w-4 h-4 animate-spin-slow" />
           Yenile
@@ -197,15 +197,15 @@ export default function AdıminGameReports() {
 
       {/* Analytics Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <div className="bg-slate-950/60 border border-slate-1000/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-slate-1000/5 rounded-full blur-xl pointer-events-none" />
+        <div className="bg-slate-950/60 border border-slate-100/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-16 h-16 bg-slate-100/5 rounded-full blur-xl pointer-events-none" />
           <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest block">Toplam Oyun</span>
           <div className="flex justify-between items-end">
             <p className="text-3xl font-black text-white">{summary.totalGames}</p>
             <Gamepad2 className="w-5 h-5 text-slate-500 opacity-60 mb-1" />
           </div>
         </div>
-        <div className="bg-slate-950/60 border border-slate-1000/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
+        <div className="bg-slate-950/60 border border-slate-100/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-16 h-16 bg-fuchsia-500/5 rounded-full blur-xl pointer-events-none" />
           <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest block">Robot Arenası</span>
           <div className="flex justify-between items-end">
@@ -213,15 +213,15 @@ export default function AdıminGameReports() {
             <Cpu className="w-5 h-5 text-fuchsia-400 opacity-60 mb-1" />
           </div>
         </div>
-        <div className="bg-slate-950/60 border border-slate-1000/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-slate-1000/5 rounded-full blur-xl pointer-events-none" />
+        <div className="bg-slate-950/60 border border-slate-100/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-16 h-16 bg-slate-100/5 rounded-full blur-xl pointer-events-none" />
           <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest block">Çalışan Düelloları</span>
           <div className="flex justify-between items-end">
             <p className="text-3xl font-black text-white">{summary.totalVSPlayer}</p>
             <Users className="w-5 h-5 text-slate-500 opacity-60 mb-1" />
           </div>
         </div>
-        <div className="bg-slate-950/60 border border-slate-1000/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
+        <div className="bg-slate-950/60 border border-slate-100/20 p-5 rounded-3xl space-y-2 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-16 h-16 bg-orange-500/5 rounded-full blur-xl pointer-events-none" />
           <span className="text-[10px] text-slate-400 uppercase font-black tracking-widest block">Ortalama Süre</span>
           <div className="flex justify-between items-end">
@@ -236,8 +236,8 @@ export default function AdıminGameReports() {
         
         {/* Settings Panel */}
         <div className="lg:col-span-1">
-          <div className="bg-slate-950/60 border border-slate-1000/20 rounded-3xl p-6 space-y-6 backdrop-blur-md shadow-2xl">
-            <h2 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-300 uppercase tracking-wider flex items-center gap-2 border-b border-slate-1000/20 pb-3">
+          <div className="bg-slate-950/60 border border-slate-100/20 rounded-3xl p-6 space-y-6 backdrop-blur-md shadow-2xl">
+            <h2 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-300 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100/20 pb-3">
               <Settings className="w-5 h-5 text-slate-500" />
               Mola Dostu Oyun Limitleri
             </h2>
@@ -258,7 +258,7 @@ export default function AdıminGameReports() {
                       placeholder="09:00"
                       value={settings.workStartHour}
                       onChange={(e) => handleSettingChange("workStartHour", e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 placeholder-slate-600 shadow-inner"
+                      className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 placeholder-slate-600 shadow-inner"
                       required
                     />
                   </div>
@@ -269,7 +269,7 @@ export default function AdıminGameReports() {
                       placeholder="18:00"
                       value={settings.workEndHour}
                       onChange={(e) => handleSettingChange("workEndHour", e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 placeholder-slate-600 shadow-inner"
+                      className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 placeholder-slate-600 shadow-inner"
                       required
                     />
                   </div>
@@ -281,8 +281,8 @@ export default function AdıminGameReports() {
                     type="number"
                     min="0"
                     value={settings.workMaxGames}
-                    onChange={(e) => handleSettingChange("workMaxGames", pçaxrısıeInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 shadow-inner"
+                    onChange={(e) => handleSettingChange("workMaxGames", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 shadow-inner"
                     required
                   />
                 </div>
@@ -293,15 +293,15 @@ export default function AdıminGameReports() {
                     type="number"
                     min="0"
                     value={settings.workMaxDurationMin}
-                    onChange={(e) => handleSettingChange("workMaxDurationMin", pçaxrısıeInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 shadow-inner"
+                    onChange={(e) => handleSettingChange("workMaxDurationMin", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 shadow-inner"
                     required
                   />
                 </div>
               </div>
 
               {/* Non-working Hours Settings */}
-              <div className="space-y-4 pt-4 border-t border-slate-1000/20">
+              <div className="space-y-4 pt-4 border-t border-slate-100/20">
                 <h3 className="text-xs font-black text-fuchsia-300 uppercase tracking-widest flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 bg-fuchsia-400 rounded-full animate-pulse" />
                   Mesai Saatleri Dışı
@@ -313,8 +313,8 @@ export default function AdıminGameReports() {
                     type="number"
                     min="0"
                     value={settings.nonWorkMaxGames}
-                    onChange={(e) => handleSettingChange("nonWorkMaxGames", pçaxrısıeInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 shadow-inner"
+                    onChange={(e) => handleSettingChange("nonWorkMaxGames", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 shadow-inner"
                     required
                   />
                 </div>
@@ -325,23 +325,23 @@ export default function AdıminGameReports() {
                     type="number"
                     min="0"
                     value={settings.nonWorkMaxDurationMin}
-                    onChange={(e) => handleSettingChange("nonWorkMaxDurationMin", pçaxrısıeInt(e.target.value) || 0)}
-                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-1000 shadow-inner"
+                    onChange={(e) => handleSettingChange("nonWorkMaxDurationMin", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-2 bg-slate-900 border border-white/5 rounded-xl text-xs text-white focus:outline-none focus:ring-1 focus:ring-slate-100 shadow-inner"
                     required
                   />
                 </div>
               </div>
 
               {/* Informative alerts */}
-              <div className="bg-slate-1000/10 border border-slate-1000/20 p-3.5 rounded-2xl text-[10px] text-slate-300 flex gap-2 shadow-inner">
+              <div className="bg-slate-100/10 border border-slate-100/20 p-3.5 rounded-2xl text-[10px] text-slate-300 flex gap-2 shadow-inner">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-fuchsia-400" />
-                <span>Mesai saat aralıkları standart GMT+3 saat dilimine göre dexerlendirilir. Belirtilen limitler aşıldışında kullanıcı yeni oyun baxlatamaz.</span>
+                <span>Mesai saat aralıkları standart GMT+3 saat dilimine göre değerlendirilir. Belirtilen limitler aşıldığında kullanıcı yeni oyun başlatamaz.</span>
               </div>
 
               <button
                 type="submit"
                 disabled={isSavingSettings}
-                className="w-full py-3.5 bg-gradient-to-r from-fuchsia-500 via-purple-600 to-slate-1000 hover:from-fuchsia-600 hover:via-purple-700 hover:to-slate-800 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-2xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-fuchsia-500/25 active:scale-95 transform"
+                className="w-full py-3.5 bg-gradient-to-r from-fuchsia-500 via-purple-600 to-slate-100 hover:from-fuchsia-600 hover:via-purple-700 hover:to-slate-800 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-2xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-fuchsia-500/25 active:scale-95 transform"
               >
                 <Save className="w-4 h-4" />
                 {isSavingSettings ? "Kaydediliyor..." : "Limit Ayarlarını Kaydet"}
@@ -352,11 +352,11 @@ export default function AdıminGameReports() {
 
         {/* Detailed Logs Tab */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-slate-950/60 border border-slate-1000/20 rounded-3xl p-6 space-y-6 backdrop-blur-md min-h-[500px] flex flex-col shadow-2xl">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-1000/15 pb-3">
+          <div className="bg-slate-950/60 border border-slate-100/20 rounded-3xl p-6 space-y-6 backdrop-blur-md min-h-[500px] flex flex-col shadow-2xl">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100/15 pb-3">
               <h2 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-fuchsia-300 uppercase tracking-wider flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-fuchsia-400" />
-                ŞŞirket İçi Oyun Aktivite Günlüşü
+                Şirket İçi Oyun Aktivite Günlüşü
               </h2>
 
               <div className="relative w-full sm:w-64">
@@ -375,7 +375,7 @@ export default function AdıminGameReports() {
             <div className="flex-1 overflow-x-auto custom-scrollbar">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-1000/10 text-slate-400 bg-slate-950/80 font-bold">
+                  <tr className="border-b border-slate-100/10 text-slate-400 bg-slate-950/80 font-bold">
                     <th className="p-3 font-black text-[10px] uppercase">Oyuncu 1</th>
                     <th className="p-3 font-black text-[10px] uppercase">Oyuncu 2</th>
                     <th className="p-3 font-black text-[10px] uppercase">Mod</th>
@@ -394,8 +394,8 @@ export default function AdıminGameReports() {
                     filteredGames.map((game: any) => {
                       const p1Name = game.player1 ? (((game.player1.firstName || "") + " " + (game.player1.lastName || "")).trim() || game.player1.username) : "Bilinmiyor";
                       const p2Name = game.mode === "COMPUTER" 
-                        ? "x Bilgisayar" 
-                        : (game.player2 ? (((game.player2.firstName || "") + " " + (game.player2.lastName || "")).trim() || game.player2.username) : "İx Arkadaşı");
+                        ? "🏆 Bilgisayar" 
+                        : (game.player2 ? (((game.player2.firstName || "") + " " + (game.player2.lastName || "")).trim() || game.player2.username) : "İş Arkadaşı");
 
                       let winnerName = "--";
                       if (game.status === "FINISHED") {
@@ -418,7 +418,7 @@ export default function AdıminGameReports() {
                               game.status === "FINISHED" 
                                 ? "bg-green-500/20 text-green-400 border border-green-500/30" 
                                 : game.status === "PLAYING"
-                                  ? "bg-slate-1000/20 text-slate-500 border border-slate-1000/30 animate-pulse"
+                                  ? "bg-slate-100/20 text-slate-500 border border-slate-100/30 animate-pulse"
                                   : "bg-slate-800 text-slate-400 border border-white/5"
                             }`}>
                               {getStatusText(game.status)}

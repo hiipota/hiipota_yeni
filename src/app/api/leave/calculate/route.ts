@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { resolveTenantId } from "@/lib/leave-auth";
 import { calculateRequiredDays } from "@/lib/leave-calculator";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +21,8 @@ export async function POST(req: NextRequest) {
     const start = new Date(startDate);
     const end = new Date(endDate);
 
-    const requiredDays = await calculateRequiredDays(start, end, tenantId, leaveTypeId);
+    const employee = await prisma.employee.findFirst({ where: { email: session?.user?.email ?? "", tenantId } });
+    const requiredDays = await calculateRequiredDays(start, end, tenantId, leaveTypeId, employee?.id);
 
     return NextResponse.json({ requiredDays });
   } catch (error: any) {

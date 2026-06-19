@@ -33,15 +33,16 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { typesToPrint, showCorrectAnswers, hideDifficulty, disableWatermark } = body;
+    const { typesToPrint, showCorrectAnswers, hideDifficulty, tenantId } = body;
 
     if (!typesToPrint || !Array.isArray(typesToPrint) || typesToPrint.length === 0) {
       return new NextResponse("Geçersiz veri", { status: 400 });
     }
 
-    const firstTenant = await prisma.tenant.findFirst();
+    const targetTenantId = (session.user as any).role === "SUPER_ADMIN" ? tenantId : (session.user as any).tenantId;
+    if (!targetTenantId) return new NextResponse("Tenant ID eksik", { status: 400 });
     const allQuestions = await prisma.examQuestion.findMany({
-      where: firstTenant ? { exam: { tenantId: firstTenant.id } } : {},
+      where: { exam: { tenantId: targetTenantId } },
       include: {
         exam: {
           select: { title: true, type: true }
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
       </style>
       </head>
       <body>
-        ${disableWatermark ? "" : `<div class="watermark">Hiipota</div>`}
+        <div class="watermark">HIIPOTA</div>
         <div class="cover page-break">
           <h1>SINAV SORU KİTAPÇIĞI</h1>
           <h2>${examTitle}</h2>
@@ -161,22 +162,22 @@ export async function POST(req: NextRequest) {
               <li>Bu sınav toplam <b>${totalQ}</b> sorudan oluxmaktadır.</li>
               <li>Sınav için ayrılan toplam süre <b>${totalQ}</b> dakikadır. Lütfen sürenizi verimli kullanınız.</li>
               <li>Sınavda <b>yanlış cevaplar doğru cevapları götürmemektedir</b>. Bu sebeple hiçbir soruyu boş bırakmamanız tavsiye edilir.</li>
-              <li>Sınav süresince kopya çekmek, baxka adaylarla iletixim kurmak veya dışarıdan yardım almak kesinlikle yasaktır ve tespiti halinde sınavınız iptal edilecektir.</li>
-              <li>Tüm soruları dikkatlice okuyunuz ve en uygun seçeneği ixaretleyiniz. Baxarılar dileriz.</li>
+              <li>Sınav süresince kopya çekmek, başka adaylarla iletişim kurmak veya dışarıdan yardım almak kesinlikle yasaktır ve tespiti halinde sınavınız iptal edilecektir.</li>
+              <li>Tüm soruları dikkatlice okuyunuz ve en uygun seçeneği işaretleyiniz. Başarılar dileriz.</li>
             </ul>
           </div>
 
           <div class="kvkk">
             <h3>🛡️ KİŞİSEL VERİLERİN KORUNMASI AYDINLATMA METNİ</h3>
-            <p>6698 sayılı Kixisel Verilerin Korunması Kanunu ("KVKK") uyarınca, veri sorumlusu sıfatıyla tarafımızca elde edilen kixisel verileriniz axağıdaki şartlar dahilinde ixlenebilecektir.</p>
-            <p class="at">1. Kixisel Verilerin İşlenme Amacı</p>
-            <p>Sınav kağıdınızda yer alan kimlik ve performans verileriniz; yetenek ölçümü, ixe alım ve değerlendirme süreçlerinin yürütülmesi, kurum içi performans takibi ve insan kaynakları politikalarımızın uygulanması amacıyla KVKK'nın 5. ve 6. maddelerinde belirtilen şartlara uygun olarak ixlenecektir.</p>
-            <p class="at">2. İşlenen Kixisel Verilerin Kimlere ve Hangi Amaçla Aktarılabileceği</p>
-            <p>Söz konusu kixisel verileriniz, yukarıda belirtilen amaçların gerçeklextirilmesi doğrultusunda yetkili kamu kurum ve kuruluxları ile şirketimizin ilgili departman yöneticilerine KVKK'nın 8. ve 9. maddeleri çerçevesinde aktarılabilecektir.</p>
-            <p class="at">3. Kixisel Veri Toplamanın Yöntemi ve Hukuki Sebebi</p>
-            <p>Kixisel verileriniz, bu sınav kitapçığı aracılığıyla fiziksel/dijital ortamda toplanmakta olup; KVKK Md. 5/2-c uyarınca "bir sözlexmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması" ve Md. 5/2-f uyarınca "veri sorumlusunun mexru menfaatleri için veri ixlenmesinin zorunlu olması" hukuki sebeplerine dayanarak ixlenmektedir.</p>
+            <p>6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, veri sorumlusu sıfatıyla tarafımızca elde edilen kişisel verileriniz aşağıdaki şartlar dahilinde işlenebilecektir.</p>
+            <p class="at">1. Kişisel Verilerin İşlenme Amacı</p>
+            <p>Sınav kağıdınızda yer alan kimlik ve performans verileriniz; yetenek ölçümü, işe alım ve değerlendirme süreçlerinin yürütülmesi, kurum içi performans takibi ve insan kaynakları politikalarımızın uygulanması amacıyla KVKK'nın 5. ve 6. maddelerinde belirtilen şartlara uygun olarak işlenecektir.</p>
+            <p class="at">2. İşlenen Kişisel Verilerin Kimlere ve Hangi Amaçla Aktarılabileceği</p>
+            <p>Söz konusu kişisel verileriniz, yukarıda belirtilen amaçların gerçeklextirilmesi doğrultusunda yetkili kamu kurum ve kuruluxları ile şirketimizin ilgili departman yöneticilerine KVKK'nın 8. ve 9. maddeleri çerçevesinde aktarılabilecektir.</p>
+            <p class="at">3. Kişisel Veri Toplamanın Yöntemi ve Hukuki Sebebi</p>
+            <p>Kişisel verileriniz, bu sınav kitapçığı aracılığıyla fiziksel/dijital ortamda toplanmakta olup; KVKK Md. 5/2-c uyarınca "bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması" ve Md. 5/2-f uyarınca "veri sorumlusunun meşru menfaatleri için veri işlenmesinin zorunlu olması" hukuki sebeplerine dayanarak işlenmektedir.</p>
             <p class="at">4. İlgili Kixinin Hakları</p>
-            <p>KVKK'nın 11. maddesi kapsamında, kixisel verilerinizin ixlenip ixlenmediğini öğrenme, ixlenmixse bilgi talep etme, eksik/yanlış ixlenmixse düzeltilmesini isteme ve kanuni şartlar oluxtuğunda silinmesini talep etme haklarına sahipsiniz.</p>
+            <p>KVKK'nın 11. maddesi kapsamında, kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, eksik/yanlış işlenmişse düzeltilmesini isteme ve kanuni şartlar oluştuğunda silinmesini talep etme haklarına sahipsiniz.</p>
             <p style="margin-top: 15px; font-style: italic; text-align: center; font-weight: bold; font-size: 10px; color: #0f172a;">Yukarıda yer alan aydınlatma metnini okudum, anladım ve sınav kurallarını kabul ediyorum.</p>
             <div class="sig-box">
               <div>Tarih / Saat <div class="sig-line"></div></div>
@@ -211,6 +212,20 @@ export async function POST(req: NextRequest) {
     if (examPdfBuffers.length === 0) {
       return new NextResponse("Yazdırılacak soru bulunamadı", { status: 404 });
     }
+
+    const crypto = await import('crypto');
+    const traceId = crypto.randomBytes(8).toString('hex');
+    const qrBuffer = await QRCode.toBuffer(traceId, { errorCorrectionLevel: 'M', margin: 1, scale: 2 });
+    
+    await prisma.examPrintLog.create({
+      data: {
+        tenantId: targetTenantId,
+        traceId,
+        printedByUserId: (session.user as any).id,
+        examTypes: typesToPrint.join(","),
+        ipAddress: req.headers.get("x-forwarded-for") || req.ip || "unknown"
+      }
+    });
 
     const mergedPdf = await PDFDocument.create();
     const font = await mergedPdf.embedFont(StandardFonts.Helvetica);
@@ -278,6 +293,16 @@ export async function POST(req: NextRequest) {
           color: rgb(0.1, 0.1, 0.1)
         });
 
+        
+        
+        const wmText = "HIIPOTA GUYVENL� SINAV";
+        page.drawText(wmText, {
+          x: width / 2 - fontBold.widthOfTextAtSize(wmText, 40) / 2,
+          y: height / 2,
+          size: 40,
+          font: fontBold,
+          color: rgb(0.95, 0.95, 0.95),
+        });
         
         page.drawImage(qrImage, {
           x: width - 30 - qrDims.width,

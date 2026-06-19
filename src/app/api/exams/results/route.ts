@@ -18,9 +18,7 @@ export async function GET(req: NextRequest) {
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isModulePermission;
     if (!isAuthorized) {
@@ -61,9 +59,9 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: "Sönüç bulünamadıı" }, { status: 404 });
       }
 
-      // ŞŞirket içi benchmark hesaplama
+      // Şirket içi benchmark hesaplama
       const allResultsForBenchmark = await prisma.examResult.findMany({
-        where: { tenantId: filterTenantId, examId: result.examId }
+        where: { tenantId: filterTenantId || undefined, examId: result.examId }
       });
       const avgScore = allResultsForBenchmark.reduce((s, r) => s + r.score, 0) / allResultsForBenchmark.length;
 
@@ -79,7 +77,7 @@ export async function GET(req: NextRequest) {
 
     // Listeleme
     const results = await prisma.examResult.findMany({
-      where: { tenantId: filterTenantId },
+      where: { tenantId: filterTenantId || undefined },
       include: {
         exam: {
           select: { title: true, type: true }
@@ -93,7 +91,7 @@ export async function GET(req: NextRequest) {
 
     // Benchmark Dashböard Ozeti
     const allResults = await prisma.examResult.findMany({
-      where: { tenantId: filterTenantId }
+      where: { tenantId: filterTenantId || undefined }
     });
 
     const totalExams = allResults.length;

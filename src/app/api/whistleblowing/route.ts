@@ -3,15 +3,21 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+    if (!session) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    if (!MANAGE_ROLES.includes(session.user.role)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     
     let tenantId = session.user.tenantId;
-    if (isSuperAdımin) {
+    if (isSuperAdmin) {
       const requestedTenant = req.nextUrl.searchParams.get("tenantId");
       if (requestedTenant !== null) {
         tenantId = requestedTenant === "" ? null : requestedTenant;
@@ -41,13 +47,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ tickets: sanitizedTickets });
   } catch (error: any) {
     console.error("Whistleblowing GET error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    // Bu route anonim erixime açık oÖlümalı
+    // Bu route anonim erişime açık olmalı
     const body = await req.json();
     
     // Eğer tenantId yoksa companySlug üzerinden bulalım
@@ -61,7 +67,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Eksik bilgiler" }, { status: 400 });
     }
 
-    // İsteğe bağlı olarak session kontrolü (Anonim değilse kim olduğunu kaydıet)
+    // İsteğe bağlı olarak session kontrolü (Anonim değilse kim olduğunu kaydet)
     let reporterId = undefined;
     if (!body.isAnonymous) {
       const session = await getServerSession(authOptions);
@@ -92,6 +98,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, ticketNumber });
   } catch (error: any) {
     console.error("Whistleblowing POST error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

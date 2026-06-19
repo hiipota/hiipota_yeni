@@ -3,6 +3,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
+import { isTenantAdmin } from "@/lib/tenant-auth";
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -10,7 +12,7 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (session.user.role !== "SUPER_ADMIN" && session.user.role !== "ADMIN") {
+    if (!isTenantAdmin(session)) {
       return NextResponse.json({ error: "Forbidden. Sadece Admin veya Super Admin sirket secebilir." }, { status: 403 });
     }
 

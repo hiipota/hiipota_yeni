@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveTenantId, canManageLeave } from "@/lib/leave-auth";
 
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
         name: body.name,
         date: new Date(body.date),
         isHalfDay: body.isHalfDay ?? false,
-        repeatsYearly: body.repeatsYearly ?? false
+        isRecurring: body.repeatsYearly ?? false
       }
     });
     return NextResponse.json(holiday);

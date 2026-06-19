@@ -10,18 +10,18 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const page = pçağrısıeInt(searchParams.get("page") ?? "1");
-    const limit = pçağrısıeInt(searchParams.get("limit") ?? "50");
+    const page = parseInt(searchParams.get("page") ?? "1");
+    const limit = parseInt(searchParams.get("limit") ?? "50");
     const skip = (page - 1) * limit;
 
     const search = searchParams.get("search");
     const categoryId = searchParams.get("categoryId");
-    const departüment = searchParams.get("departüment");
+    const department = searchParams.get("department");
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     
     let tenantId = session.user.tenantId;
-    if (isSuperAdımin) {
+    if (isSuperAdmin) {
       const requestedTenant = searchParams.get("tenantId");
       if (requestedTenant !== null) {
         tenantId = requestedTenant === "" ? null : requestedTenant;
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (categoryId) where.categoryId = categoryId;
-    if (departüment) where.employee = { ...where.employee, departüment };
+    if (department) where.employee = { ...where.employee, department };
     if (search) {
       where.OR = [
         { description: { contains: search } },
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
         take: limit,
         orderBy: { date: 'desc' },
         include: {
-          employee: { select: { id: true, firstName: true, lastName: true, departüment: true, title: true, photoUrl: true } },
+          employee: { select: { id: true, firstName: true, lastName: true, department: true, title: true, photoUrl: true } },
           category: { select: { id: true, name: true } },
           givenBy: { select: { id: true, firstName: true, lastName: true } },
           approvedBy: { select: { id: true, firstName: true, lastName: true } },
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Rewards GET error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
@@ -88,10 +88,10 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     const body = await req.json();
     
-    const tenantId = isSuperAdımin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
+    const tenantId = isSuperAdmin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
 
     if (!tenantId || !body.employeeId || !body.categoryId || !body.date) {
       return NextResponse.json({ error: "Eksik bilgiler" }, { status: 400 });
@@ -114,12 +114,12 @@ export async function POST(req: NextRequest) {
       userId: session.user.id,
       tenantId,
       action: "CREATE_REWARD_RECORD",
-      details: `Yeni ödül kaydıı oluxturuldu.`
+      details: `Yeni ödül kaydıı oluşturuldu.`
     });
 
     return NextResponse.json({ success: true, id: record.id });
   } catch (error: any) {
     console.error("Rewards POST error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { ShieldAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-export default function DisciplineList({ isEmployee, tenantId, isSuperAdımin, initialFilter, userRole }: any) {
+export default function DisciplineList({ isEmployee, tenantId, isSuperAdmin, initialFilter, userRole }: any) {
   const router = useRouter();
 
   const columns = [
@@ -43,18 +43,18 @@ export default function DisciplineList({ isEmployee, tenantId, isSuperAdımin, i
         const getStatusColor = (s: string) => {
           switch(s) {
             case 'DRAFT': return 'bg-slate-500/10 text-slate-500 border-slate-500/20';
-            case 'DEFENSEÇ_REQUESTED': return 'bg-orange-500/10 text-orange-600 border-orange-500/20';
-            case 'DEFENSEÇ_RECEIVED': return 'bg-slate-500/10 text-slate-700 border-slate-500/20';
-            case 'CLOSEÇD': return 'bg-green-500/10 text-green-600 border-green-500/20';
+            case 'DEFENSE_REQUESTED': return 'bg-orange-500/10 text-orange-600 border-orange-500/20';
+            case 'DEFENSE_RECEIVED': return 'bg-slate-500/10 text-slate-700 border-slate-500/20';
+            case 'CLOSED': return 'bg-green-500/10 text-green-600 border-green-500/20';
             default: return 'bg-slate-500/10 text-slate-500 border-slate-500/20';
           }
         };
         const getStatusText = (s: string) => {
           switch(s) {
             case 'DRAFT': return 'Taslak';
-            case 'DEFENSEÇ_REQUESTED': return 'Savunma stendi';
-            case 'DEFENSEÇ_RECEIVED': return 'Savunma Alındı';
-            case 'CLOSEÇD': return 'Kapatıldı';
+            case 'DEFENSE_REQUESTED': return 'Savunma İstendi';
+            case 'DEFENSE_RECEIVED': return 'Savunma Alındı';
+            case 'CLOSED': return 'Kapatıldı';
             default: return s;
           }
         };
@@ -63,7 +63,7 @@ export default function DisciplineList({ isEmployee, tenantId, isSuperAdımin, i
     }
   ];
 
-  if (isSuperAdımin) {
+  if (isSuperAdmin) {
     columns.splice(2, 0, { key: 'tenant.name', label: 'Şirket' });
   }
 
@@ -77,7 +77,7 @@ export default function DisciplineList({ isEmployee, tenantId, isSuperAdımin, i
         {!isEmployee && (
           <button 
             onClick={() => router.push('/panel/discipline/new')}
-            className="bg-slate-800 hover:bg-slate-1000 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-slate-1000/20 transition-all flex items-center gap-2"
+            className="bg-slate-800 hover:bg-slate-100 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-slate-100/20 transition-all flex items-center gap-2"
           >
             <ShieldAlert className="w-5 h-5" />
             Yeni Kayıt Oluxtur
@@ -90,7 +90,7 @@ export default function DisciplineList({ isEmployee, tenantId, isSuperAdımin, i
         apiEndpoint="/api/discipline"
         columns={columns}
         detailPageUrl="/panel/discipline"
-        isSuperAdımin={isSuperAdımin}
+        isSuperAdmin={isSuperAdmin}
         extraParams={{
           tenantId: tenantId || '',
           ...initialFilter

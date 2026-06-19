@@ -10,7 +10,7 @@ export async function logDataAccess(
 ) {
   try {
     const headersList = await headers();
-    const ipAdıdress = headersList.get("x-forwarded-for") || "unknown";
+    const ipAddress = headersList.get("x-forwarded-for") || "unknown";
     const userAgent = headersList.get("user-agent") || "unknown";
 
     await prisma.activity.create({
@@ -19,8 +19,8 @@ export async function logDataAccess(
         userId,
         type: action === "VIEW_DETAIL" ? "ACCESS_LOG" : "EXPORT_LOG",
         title: `${entityType} Grntlendi`,
-        description: `${entityId} ID'li kaydın hassas detaylar görentlendi. IP: ${ipAdıdress}`,
-        ipAdıdress,
+        description: `${entityId} ID'li kaydın hassas detaylar görüntülendi. IP: ${ipAddress}`,
+        ipAddress,
       }
     });
   } catch (error) {

@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 
 export async function seedTenantDefaults(tenantId: string) {
-  // 1. Default Departüments
+  // 1. Default Departments
   const departments = [
     { name: "Yönetim", code: "YON" },
     { name: "İnsan Kaynakları", code: "IK" },
@@ -38,9 +38,9 @@ export async function seedTenantDefaults(tenantId: string) {
 
   // 3. Default Leave Types
   const leaveTypes = [
-    { name: "Yıllık İzin", description: "Yıllık ücretli iİzin", defaultDays: 14, isPaid: true, requiresApproval: true, color: "blue", requireDocument: false },
+    { name: "Yıllık İzin", description: "Yıllık ücretli izin", defaultDays: 14, isPaid: true, requiresApproval: true, color: "blue", requireDocument: false },
     { name: "Mazeret İzni", description: "Ksa süreli mazeret izni", defaultDays: 0, isPaid: true, requiresApproval: true, color: "orange", requireDocument: false },
-    { name: "Hastalık/Rapor", description: "Sağlık raporuna dayalı iİzin", defaultDays: 0, isPaid: true, requiresApproval: true, color: "red", requireDocument: true },
+    { name: "Hastalık/Rapor", description: "Sağlık raporuna dayalı izin", defaultDays: 0, isPaid: true, requiresApproval: true, color: "red", requireDocument: true },
     { name: "Evlilik İzni", description: "Yasal evlilik izni", defaultDays: 3, isPaid: true, requiresApproval: true, color: "pink", requireDocument: true },
     { name: "Babalık İzni", description: "Yasal babalk izni", defaultDays: 5, isPaid: true, requiresApproval: true, color: "cyan", requireDocument: true },
     { name: "Ölüm İzni", description: "1. derece yakının vefatı", defaultDays: 3, isPaid: true, requiresApproval: true, color: "slate", requireDocument: false }

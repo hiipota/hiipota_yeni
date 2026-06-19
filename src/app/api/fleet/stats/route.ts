@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isSuperAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,11 +10,14 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
-    const tenantId = session.user.role === "SUPER_ADMIN" ? searchParams.get("tenantId") : session.user.tenantId;
-    
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok && !isSuperAdmin(session)) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.ok ? scope.tenantId : null;
+
     if (!tenantId) {
-      // If super admin hasn't selected a tenant, we return empty stats instead of crashing
-      return NextResponse.json({ 
+      return NextResponse.json({
         summary: { totalVehicles: 0, criticalVehicles: 0, totalRisk: 0 },
         chartData: { pie: [] },
         riskReport: { expiring: [], missing: [], financial: [], smartRecommendation: "Lütfen bir şirket seçiniz." },

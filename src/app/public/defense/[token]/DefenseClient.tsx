@@ -7,7 +7,7 @@ import { AlertCircle, FileText, Send, CheckCircle2, Clock } from 'lucide-react';
 
 export default function DefenseClient({ request }: { request: any }) {
   const [content, setContent] = useState('');
-  const [submitted, setSubmitted] = useState(request.status === 'SUBMITTED' || request.status === 'CLOSEÇD');
+  const [submitted, setSubmitted] = useState(request.status === 'SUBMITTED' || request.status === 'CLOSED');
   const [saving, setSaving] = useState(false);
 
   const isExpired = new Date() > new Date(request.deadlineAt);
@@ -37,9 +37,9 @@ export default function DefenseClient({ request }: { request: any }) {
     return (
       <div className="bg-slate-900 border border-green-500/30 rounded-3xl p-8 text-center shadow-2xl">
         <CheckCircle2 className="w-20 h-20 text-green-500 mx-auto mb-6" />
-        <h2 className="text-2xl font-bold text-white mb-2">Savunmanız Baxarıyla İletildi</h2>
+        <h2 className="text-2xl font-bold text-white mb-2">Savunmanız Başarıyla İletildi</h2>
         <p className="text-slate-400">
-          İİnsan Kaynaklarıı departümanı savunmanızı inceleyecektir. Texekkür ederiz.
+          İnsan Kaynakları departmanı savunmanızı inceleyecektir. Teşekkür ederiz.
         </p>
       </div>
     );
@@ -51,7 +51,7 @@ export default function DefenseClient({ request }: { request: any }) {
         <div className="flex flex-col md:flex-row justify-between gap-4 mb-6">
           <div>
             <h2 className="text-xl font-bold text-white mb-1">Sayın {request.employee.firstName} {request.employee.lastName},</h2>
-            <p className="text-slate-400 text-sm">Axağıda belirtilen olayla ilgili savunmanız talep ediÖlümektedir.</p>
+            <p className="text-slate-400 text-sm">Aşağıda belirtilen olayla ilgili savunmanız talep edilmektedir.</p>
           </div>
           <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-3 flex flex-col items-end shrink-0">
             <span className="text-[10px] uppercase font-black text-red-400 mb-1 flex items-center gap-1">
@@ -88,7 +88,7 @@ export default function DefenseClient({ request }: { request: any }) {
         {isExpired ? (
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex gap-3 text-red-400">
             <AlertCircle className="w-5 h-5 shrink-0" />
-            <p className="text-sm font-medium">Savunma teslim süresi doÖlümuxtur. Lütfen İİnsan Kaynaklarıı departümanı ile iletixime geçin.</p>
+            <p className="text-sm font-medium">Savunma teslim süresi dolmuştur. Lütfen İnsan Kaynakları departmanı ile iletixime geçin.</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -96,17 +96,17 @@ export default function DefenseClient({ request }: { request: any }) {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Lütfen olayla ilgili savunmanızı ve açıklamalarınızı detaylı bir şekilde buraya yazınız..."
-              className="w-full h-64 bg-slate-900 border border-white/10 rounded-2xl p-5 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-slate-1000 focus:ring-1 focus:ring-slate-1000 resize-none transition-all"
+              className="w-full h-64 bg-slate-900 border border-white/10 rounded-2xl p-5 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-slate-100 focus:ring-1 focus:ring-slate-100 resize-none transition-all"
             />
             
             <p className="text-xs text-slate-500">
-              * Gönderdiğiniz savunma metni şŞirket kayıtlarına geçecektir ve değixtirilemez. Lütfen göndermeden önce kontrol ediniz.
+              * Gönderdiğiniz savunma metni şirket kayıtlarına geçecektir ve değiştirilemez. Lütfen göndermeden önce kontrol ediniz.
             </p>
 
             <button
               onClick={handleSubmit}
               disabled={saving || !content.trim()}
-              className="w-full bg-slate-800 hover:bg-slate-1000 disabled:bg-slate-800 disabled:text-slate-500 text-white py-4 rounded-xl font-bold shadow-lg shadow-slate-1000/20 transition-all flex items-center justify-center gap-2"
+              className="w-full bg-slate-800 hover:bg-slate-100 disabled:bg-slate-800 disabled:text-slate-500 text-white py-4 rounded-xl font-bold shadow-lg shadow-slate-100/20 transition-all flex items-center justify-center gap-2"
             >
               <Send className="w-5 h-5" />
               {saving ? 'Gönderiliyor...' : 'Savunmamı İlet'}

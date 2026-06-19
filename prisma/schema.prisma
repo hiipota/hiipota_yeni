@@ -60,6 +60,7 @@ model Tenant {
   announcementConfirmationCc String?
   billingCustomText          String?
   billingVisibleUntil        DateTime?
+  examCompanySetting         ExamCompanySetting?
   accessMatrices             AccessMatrix[]
   activities                 Activity[]
   announcements              Announcement[]
@@ -195,6 +196,8 @@ model Tenant {
   workflowTemplates          WorkflowTemplate[]
   cmaAnketleri               CmaAnket[]
   cmaSettings                CmaSirketAyar?
+  systemAuditLogs            SystemAuditLog[]
+  whistleblowerReports       WhistleblowerReport[]
 
   @@index([slug])
 }
@@ -2670,7 +2673,7 @@ model ProjeMailAyari {
 }
 
 model HipotaInteraction {
-  id        String   @id
+  id String @id @default(cuid())
   tenantId  String
   type      String
   prompt    String
@@ -3487,7 +3490,7 @@ model ExamOtp {
 }
 
 model Meeting {
-  id                   String                 @id
+  id String @id @default(cuid())
   tenantId             String
   seriesId             String?
   title                String
@@ -3512,7 +3515,7 @@ model Meeting {
   healthScore          Float?
   isDeleted            Boolean                @default(false)
   createdAt            DateTime               @default(now())
-  updatedAt            DateTime
+  updatedAt DateTime @updatedAt
   parentMeetingId      String?
   MeetingSeries        MeetingSeries?         @relation(fields: [seriesId], references: [id])
   Tenant               Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3527,7 +3530,7 @@ model Meeting {
 }
 
 model MeetingAgendaItem {
-  id        String  @id
+  id String @id @default(cuid())
   meetingId String
   title     String
   duration  Int?
@@ -3539,7 +3542,7 @@ model MeetingAgendaItem {
 }
 
 model MeetingAuditLog {
-  id        String   @id
+  id String @id @default(cuid())
   meetingId String
   userId    String
   action    String
@@ -3553,7 +3556,7 @@ model MeetingAuditLog {
 }
 
 model MeetingChecklistItem {
-  id        String  @id
+  id String @id @default(cuid())
   meetingId String
   itemText  String
   completed Boolean @default(false)
@@ -3564,7 +3567,7 @@ model MeetingChecklistItem {
 }
 
 model MeetingNote {
-  id                  String    @id
+  id String @id @default(cuid())
   meetingId           String
   category            String    @default("INFO")
   content             String
@@ -3584,7 +3587,7 @@ model MeetingNote {
 }
 
 model MeetingParticipant {
-  id               String  @id
+  id String @id @default(cuid())
   meetingId        String
   userId           String
   role             String  @default("ATTENDEE")
@@ -3600,12 +3603,12 @@ model MeetingParticipant {
 }
 
 model MeetingSeries {
-  id             String    @id
+  id String @id @default(cuid())
   tenantId       String
   title          String
   recurrenceRule String
   createdAt      DateTime  @default(now())
-  updatedAt      DateTime
+  updatedAt DateTime @updatedAt
   Meeting        Meeting[]
   Tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -3613,7 +3616,7 @@ model MeetingSeries {
 }
 
 model Procedure {
-  id                                                             String                @id
+  id String @id @default(cuid())
   tenantId                                                       String
   categoryId                                                     String
   authorId                                                       String
@@ -3630,7 +3633,7 @@ model Procedure {
   expiresAt                                                      DateTime?
   readTimeEstimate                                               Int                   @default(0)
   createdAt                                                      DateTime              @default(now())
-  updatedAt                                                      DateTime
+  updatedAt DateTime @updatedAt
   User                                                           User                  @relation(fields: [authorId], references: [id], onDelete: Cascade)
   ProcedureCategory                                              ProcedureCategory     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   Tenant                                                         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3648,12 +3651,12 @@ model Procedure {
 }
 
 model ProcedureCategory {
-  id        String      @id
+  id String @id @default(cuid())
   tenantId  String
   name      String
   slug      String
   createdAt DateTime    @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
   Procedure Procedure[]
   Tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -3662,7 +3665,7 @@ model ProcedureCategory {
 }
 
 model ProcedureLog {
-  id          String     @id
+  id String @id @default(cuid())
   tenantId    String
   procedureId String?
   userId      String
@@ -3679,7 +3682,7 @@ model ProcedureLog {
 }
 
 model ProcedurePermission {
-  id          String    @id
+  id String @id @default(cuid())
   procedureId String
   type        String
   targetId    String
@@ -3690,7 +3693,7 @@ model ProcedurePermission {
 }
 
 model ProcedureRead {
-  id           String    @id
+  id String @id @default(cuid())
   procedureId  String
   userId       String
   openedAt     DateTime  @default(now())
@@ -3706,7 +3709,7 @@ model ProcedureRead {
 }
 
 model ProcedureRelation {
-  id                                                     String    @id
+  id String @id @default(cuid())
   fromProcedureId                                        String
   toProcedureId                                          String
   Procedure_ProcedureRelation_toProcedureIdToProcedure   Procedure @relation("ProcedureRelation_toProcedureIdToProcedure", fields: [toProcedureId], references: [id], onDelete: Cascade)
@@ -3718,7 +3721,7 @@ model ProcedureRelation {
 }
 
 model ProcedureTemplate {
-  id        String   @id
+  id String @id @default(cuid())
   name      String
   category  String
   content   String
@@ -3726,7 +3729,7 @@ model ProcedureTemplate {
 }
 
 model ProcedureVersion {
-  id          String    @id
+  id String @id @default(cuid())
   procedureId String
   version     Int
   title       String
@@ -3743,7 +3746,7 @@ model ProcedureVersion {
 }
 
 model TrainingCategory {
-  id           String         @id
+  id String @id @default(cuid())
   tenantId     String?
   name         String
   Tenant       Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3753,7 +3756,7 @@ model TrainingCategory {
 }
 
 model TrainingItem {
-  id                                                                                       String                   @id
+  id String @id @default(cuid())
   categoryId                                                                               String
   name                                                                                     String
   description                                                                              String
@@ -3767,7 +3770,7 @@ model TrainingItem {
 }
 
 model TrainingNeedsAuditLog {
-  id        String   @id
+  id String @id @default(cuid())
   tenantId  String
   userId    String
   action    String
@@ -3781,13 +3784,13 @@ model TrainingNeedsAuditLog {
 }
 
 model TrainingNeedsMailTemplate {
-  id        String   @id
+  id String @id @default(cuid())
   tenantId  String?
   type      String
   subject   String
   body      String
   createdAt DateTime @default(now())
-  updatedAt DateTime
+  updatedAt DateTime @updatedAt
   Tenant    Tenant?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, type])
@@ -3795,7 +3798,7 @@ model TrainingNeedsMailTemplate {
 }
 
 model TrainingNeedsPeriod {
-  id                    String                  @id
+  id String @id @default(cuid())
   tenantId              String
   name                  String
   startDate             DateTime
@@ -3808,7 +3811,7 @@ model TrainingNeedsPeriod {
   participationStatus   String                  @default("EXPECTED")
   status                String                  @default("DRAFT")
   createdAt             DateTime                @default(now())
-  updatedAt             DateTime
+  updatedAt DateTime @updatedAt
   Tenant                Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   TrainingNeedsResponse TrainingNeedsResponse[]
 
@@ -3816,14 +3819,14 @@ model TrainingNeedsPeriod {
 }
 
 model TrainingNeedsResponse {
-  id                     String                   @id
+  id String @id @default(cuid())
   tenantId               String
   periodId               String
   employeeId             String
   status                 String                   @default("DRAFT")
   additionalRequest      String?
   createdAt              DateTime                 @default(now())
-  updatedAt              DateTime
+  updatedAt DateTime @updatedAt
   Employee               Employee                 @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   TrainingNeedsPeriod    TrainingNeedsPeriod      @relation(fields: [periodId], references: [id], onDelete: Cascade)
   Tenant                 Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -3835,7 +3838,7 @@ model TrainingNeedsResponse {
 }
 
 model TrainingNeedsSelection {
-  id                                                                             String                @id
+  id String @id @default(cuid())
   responseId                                                                     String
   trainingItemId                                                                 String
   reason                                                                         String
@@ -3878,6 +3881,53 @@ model ExamPrintLog {
   ipAddress       String?
   examTypes       String
   createdAt       DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+
+model SystemAuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String?
+  action    String
+  module    String
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model WhistleblowerReport {
+  id             String   @id @default(cuid())
+  tenantId       String
+  category       String
+  description    String
+  evidenceUrl    String?
+  status         String   @default("OPEN")
+  trackingCode   String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+
+model ExamCompanySetting {
+  id               String   @id @default(cuid())
+  tenantId         String   @unique
+  defaultLinkHours Int      @default(8)
+  watermarkLogoUrl String?
+  watermarkText    String   @default("Hiipota")
+  scoreBands       String   @default("[]")
+  autoEmailLink    Boolean  @default(false)
+  bindLinkToDevice Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
 }

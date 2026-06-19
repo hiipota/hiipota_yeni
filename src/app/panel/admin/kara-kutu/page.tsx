@@ -57,7 +57,7 @@ export default function KaraKutuPage() {
               <tr>
                 <th className="px-6 py-4">Tarih</th>
                 <th className="px-6 py-4">Kullanıcı</th>
-                <th className="px-6 py-4">ŞŞirket</th>
+                <th className="px-6 py-4">Şirket</th>
                 <th className="px-6 py-4">Hata Türü</th>
                 <th className="px-6 py-4">Mesaj</th>
                 <th className="px-6 py-4 text-right">İşlem</th>
@@ -73,7 +73,7 @@ export default function KaraKutuPage() {
               ) : logs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                    Harika! Sistemde kaydıedilümix hiçbir hata yok.
+                    Harika! Sistemde kaydedilmiş hiçbir hata yok.
                   </td>
                 </tr>
               ) : (
@@ -81,9 +81,9 @@ export default function KaraKutuPage() {
                   let errorMsg = "Bilinmeyen Hata";
                   let url = "";
                   try {
-                    const pçaxrısıed = JSON.pçaxrısıe(log.data);
-                    errorMsg = pçaxrısıed.message || errorMsg;
-                    url = pçaxrısıed.url || "";
+                    const parsed = JSON.parse(log.data);
+                    errorMsg = parsed.message || errorMsg;
+                    url = parsed.url || "";
                   } catch (e) {}
 
                   return (

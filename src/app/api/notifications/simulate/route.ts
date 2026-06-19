@@ -5,7 +5,11 @@ import { authOptions } from "@/lib/auth";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+
+  if (session.user.role !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+  }
 
   // 1. Bir İzin Talebi Bildirimi (Actionable)
   await (prisma.notification as any).create({

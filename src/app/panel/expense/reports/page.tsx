@@ -67,12 +67,12 @@ export default function ExpenseReportsPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-slate-900 rounded-[2rem] flex items-center justify-center shadow-2xl">
-              <PieChartIcon className="w-8 h-8 text-white" />
+            <div className="w-16 h-16 bg-slate-100 dark:bg-slate-900 rounded-[2rem] flex items-center justify-center shadow-sm dark:shadow-2xl">
+              <PieChartIcon className="w-8 h-8 text-emerald-600 dark:text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-black text-slate-900 tracking-tight">Harcama Analitiği</h1>
-              <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-1">Stratejik Finansal Raporlama v4.0</p>
+              <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Harcama Analitiği</h1>
+              <p className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-1">Stratejik Finansal Raporlama v4.0</p>
             </div>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function ExpenseReportsPage() {
            <button className="p-4 bg-white border border-slate-100 rounded-2xl text-slate-400 hover:text-emerald-600 transition-all shadow-sm">
              <Share2 className="w-5 h-5" />
            </button>
-           <button className="flex items-center gap-3 px-8 py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-xl shadow-emerald-100 hover:bg-slate-900 transition-all">
+           <button className="flex items-center gap-3 px-8 py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-xl shadow-emerald-100 hover:bg-emerald-700 dark:hover:bg-slate-800 transition-all">
              <Download className="w-5 h-5" />
              DIŞA AKTAR
            </button>
@@ -127,11 +127,11 @@ export default function ExpenseReportsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Trend Analysis */}
-        <div className="lg:col-span-2 bg-white p-10 rounded-[3.5rem] border border-slate-100 shadow-xl">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-10 rounded-[3.5rem] border border-slate-100 dark:border-white/5 shadow-sm dark:shadow-xl">
            <div className="flex items-center justify-between mb-10">
               <div>
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight">Dönemsel Gider Dağılımı</h3>
-                <p className="text-slate-400 font-medium text-sm">Harcamaların aylık bazdaki hacimsel değişimi</p>
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Dönemsel Gider Dağılımı</h3>
+                <p className="text-slate-500 dark:text-slate-400 font-medium text-sm">Harcamaların aylık bazdaki hacimsel değişimi</p>
               </div>
               <div className="flex gap-2 p-1.5 bg-slate-50 rounded-2xl">
                  <button className="px-4 py-2 bg-white rounded-xl text-xs font-black shadow-sm">6 AY</button>
@@ -160,11 +160,11 @@ export default function ExpenseReportsPage() {
         </div>
 
         {/* Category Breakdown */}
-        <div className="bg-slate-900 p-10 rounded-[3.5rem] text-white shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-100 dark:bg-slate-900 p-10 rounded-[3.5rem] text-slate-900 dark:text-white shadow-sm dark:shadow-2xl relative overflow-hidden border border-slate-200 dark:border-slate-800">
            <div className="relative z-10 space-y-8">
               <div>
                 <h3 className="text-2xl font-black tracking-tight">Kategori Analizi</h3>
-                <p className="text-slate-400 font-medium text-sm">Harcama türlerine göre ağırlıklar</p>
+                <p className="text-slate-500 dark:text-slate-400 font-medium text-sm">Harcama türlerine göre ağırlıklar</p>
               </div>
               
               <div className="h-[240px]">
@@ -190,10 +190,10 @@ export default function ExpenseReportsPage() {
 
               <div className="space-y-4">
                  {categoryData.map((item: any, idx: number) => (
-                    <div key={idx} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5 group hover:bg-white/10 transition-all">
+                    <div key={idx} className="flex items-center justify-between p-4 bg-white/60 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/5 group hover:bg-white dark:hover:bg-white/10 transition-all">
                        <div className="flex items-center gap-3">
                           <div className="w-3 h-3 rounded-full" style={{backgroundColor: item.color}}></div>
-                          <span className="text-sm font-black text-slate-200 uppercase tracking-widest">{item.name}</span>
+                          <span className="text-sm font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest">{item.name}</span>
                        </div>
                        <span className="text-sm font-black">₺{item.amount.toLocaleString('tr-TR')}</span>
                     </div>
@@ -204,11 +204,11 @@ export default function ExpenseReportsPage() {
       </div>
 
       {/* Location Heatmap Section */}
-      <div className="bg-white p-10 rounded-[3.5rem] border border-slate-100 shadow-xl overflow-hidden relative group">
+      <div className="bg-white dark:bg-slate-900 p-10 rounded-[3.5rem] border border-slate-100 dark:border-white/5 shadow-sm dark:shadow-xl overflow-hidden relative group">
           <div className="flex items-center justify-between mb-8">
              <div>
-               <h3 className="text-2xl font-black text-slate-900 tracking-tight">Harcama Lokasyon Haritası</h3>
-               <p className="text-slate-400 font-medium text-sm">Tüm masrafların coğrafi dağılımı (Saha Analizi)</p>
+               <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Harcama Lokasyon Haritası</h3>
+               <p className="text-slate-500 dark:text-slate-400 font-medium text-sm">Tüm masrafların coğrafi dağılımı (Saha Analizi)</p>
              </div>
              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center">
                 <MapIcon className="w-7 h-7" />

@@ -833,18 +833,18 @@ function ActiveUsersDetail({ isSuperAdmin, onRefreshStats }: { isSuperAdmin?: bo
       {selectedUserLog && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
           <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={() => setSelectedUserLog(null)} />
-          <div className="relative bg-white dark:bg-slate-900 rounded-[2.5rem] w-full max-w-lg overflow-hidden shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] border border-white/10 animate-in zoom-in-95 duration-300">
+          <div className="relative bg-white dark:bg-slate-900 rounded-[2.5rem] w-full max-w-lg overflow-hidden shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] border border-slate-200 dark:border-white/10 animate-in zoom-in-95 duration-300">
              {/* Header Banner */}
-             <div className="bg-slate-900 p-8 flex items-center gap-6">
+             <div className="bg-slate-100 dark:bg-slate-900 p-8 flex items-center gap-6">
                 <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-2xl rotate-3">
                    <Users className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                   <p className="text-[10px] font-black text-indigo-400 uppercase tracking-[0.3em] italic mb-1">OTURUM ÖZETİ</p>
-                   <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter leading-none">
+                   <p className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-[0.3em] italic mb-1">OTURUM ÖZETİ</p>
+                   <h3 className="text-2xl font-black text-slate-900 dark:text-white italic uppercase tracking-tighter leading-none">
                      {selectedUserLog.firstName} {selectedUserLog.lastName}
                    </h3>
-                   <p className="text-white/40 text-[10px] font-bold mt-2 uppercase tracking-widest italic">@{selectedUserLog.username} — {selectedUserLog.tenant?.name}</p>
+                   <p className="text-slate-500 dark:text-white/40 text-[10px] font-bold mt-2 uppercase tracking-widest italic">@{selectedUserLog.username} — {selectedUserLog.tenant?.name}</p>
                 </div>
              </div>
 

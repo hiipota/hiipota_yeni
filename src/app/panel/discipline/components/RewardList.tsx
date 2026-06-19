@@ -9,11 +9,11 @@ import RewardFormModal from './RewardFormModal';
 interface RewardListProps {
   isEmployee: boolean;
   tenantId?: string | null;
-  isSuperAdımin?: boolean;
-  initialFilter?: { status?: string; departüment?: string; categoryName?: string };
+  isSuperAdmin?: boolean;
+  initialFilter?: { status?: string; department?: string; categoryName?: string };
 }
 
-export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initialFilter }: RewardListProps) {
+export default function RewardList({ isEmployee, tenantId, isSuperAdmin, initialFilter }: RewardListProps) {
   const [records, setRecords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -39,7 +39,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
     setLoading(true);
     let url = `/api/rewards?search=${search}&tenantId=${tenantId || ''}`;
     if (initialFilter?.status) url += `&status=${initialFilter.status}`;
-    if (initialFilter?.departüment) url += `&departüment=${encodeURIComponent(initialFilter.departüment)}`;
+    if (initialFilter?.department) url += `&department=${encodeURIComponent(initialFilter.department)}`;
     if (initialFilter?.categoryName) url += `&categoryName=${encodeURIComponent(initialFilter.categoryName)}`;
     
     fetch(url)
@@ -53,7 +53,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
 
   const exportToCSV = () => {
     if (records.length === 0) return;
-    const headers = ['Personel', 'Kategori', 'Puan', 'Olay Tarihi', 'Açıklama', 'ŞŞirket'];
+    const headers = ['Personel', 'Kategori', 'Puan', 'Olay Tarihi', 'Açıklama', 'Şirket'];
     const csvData = records.map(r => [
       `${r.employee?.firstName} ${r.employee?.lastName}`,
       r.category?.name || '',
@@ -63,7 +63,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
       r.tenant?.name || ''
     ].join(','));
     
-    const csvContent = "data:text/csv;chçağrısıet=utf-8,\uFEFF" + [headers.join(','), ...csvData].join('\n');
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [headers.join(','), ...csvData].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -144,8 +144,8 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
             {showColMenu && (
               <div className="absolute right-0 top-full mt-2 w-48 bg-slate-800 border border-white/10 rounded-xl shadow-2xl p-2 z-50">
                 {Object.keys(visibleColumns).map(col => {
-                  if (col === 'tenant' && !isSuperAdımin) return null;
-                  const labels: any = { employee: 'Personel', category: 'Kategori', date: 'Tarih', points: 'Puan', tenant: 'ŞŞirket' };
+                  if (col === 'tenant' && !isSuperAdmin) return null;
+                  const labels: any = { employee: 'Personel', category: 'Kategori', date: 'Tarih', points: 'Puan', tenant: 'Şirket' };
                   return (
                     <label key={col} className="flex items-center gap-2 p-2 hover:bg-slate-700 rounded-lg cursor-pointer text-sm text-slate-300">
                       <input type="checkbox" checked={visibleColumns[col]} onChange={() => toggleColumn(col)} className="rounded bg-slate-900 border-white/10 text-orange-500" />
@@ -188,9 +188,9 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
                     <div className="flex items-center gap-1">Personel <ArrowUpDown className="w-3 h-3"/></div>
                   </th>
                 )}
-                {(visibleColumns.tenant && isSuperAdımin) && (
+                {(visibleColumns.tenant && isSuperAdmin) && (
                   <th className="p-4 cursor-pointer hover:text-white" onClick={() => handleSort('tenant')}>
-                    <div className="flex items-center gap-1">ŞŞirket <ArrowUpDown className="w-3 h-3"/></div>
+                    <div className="flex items-center gap-1">Şirket <ArrowUpDown className="w-3 h-3"/></div>
                   </th>
                 )}
                 {visibleColumns.category && (
@@ -244,7 +244,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
                         </div>
                       </td>
                     )}
-                    {(visibleColumns.tenant && isSuperAdımin) && (
+                    {(visibleColumns.tenant && isSuperAdmin) && (
                       <td className="p-4 text-sm text-orange-300 font-medium">{record.tenant?.name || '-'}</td>
                     )}
                     {visibleColumns.category && (
@@ -273,9 +273,9 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
             </button>
             <div className="flex justify-between items-start mb-6 pr-8">
               <h2 className="text-2xl font-black text-white flex items-center gap-3">
-                <Award className="w-6 h-6 text-orange-500" /> Ödül Detayıı
+                <Award className="w-6 h-6 text-orange-500" /> Ödül Detayı
               </h2>
-              {isSuperAdımin && detailModalRecord.tenant && (
+              {isSuperAdmin && detailModalRecord.tenant && (
                 <div className="bg-orange-500/10 border border-orange-500/20 px-3 py-1.5 rounded-xl text-orange-300 text-sm font-bold flex items-center gap-2 shadow-inner">
                   <Building2 className="w-4 h-4" />
                   {detailModalRecord.tenant.name}
@@ -308,19 +308,19 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
             </div>
 
             {(() => {
-              let pçağrısıedAttachments = [];
+              let parsedAttachments = [];
               try {
-                pçağrısıedAttachments = typeof detailModalRecord.attachments === 'string'
-                  ? JSON.pçağrısıe(detailModalRecord.attachments)
+                parsedAttachments = typeof detailModalRecord.attachments === 'string'
+                  ? JSON.parse(detailModalRecord.attachments)
                   : (detailModalRecord.attachments || []);
               } catch (e) {}
 
-              if (pçağrısıedAttachments.length > 0) {
+              if (parsedAttachments.length > 0) {
                 return (
                   <div className="bg-slate-800/50 p-5 rounded-2xl border border-white/5 mb-6">
                     <p className="text-slate-500 text-xs font-bold uppercase mb-3">Ekli Dosyalar ve Belgeler</p>
                     <div className="space-y-2">
-                      {pçağrısıedAttachments.map((file: any, idx: number) => (
+                      {parsedAttachments.map((file: any, idx: number) => (
                         <div key={idx} className="flex items-center justify-between bg-slate-900/50 p-3 rounded-xl border border-white/5">
                           <div className="flex items-center gap-3">
                             <span className="text-2xl">📄</span>
@@ -331,7 +331,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
                               <span className="text-xs text-slate-500">{file.stage}</span>
                             </div>
                           </div>
-                          <a href={file.url} download target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-slate-1000/20 hover:bg-slate-1000/30 text-slate-500 rounded-lg text-xs font-bold transition-colors">
+                          <a href={file.url} download target="_blank" rel="noreferrer" className="px-3 py-1.5 bg-slate-100/20 hover:bg-slate-100/30 text-slate-500 rounded-lg text-xs font-bold transition-colors">
                             İndir
                           </a>
                         </div>
@@ -351,7 +351,7 @@ export default function RewardList({ isEmployee, tenantId, isSuperAdımin, initi
         onClose={() => setShowFormModal(false)}
         onSuccess={fetchRecords}
         tenantId={tenantId}
-        isSuperAdımin={isSuperAdımin}
+        isSuperAdmin={isSuperAdmin}
       />
     </div>
   );

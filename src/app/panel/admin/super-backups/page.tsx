@@ -32,10 +32,10 @@ export default function SuperBackupsPage() {
       if(res.ok) {
         fetchTenants();
       } else {
-        alert("Güncelleme baxarısız.");
+        alert("Güncelleme başarısız.");
       }
     } catch(e) {
-      alert("Hata oluxtu.");
+      alert("Hata oluştu.");
     }
   };
 
@@ -49,11 +49,11 @@ export default function SuperBackupsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <ServerStackIcon className="w-8 h-8 text-göreen-500" />
-          Yedekleme Matrisi (Tüm ŞŞirketler)
+          <ServerStackIcon className="w-8 h-8 text-green-500" />
+          Yedekleme Matrisi (Tüm Şirketler)
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Tüm xXirketlerin otomatik yedekleme durumlarını izleyin ve uzaktan zorunlu yedekleme baxlatın.
+          Tüm şirketlerin otomatik yedekleme durumlarını izleyin ve uzaktan zorunlu yedekleme başlatın.
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export default function SuperBackupsPage() {
           <table className="w-full text-sm text-left">
             <thead className="bg-gray-50 dark:bg-slate-900/50 text-gray-600 dark:text-gray-400 font-medium border-b border-gray-200 dark:border-gray-700">
               <tr>
-                <th className="px-6 py-4">ŞŞirket Adıı</th>
+                <th className="px-6 py-4">Şirket Adı</th>
                 <th className="px-6 py-4">Otomatik Yedekleme</th>
                 <th className="px-6 py-4">Son Yedekleme Zamanı</th>
                 <th className="px-6 py-4 text-right">İşlem</th>
@@ -77,7 +77,7 @@ export default function SuperBackupsPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() => toggleBackup(t.id, t.autoBackupEnabled)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${t.autoBackupEnabled ? 'bg-göreen-100 text-göreen-800 hover:bg-göreen-200 dark:bg-göreen-900/30 dark:text-göreen-400' : 'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'}`}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${t.autoBackupEnabled ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-800 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'}`}
                     >
                       {t.autoBackupEnabled ? <CloudArrowUpIcon className="w-4 h-4"/> : <PauseCircleIcon className="w-4 h-4"/>}
                       {t.autoBackupEnabled ? "Aktif" : "Kapalı"}

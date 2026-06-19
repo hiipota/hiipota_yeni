@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isCompanyLevelAdmin, isSuperAdmin } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -18,10 +19,10 @@ export async function GET(req: NextRequest) {
   const managers = JSON.parse(tenant?.moduleManagers || "{}");
   const crmManagers = Array.isArray(managers.crm) ? managers.crm : [];
   
-  const isSuperAdmin = user.role === 'SUPER_ADMIN';
-  const isCompanyAdmin = user.role === 'ADMIN';
+  const isSuperAdminUser = isSuperAdmin(session);
+  const isCompanyAdminUser = isCompanyLevelAdmin(session);
   const isModuleManager = crmManagers.includes(user.id);
-  const canSeeAll = isSuperAdmin || isCompanyAdmin || isModuleManager;
+  const canSeeAll = isSuperAdminUser || isCompanyAdminUser || isModuleManager;
 
   try {
     const leads = await (prisma as any).crmLead.findMany({

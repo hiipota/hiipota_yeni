@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { X, Search, PlayCircle, Loader2, User, LayoutTemplate, Briefcase, UserMinus, RefreshCcw, CheckCircle2, ChevronRight, Building2 } from "lucide-react";
 import { toast } from "sonner";
+import TenantSelector from "@/components/TenantSelector";
 
 interface Employee {
   id: string;
@@ -270,20 +271,19 @@ export default function StartWorkflowModal({ onClose, onSuccess }: { onClose: ()
                     <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
                       <Building2 className="w-4 h-4 text-indigo-500" /> İşlem Yapılacak Şirket
                     </h3>
-                    <select 
-                      value={selectedTenantId}
-                      onChange={(e) => {
-                        setSelectedTenantId(e.target.value);
+                    <TenantSelector
+                      variant="light"
+                      tenants={tenants}
+                      selectedTenantId={selectedTenantId || null}
+                      onSelect={(id) => {
+                        setSelectedTenantId(id || "");
                         setSelectedEmployeeId("");
                         setSelectedTemplateId("");
                       }}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-sm"
-                    >
-                      <option value="" disabled>Lütfen bir Şirket seçin...</option>
-                      {tenants.map(t => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </select>
+                      showAllOption={false}
+                      placeholder="Lütfen bir Şirket seçin..."
+                      fullWidth
+                    />
                   </div>
 
                   <div className="pt-2">

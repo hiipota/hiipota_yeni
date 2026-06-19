@@ -9,7 +9,7 @@ import {
   Cpu
 } from "lucide-react";
 import Link from "next/link";
-import TenantSelector from "@/components/TenantSelector";
+import CmaTenantSelector from "./CmaTenantSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +67,7 @@ export default async function CmaReportsPage(props: { searchParams: Promise<{ te
            <div className="flex items-center gap-6">
               {isSuperAdmin && (
                 <div className="bg-slate-50 p-2 rounded-[2rem] border border-slate-100">
-                   <TenantSelector selectedTenantId={selectedTenantId} onSelect={() => {}} />
+                   <CmaTenantSelector selectedTenantId={selectedTenantId} />
                 </div>
               )}
            </div>

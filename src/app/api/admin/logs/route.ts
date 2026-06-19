@@ -54,14 +54,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     const tenantId = session.user.tenantId;
 
-    if (!isSuperAdımin && session.user.role !== "COMPANY_ADMIN") {
+    if (!isSuperAdmin && session.user.role !== "COMPANY_ADMIN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const whereClause = isSuperAdımin ? { type: "ERROR" } : { type: "ERROR", tenantId: tenantId };
+    const whereClause = isSuperAdmin ? { type: "ERROR" } : { type: "ERROR", tenantId: tenantId };
 
     const logs = await prisma.systemLog.findMany({
       where: whereClause,

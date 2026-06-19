@@ -34,10 +34,10 @@ export default function AnalyticsDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight italic uppercase">Analitik ve İstatistikler</h1>
+          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight italic uppercase">Analitik ve İstatistikler</h1>
           <p className="text-xs text-slate-400 font-bold uppercase mt-1">Şirket genelindeki verilerin görsel özeti</p>
         </div>
-        <button className="flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-2xl font-black text-xs hover:bg-black transition-all uppercase italic shadow-lg">
+        <button className="flex items-center gap-2 px-6 py-3 bg-slate-900 dark:bg-indigo-600 text-white rounded-2xl font-black text-xs hover:bg-black dark:hover:bg-indigo-700 transition-all uppercase italic shadow-lg">
           <Download className="w-4 h-4" /> Raporu Dışa Aktar
         </button>
       </div>
@@ -50,12 +50,12 @@ export default function AnalyticsDashboard() {
           { label: "Gider Özeti", value: "₺" + data.expenseData.reduce((s: any, d: any) => s + d.value, 0).toLocaleString(), icon: <CreditCard />, color: "text-amber-600 bg-amber-50" },
           { label: "Aktif Departman", value: data.deptData.length, icon: <PieIcon />, color: "text-blue-600 bg-blue-50" },
         ].map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm">
+          <div key={i} className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] border border-slate-100 dark:border-white/5 shadow-sm">
              <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${stat.color}`}>
                 {stat.icon}
              </div>
              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
-             <h3 className="text-2xl font-black text-slate-900 mt-1">{stat.value}</h3>
+             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stat.value}</h3>
           </div>
         ))}
       </div>
@@ -63,8 +63,8 @@ export default function AnalyticsDashboard() {
       {/* Main Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Trend Chart */}
-        <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">
-          <h3 className="text-sm font-black text-slate-900 uppercase italic mb-8 flex items-center gap-2">
+        <div className="bg-white dark:bg-slate-900 p-8 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-sm">
+          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase italic mb-8 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-indigo-500" /> Personel Değişim Trendi
           </h3>
           <div className="h-[300px]">
@@ -91,8 +91,8 @@ export default function AnalyticsDashboard() {
         </div>
 
         {/* Dept Distribution */}
-        <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">
-          <h3 className="text-sm font-black text-slate-900 uppercase italic mb-8 flex items-center gap-2">
+        <div className="bg-white dark:bg-slate-900 p-8 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-sm">
+          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase italic mb-8 flex items-center gap-2">
             <PieIcon className="w-4 h-4 text-indigo-500" /> Departman Dağılımı
           </h3>
           <div className="h-[300px]">
@@ -124,8 +124,8 @@ export default function AnalyticsDashboard() {
       {/* AI Insights & Expenses */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Expense Bar Chart */}
-        <div className="lg:col-span-2 bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm">
-           <h3 className="text-sm font-black text-slate-900 uppercase italic mb-8 flex items-center gap-2">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-8 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-sm">
+           <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase italic mb-8 flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-indigo-500" /> Masraf Analizi (Kategori Bazlı)
           </h3>
           <div className="h-[300px]">
@@ -145,7 +145,7 @@ export default function AnalyticsDashboard() {
         </div>
 
         {/* AI Insights */}
-        <div className="bg-slate-900 p-8 rounded-[3rem] text-white border border-slate-800 shadow-xl relative overflow-hidden">
+        <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[3rem] text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl relative overflow-hidden">
            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/20 blur-3xl"></div>
            <h3 className="text-xs font-black text-indigo-400 uppercase tracking-[0.2em] italic mb-6 flex items-center gap-2 relative z-10">
             <Sparkles className="w-4 h-4 animate-pulse" /> Hiipota Insights
@@ -153,24 +153,24 @@ export default function AnalyticsDashboard() {
           <div className="space-y-6 relative z-10">
              <div className="flex gap-3">
                 <ArrowUpRight className="w-5 h-5 text-emerald-400 shrink-0" />
-                <p className="text-xs font-bold italic text-slate-300">
-                  <span className="text-white">Büyüme:</span> Yazılım departmanı son 3 ayda %20 büyüdü.
+                <p className="text-xs font-bold italic text-slate-600 dark:text-slate-300">
+                  <span className="text-slate-900 dark:text-white">Büyüme:</span> Yazılım departmanı son 3 ayda %20 büyüdü.
                 </p>
              </div>
              <div className="flex gap-3">
                 <ArrowDownRight className="w-5 h-5 text-rose-400 shrink-0" />
-                <p className="text-xs font-bold italic text-slate-300">
-                  <span className="text-white">Maliyet:</span> Seyahat giderleri geçen aya göre %15 arttı.
+                <p className="text-xs font-bold italic text-slate-600 dark:text-slate-300">
+                  <span className="text-slate-900 dark:text-white">Maliyet:</span> Seyahat giderleri geçen aya göre %15 arttı.
                 </p>
              </div>
              <div className="flex gap-3">
                 <Calendar className="w-5 h-5 text-blue-400 shrink-0" />
-                <p className="text-xs font-bold italic text-slate-300">
-                  <span className="text-white">Planlama:</span> Önümüzdeki ay 4 personelin yıllık izin dönemi başlıyor.
+                <p className="text-xs font-bold italic text-slate-600 dark:text-slate-300">
+                  <span className="text-slate-900 dark:text-white">Planlama:</span> Önümüzdeki ay 4 personelin yıllık izin dönemi başlıyor.
                 </p>
              </div>
              
-             <button className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 rounded-2xl text-[10px] font-black uppercase italic transition-all mt-4 border border-white/10">
+             <button className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 rounded-2xl text-[10px] font-black uppercase italic transition-all mt-4 border border-indigo-500/20 dark:border-white/10 text-white">
                 Detaylı AI Analizi Oluştur
              </button>
           </div>

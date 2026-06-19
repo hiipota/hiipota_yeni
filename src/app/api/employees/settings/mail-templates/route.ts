@@ -18,6 +18,11 @@ export async function PUT(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
   const { id, subject, body, isActive } = await req.json();
 
   const updated = await prisma.personnelMailTemplate.update({

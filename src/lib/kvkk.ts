@@ -2,8 +2,8 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 /**
- * KVKK/GDPR Uyumlu Veri Anonimlextirme (Data Anonymization)
- * Bu fonksiyon bir personelin kixisel verilerini geri döndürülemez şekilde maskeler,
+ * KVKK/GDPR Uyumlu Veri Anonimleştirme (Data Anonymization)
+ * Bu fonksiyon bir personelin kişisel verilerini geri döndürülemez şekilde maskeler,
  * ancak sistem raporlamalarının bozulmaması için istatistiksel verilerini korur.
  */
 export async function anonymizeEmployee(employeeId: string, performedBy: string) {
@@ -21,7 +21,7 @@ export async function anonymizeEmployee(employeeId: string, performedBy: string)
     return `${parts[0].charAt(0)}***@${parts[1]}`;
   };
 
-  // Anonimlextir
+  // Anonimleştir
   await prisma.employee.update({
     where: { id: employeeId },
     data: {
@@ -30,7 +30,7 @@ export async function anonymizeEmployee(employeeId: string, performedBy: string)
       email: maskEmail(employee.email),
       phone: "*** *** ** **",
       nationalId: "***********",
-      address: "Anonimlextirildi",
+      address: "Anonimleştirildi",
       emergencyName: "Anonim",
       emergencyPhone: "***",
       iban: "TR**********************",
@@ -52,5 +52,5 @@ export async function anonymizeEmployee(employeeId: string, performedBy: string)
     }
   });
 
-  return { success: true, message: "Personel verileri baxarıyla anonimlextirildi." };
+  return { success: true, message: "Personel verileri başarıyla anonimleştirildi." };
 }

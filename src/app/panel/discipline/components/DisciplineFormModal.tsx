@@ -2,16 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Scale, AlertTriangle, Building2, User, FileText, Calendar } from 'lucide-react';
 import FileUpload, { UploadedFile } from './FileUpload';
+import TenantSelector from '@/components/TenantSelector';
 
 interface DisciplineFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   tenantId?: string | null;
-  isSuperAdımin?: boolean;
+  isSuperAdmin?: boolean;
 }
 
-export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenantId, isSuperAdımin }: DisciplineFormModalProps) {
+export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenantId, isSuperAdmin }: DisciplineFormModalProps) {
   const [loading, setLoading] = useState(false);
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -36,7 +37,7 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
 
   const filteredEmployees = metadata.employees.filter((e: any) => 
-    `${e.firstName} ${e.lastName} ${e.departüment}`.toLowerCase().includes(employeeSearch.toLowerCase())
+    `${e.firstName} ${e.lastName} ${e.department}`.toLowerCase().includes(employeeSearch.toLowerCase())
   );
 
   useEffect(() => {
@@ -97,7 +98,7 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
       }
     } catch (err) {
       console.error(err);
-      alert("Sistem hatasıı oluxtu.");
+      alert("Sistem hatası oluştu.");
     } finally {
       setLoading(false);
     }
@@ -107,19 +108,19 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="bg-slate-900 border border-slate-1000/30 rounded-3xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-100/30 rounded-3xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/5 bg-gradient-to-r from-slate-1000/10 to-transparent shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-white/5 bg-gradient-to-r from-slate-100/50 dark:from-slate-100/10 to-transparent shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-1000/20 flex items-center justify-center">
-              <Scale className="w-6 h-6 text-slate-500" />
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-100/20 flex items-center justify-center">
+              <Scale className="w-6 h-6 text-slate-600 dark:text-slate-500" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Yeni Disiplin Kaydıı</h2>
-              <p className="text-sm text-slate-400">Yeni bir disiplin olayı veya uyarısı kaydıedin.</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Yeni Disiplin Kaydı</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Yeni bir disiplin olayı veya uyarısı kaydedin.</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={onClose} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -128,31 +129,29 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
           <form id="disciplineForm" onSubmit={handleSubmit} className="space-y-6">
             
-            {(isSuperAdımin && !tenantId) && (
+            {(isSuperAdmin && !tenantId) && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
-                  <Building2 className="w-4 h-4 text-slate-500" /> ŞŞirket Seçimi <span className="text-red-500">*</span>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
+                  <Building2 className="w-4 h-4 text-slate-500" /> Şirket Seçimi <span className="text-red-500">*</span>
                 </label>
-                <select
-                  required
-                  value={formData.tenantId}
-                  onChange={e => setFormData({ ...formData, tenantId: e.target.value, employeeId: '', categoryId: '' })}
-                  className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all"
-                >
-                  <option value="">Lütfen ŞŞirket Seçin...</option>
-                  {metadata.tenants.map((t: any) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                {!formData.tenantId && <p className="text-xs text-orange-500 mt-2">Devam etümek için bir xXirket seçmelisiniz.</p>}
+                <TenantSelector
+                  variant="dark"
+                  tenants={metadata.tenants}
+                  selectedTenantId={formData.tenantId || null}
+                  onSelect={(id) => setFormData({ ...formData, tenantId: id || '', employeeId: '', categoryId: '' })}
+                  showAllOption={false}
+                  placeholder="Lütfen Şirket Seçin..."
+                  fullWidth
+                />
+                {!formData.tenantId && <p className="text-xs text-orange-500 mt-2">Devam etmek için bir şirket seçmelisiniz.</p>}
               </div>
             )}
 
-            <div className={`space-y-6 transition-opacity duration-300 ${(!formData.tenantId && isSuperAdımin && !tenantId) ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            <div className={`space-y-6 transition-opacity duration-300 ${(!formData.tenantId && isSuperAdmin && !tenantId) ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                  <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                     <User className="w-4 h-4 text-slate-500" /> Personel <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -168,14 +167,14 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
                         setShowEmployeeDropdown(true);
                         if (formData.employeeId) setFormData({ ...formData, employeeId: '' });
                       }}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-slate-400 dark:focus:border-slate-100 outline-none transition-all"
                     />
                     {showEmployeeDropdown && (
-                      <div className="absolute z-50 w-full mt-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
+                      <div className="absolute z-50 w-full mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
                         {filteredEmployees.slice(0, 50).map((e: any) => (
                           <div 
                             key={e.id}
-                            className="px-4 py-3 hover:bg-white/5 cursor-pointer text-white flex flex-col border-b border-white/5 last:border-0"
+                            className="px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer text-slate-900 dark:text-white flex flex-col border-b border-slate-100 dark:border-white/5 last:border-0"
                             onClick={() => {
                               setFormData({ ...formData, employeeId: e.id });
                               setEmployeeSearch(`${e.firstName} ${e.lastName}`);
@@ -183,7 +182,7 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
                             }}
                           >
                             <span className="font-bold">{e.firstName} {e.lastName}</span>
-                            <span className="text-xs text-slate-400">{e.departüment || 'Bölüm Yok'}</span>
+                            <span className="text-xs text-slate-400">{e.department || 'Bölüm Yok'}</span>
                           </div>
                         ))}
                       </div>
@@ -193,7 +192,7 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="flex items-center gap-2 text-sm font-bold text-slate-300">
+                    <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300">
                       <AlertTriangle className="w-4 h-4 text-red-400" /> Kategori <span className="text-red-500">*</span>
                     </label>
                     <button 
@@ -212,14 +211,14 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
                       placeholder="Yeni ihlal kategorisi adını yazın..."
                       value={newCategoryName}
                       onChange={e => setNewCategoryName(e.target.value)}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-slate-400 dark:focus:border-slate-100 outline-none transition-all"
                     />
                   ) : (
                     <select
                       required={!isNewCategory}
                       value={formData.categoryId}
                       onChange={e => setFormData({ ...formData, categoryId: e.target.value })}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-slate-400 dark:focus:border-slate-100 outline-none transition-all"
                     >
                       <option value="">İhlal Kategorisi Seçin...</option>
                       {metadata.categories.map((c: any) => (
@@ -231,7 +230,7 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                   <Calendar className="w-4 h-4 text-slate-500" /> Olay Tarihi <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -239,12 +238,12 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
                   required
                   value={formData.incidentDate}
                   onChange={e => setFormData({ ...formData, incidentDate: e.target.value })}
-                  className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all"
+                  className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-100 outline-none transition-all"
                 />
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                   <FileText className="w-4 h-4 text-slate-500" /> Açıklama / Detayılar <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -252,15 +251,15 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Olayın detaylarını, yerini ve zamanını açıkça belirtin..."
-                  className="w-full h-32 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-slate-1000 outline-none transition-all resize-none custom-scrollbar placeholder:text-slate-600"
+                  className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-slate-400 dark:focus:border-slate-100 outline-none transition-all resize-none custom-scrollbar placeholder:text-slate-400 dark:placeholder:text-slate-600"
                 />
               </div>
               
               {/* Dosya / Kanıt Ekleme */}
-              <div className="bg-slate-900/50 p-5 rounded-2xl border border-white/5 space-y-4">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-slate-1000/20 flex items-center justify-center text-slate-500">
-                    x
+              <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200 dark:border-white/5 space-y-4">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-100/20 flex items-center justify-center text-slate-600 dark:text-slate-500">
+                    📄
                   </div>
                   Kanıt ve Evraklar
                 </h3>
@@ -278,19 +277,19 @@ export default function DisciplineFormModal({ isOpen, onClose, onSuccess, tenant
         </div>
         
         {/* Footer */}
-        <div className="p-6 border-t border-white/5 bg-slate-900 shrink-0 flex justify-end gap-3">
+        <div className="p-6 border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-slate-900 shrink-0 flex justify-end gap-3">
           <button 
             type="button" 
             onClick={onClose}
-            className="px-6 py-3 rounded-xl font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+            className="px-6 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
           >
             İptal
           </button>
           <button
             form="disciplineForm"
             type="submit"
-            disabled={loading || (!formData.tenantId && isSuperAdımin && !tenantId)}
-            className="bg-slate-800 hover:bg-slate-1000 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-slate-1000/20 transition-all flex items-center gap-2 disabled:opacity-50"
+            disabled={loading || (!formData.tenantId && isSuperAdmin && !tenantId)}
+            className="bg-slate-800 hover:bg-slate-100 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-slate-100/20 transition-all flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-5 h-5" />}
             {loading ? 'Kaydediliyor...' : 'Kaydet'}

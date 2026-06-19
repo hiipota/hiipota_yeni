@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
         tenantId: tenantId,
         type: 'AUDIT',
         level: 'INFO',
-        data: JSON.stringify({ action: "SEÇCURITY_MATRIX_UPDATE", description: `Süper Adımin, ${updated.name} şŞirketinin güvenlik ayarlarını değixtirdi (Hak: ${maxFailedAttempts}, Kilit: ${lockoutDurationMinutes}dk).` }),
+        data: JSON.stringify({ action: "SECURITY_MATRIX_UPDATE", description: `Süper Admin, ${updated.name} şirketinin güvenlik ayarlarını değiştirdi (Hak: ${maxFailedAttempts}, Kilit: ${lockoutDurationMinutes}dk).` }),
         sessionId: session.user.sessionLogId || 'unknown'
       }
     });

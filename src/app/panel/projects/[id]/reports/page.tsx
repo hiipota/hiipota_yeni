@@ -150,7 +150,7 @@ export default function ProjectReportsPage({ params }: { params: Promise<{ id: s
         </div>
 
         {/* Workload Analysis Card */}
-        <div className="bg-slate-900 dark:bg-slate-900 p-10 rounded-[3rem] shadow-xl text-white border border-transparent dark:border-white/5 flex flex-col justify-between">
+        <div className="bg-indigo-50 dark:bg-slate-900 p-10 rounded-[3rem] shadow-sm dark:shadow-xl text-slate-900 dark:text-white border border-indigo-100 dark:border-white/5 flex flex-col justify-between">
            <div className="space-y-4">
               <h3 className="text-xl font-black uppercase italic tracking-tight text-indigo-400">PROJE ANALİZİ</h3>
               <p className="text-slate-400 dark:text-slate-300 font-medium leading-relaxed italic">
@@ -159,12 +159,12 @@ export default function ProjectReportsPage({ params }: { params: Promise<{ id: s
               </p>
            </div>
            
-           <div className="bg-slate-800/50 p-6 rounded-2xl border border-slate-700 dark:border-white/5 space-y-4">
+           <div className="bg-white/80 dark:bg-slate-800/50 p-6 rounded-2xl border border-indigo-100 dark:border-white/5 space-y-4">
               <div className="flex items-center justify-between">
                  <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">İLERLEME SEVİYESİ</span>
                  <span className="text-lg font-black italic">%{report.completionRate}</span>
               </div>
-              <div className="w-full bg-slate-700 dark:bg-slate-800 h-3 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-200 dark:bg-slate-800 h-3 rounded-full overflow-hidden">
                  <div 
                    className="h-full bg-indigo-500 rounded-full transition-all duration-1000"
                    style={{ width: `${report.completionRate}%` }}

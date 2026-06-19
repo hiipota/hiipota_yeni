@@ -9,6 +9,9 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
 
+    if (!["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN","MANAGER"].includes(((session as any)?.user?.role)))
+      return NextResponse.json({ error: "Bu raporu görüntüleme yetkiniz yok" }, { status: 403 });
+
     const tenantId = session.user.tenantId;
     const config = await prisma.overtimeConfig.findUnique({
       where: { tenantId: tenantId! }

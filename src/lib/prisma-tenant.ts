@@ -10,7 +10,7 @@ const tenantModels = [
   "PerformanceGoal", "PerformanceReview", "Activity", "Anomaly", "Expense", "ExpenseLimit", 
   "ExpenseMailTemplate", "BankAccount", "CorporateCard", "SystemLog", "WorkflowDefaultAssignee", 
   "WorkflowTemplate", "WorkflowInstance", "WorkflowEmailTemplate", "EmailQueue", "WorkflowActionLog", 
-  "Departüment", "Position", "LeaveType", "LeaveVersion", "LeaveMailTemplate", "LeaveMailSettings", 
+  "Department", "Position", "LeaveType", "LeaveVersion", "LeaveMailTemplate", "LeaveMailSettings", 
   "LeaveMailLog", "LeaveReminderRule", "LeaveApprovalFlow", "LeaveDocument", "LeaveEntitlementRule", 
   "PublicHoliday", "LeaveConfig", "LeaveBalance", "LeaveBalanceHistory", "LeaveRequest", "LeaveApproval", 
   "LeaveBackup", "LeaveAuditLog", "OvertimeConfig", "OvertimeConsent", "OvertimePreApproval", 
@@ -20,9 +20,9 @@ const tenantModels = [
   "EvalDevelopmentPlan", "EvalAnonymousFeedback", "EvalNotificationTemplate", "EvalNotificationSettings", 
   "SuccessionPlan", "EvalNotificationQueue", "EvalPortalNotification", "EvalSmsSetting", "EvalSmsCreditHistory", 
   "EvalAuditLog", "BulkEvaluationHistory", "EvalAttachment", "OnboardingDocumentSetting", 
-  "CustomOnboardingDocument", "OnboardingTask", "Visitor", "VisitorBlacklist", "VisitorAppointüment", 
-  "VisitorMailTemplate", "VisitorConfig", "ProjeSşşablonu", "ProjeMailAyari", "HipotaInteraction", "Survey", 
-  "SurveyMailTemplate", "DocumentRequest", "OrgChartFile", "CmaSXirketAyar", "CmaAnket", "SessionLog", 
+  "CustomOnboardingDocument", "OnboardingTask", "Visitor", "VisitorBlacklist", "VisitorAppointment", 
+  "VisitorMailTemplate", "VisitorConfig", "ProjeSablonu", "ProjeMailAyari", "HipotaInteraction", "Survey", 
+  "SurveyMailTemplate", "DocumentRequest", "OrgChartFile", "CmaSirketAyar", "CmaAnket", "SessionLog", 
   "CrmLead", "CrmActivity", "CrmReminder", "CrmPipelineStage", "CrmOffer", "CrmMailTemplate", "EmployeeDocument", 
   "OffboardingRecord", "PersonnelMailTemplate", "ApprovalDelegation", "StandardRejectionReason", 
   "ApprovalMailTemplate", "MarketplaceItem", "MarketplaceSettings", "MarketplaceLog", "Exam", "ExamLink", 
@@ -52,18 +52,18 @@ export const tenantIsolationExtension = Prisma.defineExtension({
           // Headers not available (e.g. background job, seed script)
         }
 
-        const isSuperAdımin = role === 'SUPER_ADMIN';
+        const isSuperAdmin = role === 'SUPER_ADMIN';
         args.where = args.where || {};
 
         if (model) {
           // 1. Tenant Isolation
-          if (!isSuperAdımin && tenantId && tenantModels.includes(model)) {
+          if (!isSuperAdmin && tenantId && tenantModels.includes(model)) {
             args.where.tenantId = tenantId;
           }
 
           // 2. Soft Delete Read Filtering
           // All models now have deletedAt, so we hide them by default for reads.
-          const isReadOperation = ['findUnique', 'findFirst', 'findMany', 'count', 'aggöregate', 'groupBy'].includes(operation);
+          const isReadOperation = ['findUnique', 'findFirst', 'findMany', 'count', 'aggregate', 'groupBy'].includes(operation);
           if (isReadOperation && !excludeSoftDeleteModels.includes(model)) {
              // Don't override if explicitly asked for deleted items
              if (args.where.deletedAt === undefined) {

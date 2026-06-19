@@ -3,9 +3,31 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
+
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!session) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+
+  const role = session.user.role;
+  let userPermissions: string[] = [];
+  try {
+    userPermissions = JSON.parse((session.user as any).permissions || "[]");
+  } catch {
+    userPermissions = [];
+  }
+  const authorizedModules = Array.isArray((session.user as any).authorizedModules)
+    ? (session.user as any).authorizedModules
+    : [];
+
+  const hasAssetsAccess =
+    MANAGE_ROLES.includes(role) ||
+    userPermissions.includes("assets.manage") ||
+    authorizedModules.includes("assets");
+
+  if (!hasAssetsAccess) {
+    return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const isSuperAdmin = session.user.role === "SUPER_ADMIN";

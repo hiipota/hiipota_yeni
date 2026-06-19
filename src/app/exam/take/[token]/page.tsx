@@ -47,6 +47,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
   const [isConfirming, setIsConfirming] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [warningMessage, setWarningMessage] = useState("");
+  const [hasShownTimeWarning, setHasShownTimeWarning] = useState(false);
 
   // Soru bazlı sure analizi icin referanslar
   const currentQuestionStartTime = useRef<number>(Date.now());
@@ -241,13 +242,13 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
       }
     };
 
-    document.addEventListener("contextumenu", preventContextMenu);
+    document.addEventListener("contextmenu", preventContextMenu);
     document.addEventListener("copy", preventCopy);
     document.addEventListener("paste", preventPaste);
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener("contextumenu", preventContextMenu);
+      document.removeEventListener("contextmenu", preventContextMenu);
       document.removeEventListener("copy", preventCopy);
       document.removeEventListener("paste", preventPaste);
       window.removeEventListener("keydown", handleKeyDown);
@@ -301,7 +302,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [loading, isFinished, isTerminated, violations, tabViolationCount]);
+  }, [loading, isFinished, isTerminated, violations, tabViolationCount, hasShownTimeWarning, maxDuration]);
 
   // 7. Soru Bazlı Sure Olcumu
   useEffect(() => {
@@ -315,6 +316,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resultId,
+          token,
           answer: {
             questionId: qId,
             selectedOption: opt,
@@ -339,6 +341,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             resultId,
+            token,
             elapsedMinutes: Math.max(0, elapsedMinutes)
           })
         });
@@ -441,6 +444,7 @@ export default function ExamTakePage(props: { params: Promise<{ token: string }>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resultId,
+          token,
           answers: formattedAnswers,
           securityLogs: finalViolations,
           passiveLogs: [],

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
+import { MANAGE_ROLES, assertResourceTenant } from "@/lib/tenant-auth";
 
 function isMelisYilmazInTeknopark(user: { email: string | null; tenantId: string | null }) {
   if (user.tenantId === "cmp2prmkk0000czmqnb8rjosq") {
@@ -19,6 +20,18 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) {
       return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+    }
+
+    const role = session.user.role;
+    const authorizedModules = Array.isArray((session.user as any).authorizedModules)
+      ? (session.user as any).authorizedModules
+      : [];
+    const canStartWorkflow =
+      MANAGE_ROLES.includes(role as (typeof MANAGE_ROLES)[number]) ||
+      authorizedModules.includes("movements");
+
+    if (!canStartWorkflow) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
     }
 
     const body = await req.json();
@@ -45,6 +58,10 @@ export async function POST(req: NextRequest) {
 
     if (!employee) {
       return NextResponse.json({ error: "Personel bulunmadı" }, { status: 404 });
+    }
+
+    if (!assertResourceTenant(session, employee.tenantId)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
     }
 
     const isTeknopark = employee.tenantId === "cmp2prmkk0000czmqnb8rjosq";
@@ -79,6 +96,9 @@ export async function POST(req: NextRequest) {
         where: { id: templateId },
         include: { steps: { where: { isActive: true } } }
       });
+      if (template && template.tenantId && template.tenantId !== employee.tenantId) {
+        return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+      }
     } else {
       template = await prisma.workflowTemplate.findFirst({
         where: { tenantId: employee.tenantId, type: type as string, isActive: true },

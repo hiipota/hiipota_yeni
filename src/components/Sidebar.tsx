@@ -143,7 +143,7 @@ function Sidebar() {
   const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
   const isCompanyAdmin = (session?.user as any)?.role === "COMPANY_ADMIN";
   const isHRAdmin = (session?.user as any)?.role === "HR_ADMIN";
-  const isEmployee = (session?.user as any)?.role === "EMPLOYEE" || (session?.user as any)?.isAlsoEmployee;
+  const isPlainEmployee = (session?.user as any)?.role === "EMPLOYEE";
   
   const searchParams = useSearchParams();
   const [tenantData, setTenantData] = useState<any>(null);
@@ -175,7 +175,7 @@ function Sidebar() {
     const handleUpdate = () => fetchTenantData();
     window.addEventListener("tenantUpdated", handleUpdate);
     
-    if (session?.user?.id && isEmployee) {
+    if (session?.user?.id && (isPlainEmployee || (session?.user as any)?.isAlsoEmployee)) {
       fetch("/api/movements/my-status")
         .then(r => r.ok ? r.json() : { taskCount: 0 })
         .then(d => setMovementStatus(d))
@@ -195,15 +195,35 @@ function Sidebar() {
     }
 
     return () => window.removeEventListener("tenantUpdated", handleUpdate);
-  }, [activeTenantId, session, isEmployee]);
+  }, [activeTenantId, session, isPlainEmployee]);
 
-  const authorizedModules = (session?.user as any)?.authorizedModules || [];
+  const authorizedModules = Array.isArray((session?.user as any)?.authorizedModules)
+    ? (session?.user as any).authorizedModules
+    : [];
   const userPermissions = (session?.user as any)?.permissions ? JSON.parse((session?.user as any).permissions) : [];
   const hasPermission = (p: string, moduleId?: string) => 
     isSuperAdmin || 
     isCompanyAdmin || 
+    isHRAdmin ||
     userPermissions.includes(p) || 
     (moduleId && authorizedModules.includes(moduleId));
+
+  const EMPLOYEE_SELF_SERVICE_MODULES = new Set([
+    "dashboard",
+    "leave",
+    "tickets",
+    "employees",
+    "marketplace",
+    "onboarding_tracking",
+    "approvals",
+  ]);
+
+  const EMPLOYEE_ADMIN_ONLY_MODULES = new Set([
+    "discipline",
+    "security",
+    "visitors",
+    "reports",
+  ]);
 
   const getModule = (id: string) => {
     const def = MENU_DEFINITIONS[id];
@@ -242,20 +262,21 @@ function Sidebar() {
       marketplace: "marketplace.view"
     };
 
-    if (isEmployee && !isCompanyAdmin) {
-       if (id === "employees") return { ...def, id };
-       if (id === "marketplace") return { ...def, id };
-       if (id === "onboarding_tracking") return { ...def, id };
+    if (isPlainEmployee && !isCompanyAdmin && !isHRAdmin) {
        if (id === "onboarding_settings") return null;
        if (id === "exams") {
           return (session?.user as any)?.hasExamsPermission ? { ...def, id } : null;
        }
-       return { ...def, id };
+       if (EMPLOYEE_ADMIN_ONLY_MODULES.has(id)) return null;
+       if (EMPLOYEE_SELF_SERVICE_MODULES.has(id)) return { ...def, id };
+       if (permissionMap[id] && hasPermission(permissionMap[id], id)) return { ...def, id };
+       if (authorizedModules.includes(id)) return { ...def, id };
+       return null;
     } else {
        if (permissionMap[id] && !hasPermission(permissionMap[id], id)) return null;
     }
 
-    if (id === "approvals" && isEmployee && movementStatus.taskCount === 0) return null;
+    if (id === "approvals" && isPlainEmployee && movementStatus.taskCount === 0) return null;
     
     return { ...def, id };
   };
@@ -266,13 +287,13 @@ function Sidebar() {
         id: "hr",
         name: "İK YÖNETİMİ MENÜSÜ",
         icon: Users2,
-        items: ["employees", "movements", "onboarding_tracking", "leave", "performance", "performance360", "overtime", "surveys", "exams"].map(getModule).filter(Boolean)
+        items: ["employees", "movements", "onboarding_tracking", "leave", "performance", "performance360", "overtime", "surveys", "exams", "discipline", "training-needs", "game", "cma"].map(getModule).filter(Boolean)
       },
       {
         id: "ops",
         name: "OPERASYON MENÜSÜ",
         icon: Coins,
-        items: ["crm", "expense", "tickets", "assets", "fleet", "bank", "compliance", "visitors", "projects", "announcements", "marketplace"].map(getModule).filter(Boolean)
+        items: ["crm", "expense", "tickets", "assets", "fleet", "bank", "compliance", "visitors", "projects", "announcements", "marketplace", "meetings", "procedures", "workflows", "security"].map(getModule).filter(Boolean)
       },
       {
         id: "reports",
@@ -302,7 +323,7 @@ function Sidebar() {
     ];
 
     return rawGroups.filter(g => g.items && g.items.length > 0);
-  }, [isSuperAdmin, isCompanyAdmin, isEmployee, activeModules, movementStatus, onboardingStatus, (session?.user as any)?.role, userPermissions, authorizedModules]);
+  }, [isSuperAdmin, isCompanyAdmin, isPlainEmployee, activeModules, movementStatus, onboardingStatus, (session?.user as any)?.role, userPermissions, authorizedModules]);
 
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return groups;

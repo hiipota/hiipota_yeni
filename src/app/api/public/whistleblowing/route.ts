@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     });
 
     if (!tenant) {
-      return NextResponse.json({ error: 'Geçersiz şŞirket ID.' }, { status: 400 });
+      return NextResponse.json({ error: 'Geçersiz şirket ID.' }, { status: 400 });
     }
 
     // Prepare data
@@ -78,18 +78,18 @@ export async function POST(req: Request) {
         isAnonymous: isAnonymous,
         submitterName: submitterName,
         contactInfo: contactInfo,
-        ipAdıdress: ip !== 'unknown' ? ip.split(',')[0] : null // Sadece güvenlik logu olarak (opsiyonel)
+        ipAddress: ip !== 'unknown' ? ip.split(',')[0] : null // Sadece güvenlik logu olarak (opsiyonel)
       }
     });
 
     return NextResponse.json({ 
       success: true, 
-      message: 'İhbar baxarıyla kaydıedildi.',
+      message: 'İhbar başarıyla kaydedildi.',
       trackingId: newTicket.trackingId
     }, { status: 201 });
 
   } catch (error: any) {
     console.error('Public Whistleblowing Error:', error);
-    return NextResponse.json({ error: 'İhbar kaydıedilirken bir hata oluxtu.' }, { status: 500 });
+    return NextResponse.json({ error: 'İhbar kaydedilirken bir hata oluştu.' }, { status: 500 });
   }
 }

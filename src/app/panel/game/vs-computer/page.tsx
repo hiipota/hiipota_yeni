@@ -54,7 +54,7 @@ export default function VsComputerGame() {
       setGame(detailData.game);
     } catch (error: any) {
       console.error(error);
-      toast.error("Oyun verisi alınırken hata oluxtu.");
+      toast.error("Oyun verisi alınırken hata oluştu.");
     } finally {
       setLoading(false);
     }
@@ -146,7 +146,7 @@ export default function VsComputerGame() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Sayı belirlenemedi.");
       
-      toast.success("Gizli sayınız kaydıedildi! Oyun baxlıyor.");
+      toast.success("Gizli sayınız kaydedildi! Oyun başlıyor.");
       setGame(data.game);
     } catch (error: any) {
       toast.error(error.message);
@@ -181,7 +181,7 @@ export default function VsComputerGame() {
         } else if (data.game.winnerId === game.player1Id) {
           toast.success("Tebrikler! Bilgisayarı yendiniz! :)");
         } else {
-          toast.error("Bilgisayar gizli sayınızı sizden önce buldu. x");
+          toast.error("Bilgisayar gizli sayınızı sizden önce buldu. 🏆");
         }
       } else {
         toast.success("Tahmin iletildi.");
@@ -202,7 +202,7 @@ export default function VsComputerGame() {
         body: JSON.stringify({ action: "SURRENDER" })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Teslim olüma ixlemi baxarısız.");
+      if (!res.ok) throw new Error(data.error || "Teslim olma işlemi başarısız.");
       
       setGame(data.game);
       toast.success("Oyundan çekildiniz. Oyun sonlandırıldı.");
@@ -215,12 +215,12 @@ export default function VsComputerGame() {
   };
 
   const validateNumber = (num: string) => {
-    if (num.length !== 4) return { isValid: false, message: "Sayı tam 4 haneli olümalıdır." };
+    if (num.length !== 4) return { isValid: false, message: "Sayı tam 4 haneli olmalıdır." };
     if (!/^[0-9]{4}$/.test(num)) return { isValid: false, message: "Sayı sadece rakamlardan oluxmalıdır." };
-    if (num[0] === "0") return { isValid: false, message: "Sayı 0 ile baxlayamaz." };
+    if (num[0] === "0") return { isValid: false, message: "Sayı 0 ile başlayamaz." };
     
     const unique = new Set(num.split(""));
-    if (unique.size !== 4) return { isValid: false, message: "Rakamlar birbirinden farklı olümalıdır." };
+    if (unique.size !== 4) return { isValid: false, message: "Rakamlar birbirinden farklı olmalıdır." };
     
     return { isValid: true, message: "Geçerli" };
   };
@@ -259,7 +259,7 @@ export default function VsComputerGame() {
         <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <Link href="/panel/game" className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-2xl transition-all border border-slate-1000/30 text-slate-350 hover:text-white shadow-lg">
+            <Link href="/panel/game" className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-2xl transition-all border border-slate-100/30 text-slate-350 hover:text-white shadow-lg">
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Arenadan !ık</span>
@@ -267,7 +267,7 @@ export default function VsComputerGame() {
 
           <button 
             onClick={() => setIsRulebookOpen(true)}
-            className="px-4 py-2 bg-gradient-to-r from-fuchsia-500/20 to-slate-1000/20 hover:from-fuchsia-500/30 hover:to-slate-1000/30 border-2 border-slate-1000/50 text-slate-200 hover:text-white rounded-2xl text-xs font-black flex items-center gap-2 transition-all shadow-lg shadow-slate-800/10"
+            className="px-4 py-2 bg-gradient-to-r from-fuchsia-500/20 to-slate-100/20 hover:from-fuchsia-500/30 hover:to-slate-100/30 border-2 border-slate-100/50 text-slate-200 hover:text-white rounded-2xl text-xs font-black flex items-center gap-2 transition-all shadow-lg shadow-slate-800/10"
           >
             <BookOpen className="w-4 h-4 text-fuchsia-400" />
             Kurallar Kitapçışı
@@ -288,7 +288,7 @@ export default function VsComputerGame() {
             </div>
             <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-orange-300 uppercase tracking-wider italic drop-shadow-[0_0_10px_rgba(34,211,238,0.5)]" style={{ fontFamily: "'Orbitron', sans-serif" }}>Gizli Sayını Belirle</h1>
             <p className="text-xs text-slate-300 max-w-xs mx-auto leading-relaxed">
-              Yapay zeka senin sayını tahmin etümeye çalışacak. Lütfen 4 basamaklı, tekrçaxrısıız bir sayı gir.
+              Yapay zeka senin sayını tahmin etmeye çalışacak. Lütfen 4 basamaklı, tekrarsız bir sayı gir.
             </p>
           </div>
 
@@ -311,16 +311,16 @@ export default function VsComputerGame() {
 
           {/* Live Validation Alert Message */}
           {mySecretNumber.length > 0 && (
-            <div className="text-center text-xs font-bold py-2.5 bg-slate-950/80 border border-slate-1000/20 rounded-xl transition-all shadow-inner">
+            <div className="text-center text-xs font-bold py-2.5 bg-slate-950/80 border border-slate-100/20 rounded-xl transition-all shadow-inner">
               {mySecretNumber.length < 4 && <span className="text-fuchsia-400 animate-pulse flex items-center justify-center gap-1">4 basamaklı sayı giriniz ({mySecretNumber.length}/4)</span>}
-              {mySecretNumber.length === 4 && valStatus.isNoZeroStart === false && <span className="text-red-400 flex items-center justify-center gap-1">a️ Sayı 0 ile baxlayamaz!</span>}
-              {mySecretNumber.length === 4 && valStatus.isUnique === false && <span className="text-red-400 flex items-center justify-center gap-1">a️ Tüm rakamlar birbirinden farklı olümalıdır!</span>}
+              {mySecretNumber.length === 4 && valStatus.isNoZeroStart === false && <span className="text-red-400 flex items-center justify-center gap-1">⚠️ Sayı 0 ile başlayamaz!</span>}
+              {mySecretNumber.length === 4 && valStatus.isUnique === false && <span className="text-red-400 flex items-center justify-center gap-1">⚠️ Tüm rakamlar birbirinden farklı olmalıdır!</span>}
               {mySecretNumber.length === 4 && valStatus.isUnique === true && valStatus.isNoZeroStart === true && <span className="text-green-400 flex items-center justify-center gap-1 animate-pulse font-extrabold">S& Sayı kurallara uygun, kilitleyebilirsiniz!</span>}
             </div>
           )}
 
           {/* Live Validation Indicators Panel */}
-          <div className="bg-slate-950/60 border border-slate-1000/25 rounded-2xl p-4 space-y-2 text-xs backdrop-blur-md">
+          <div className="bg-slate-950/60 border border-slate-100/25 rounded-2xl p-4 space-y-2 text-xs backdrop-blur-md">
             <span className="text-[10px] text-fuchsia-400 font-bold uppercase tracking-widest block mb-1">Anlık Kural Kontrolü:</span>
             <div className="grid grid-cols-3 gap-2">
               <div className={`flex flex-col items-center gap-1.5 justify-center py-2 bg-slate-900/80 border-2 rounded-xl ${
@@ -351,7 +351,7 @@ export default function VsComputerGame() {
                 ) : (
                   <XCircle className="w-4.5 h-4.5 text-red-500 shrink-0" />
                 )}
-                <span className="font-bold">Tekrçaxrısıız</span>
+                <span className="font-bold">Tekrarsız</span>
               </div>
             </div>
           </div>
@@ -376,7 +376,7 @@ export default function VsComputerGame() {
           <button
             onClick={handleSetSecretNumber}
             disabled={mySecretNumber.length !== 4 || isSubmitting || !valStatus.isUnique || !valStatus.isNoZeroStart}
-            className="w-full py-4 bg-gradient-to-r from-cyan-400 via-purple-600 to-fuchsia-500 hover:from-cyan-300 hover:via-purple-500 hover:to-fuchsia-450 disabled:opacity-40 disabled:from-slate-650/20 disabled:to-slate-800/20 text-slate-950 font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-[0_0_25px_rgba(217,70,239,0.4)] hover:shadow-[0_0_35px_rgba(34,211,238,0.6)] transform hover:-translate-y-0.5 active:translate-y-0 duration-350"
+            className="w-full py-4 bg-gradient-to-r from-cyan-400 via-purple-600 to-fuchsia-500 hover:from-cyan-300 hover:via-purple-500 hover:to-fuchsia-450 disabled:opacity-40 disabled:from-slate-600/20 disabled:to-slate-800/20 text-slate-950 font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-[0_0_25px_rgba(217,70,239,0.4)] hover:shadow-[0_0_35px_rgba(34,211,238,0.6)] transform hover:-translate-y-0.5 active:translate-y-0 duration-350"
             style={{ fontFamily: "'Rajdhani', sans-serif" }}
           >
             {isSubmitting ? "Sayı Kaydediliyor..." : "Sayıyı Kilitle ve Oyunu Baxlat"}
@@ -388,7 +388,7 @@ export default function VsComputerGame() {
     );
   }
 
-  // Active game data pçaxrısıing
+  // Active game data parsing
   const playerGuesses = game.guesses?.filter((g: any) => g.playerId === game.player1Id) || [];
   const computerGuesses = game.guesses?.filter((g: any) => g.playerId === "COMPUTER") || [];
   const isMyTurn = game.status === "PLAYING" && game.turnPlayerId === game.player1Id;
@@ -402,7 +402,7 @@ export default function VsComputerGame() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950/80 border-2 border-cyan-400 p-5 rounded-3xl backdrop-blur-md shadow-[0_0_30px_rgba(34,211,238,0.2)]">
         <div className="flex items-center gap-3">
-          <Link href="/panel/game" className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-2xl transition-all border border-slate-1000/30 text-slate-300 hover:text-white shadow-lg">
+          <Link href="/panel/game" className="p-2.5 bg-slate-900/80 hover:bg-slate-800 rounded-2xl transition-all border border-slate-100/30 text-slate-300 hover:text-white shadow-lg">
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
@@ -417,7 +417,7 @@ export default function VsComputerGame() {
         <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
           <button 
             onClick={() => setIsRulebookOpen(true)}
-            className="px-3.5 py-2 bg-slate-800/20 hover:bg-slate-800/30 border border-slate-1000/30 text-slate-300 hover:text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-md"
+            className="px-3.5 py-2 bg-slate-800/20 hover:bg-slate-800/30 border border-slate-100/30 text-slate-300 hover:text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all shadow-md"
           >
             <BookOpen className="w-4 h-4 text-fuchsia-400" />
             Kurallar
@@ -476,8 +476,8 @@ export default function VsComputerGame() {
                       <span className="text-base font-extrabold text-white tracking-wider" style={{ fontFamily: "'Orbitron', sans-serif" }}>{g.guess}</span>
                     </div>
                     <div className="flex gap-1.5">
-                      <span className="px-3 py-1 bg-green-500/20 text-green-450 border border-green-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(16,185,129,0.25)]">+{g.plusCount}</span>
-                      <span className="px-3 py-1 bg-red-500/20 text-red-455 border border-red-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(244,63,94,0.25)]">-{g.minusCount}</span>
+                      <span className="px-3 py-1 bg-green-500/20 text-green-400 border border-green-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(16,185,129,0.25)]">+{g.plusCount}</span>
+                      <span className="px-3 py-1 bg-red-500/20 text-red-400 border border-red-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(244,63,94,0.25)]">-{g.minusCount}</span>
                     </div>
                   </div>
                 ))
@@ -507,8 +507,8 @@ export default function VsComputerGame() {
                 {currentGuess.length > 0 && (
                   <div className="text-center text-[10px] font-bold py-1 bg-slate-950 border border-cyan-500/25 rounded-xl">
                     {currentGuess.length < 4 && <span className="text-cyan-400 animate-pulse">Basamak sayısı tamamlanıyor ({currentGuess.length}/4)</span>}
-                    {currentGuess.length === 4 && liveGuessVal.isNoZeroStart === false && <span className="text-red-400">a️ 0 ile baxlayamaz!</span>}
-                    {currentGuess.length === 4 && liveGuessVal.isUnique === false && <span className="text-red-400">a️ Rakamlar tekrçaxrısıız olümalıdır!</span>}
+                    {currentGuess.length === 4 && liveGuessVal.isNoZeroStart === false && <span className="text-red-400">⚠️ 0 ile başlayamaz!</span>}
+                    {currentGuess.length === 4 && liveGuessVal.isUnique === false && <span className="text-red-400">⚠️ Rakamlar tekrarsız olmalıdır!</span>}
                     {currentGuess.length === 4 && liveGuessVal.isUnique === true && liveGuessVal.isNoZeroStart === true && <span className="text-green-400 font-bold">S& Tahmin kurallara uygun.</span>}
                   </div>
                 )}
@@ -534,7 +534,7 @@ export default function VsComputerGame() {
                 <button
                   onClick={handleGuessSubmit}
                   disabled={currentGuess.length !== 4 || !isMyTurn || isSubmitting || !liveGuessVal.isUnique || !liveGuessVal.isNoZeroStart}
-                  className="w-full py-4 bg-gradient-to-r from-cyan-400 via-purple-600 to-fuchsia-500 hover:from-cyan-300 hover:via-purple-500 hover:to-fuchsia-450 disabled:opacity-40 disabled:from-slate-650/20 disabled:to-slate-800/20 text-slate-950 font-black text-xs uppercase tracking-widest rounded-2xl transition-all flex items-center justify-center gap-1.5 shadow-[0_0_25px_rgba(217,70,239,0.4)] hover:shadow-[0_0_35px_rgba(34,211,238,0.6)] transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="w-full py-4 bg-gradient-to-r from-cyan-400 via-purple-600 to-fuchsia-500 hover:from-cyan-300 hover:via-purple-500 hover:to-fuchsia-450 disabled:opacity-40 disabled:from-slate-600/20 disabled:to-slate-800/20 text-slate-950 font-black text-xs uppercase tracking-widest rounded-2xl transition-all flex items-center justify-center gap-1.5 shadow-[0_0_25px_rgba(217,70,239,0.4)] hover:shadow-[0_0_35px_rgba(34,211,238,0.6)] transform hover:-translate-y-0.5 active:translate-y-0"
                   style={{ fontFamily: "'Rajdhani', sans-serif" }}
                 >
                   <Send className="w-4 h-4 stroke-slate-950" />
@@ -569,8 +569,8 @@ export default function VsComputerGame() {
                       <span className="text-base font-extrabold text-white tracking-wider" style={{ fontFamily: "'Orbitron', sans-serif" }}>{g.guess}</span>
                     </div>
                     <div className="flex gap-1.5">
-                      <span className="px-3 py-1 bg-green-500/20 text-green-450 border border-green-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(16,185,129,0.25)]">+{g.plusCount}</span>
-                      <span className="px-3 py-1 bg-red-500/20 text-red-455 border border-red-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(244,63,94,0.25)]">-{g.minusCount}</span>
+                      <span className="px-3 py-1 bg-green-500/20 text-green-400 border border-green-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(16,185,129,0.25)]">+{g.plusCount}</span>
+                      <span className="px-3 py-1 bg-red-500/20 text-red-400 border border-red-500/40 rounded-lg text-[10px] font-black shadow-[0_0_8px_rgba(244,63,94,0.25)]">-{g.minusCount}</span>
                     </div>
                   </div>
                 ))
@@ -595,7 +595,7 @@ export default function VsComputerGame() {
         <div className="lg:col-span-1 space-y-4">
           {game.status === "FINISHED" ? (
             <div className="bg-gradient-to-b from-slate-950 via-slate-950/90 to-fuchsia-950/40 border-2 border-fuchsia-500/40 rounded-3xl p-6 space-y-6 shadow-2xl text-center relative overflow-hidden flex flex-col justify-center min-h-[420px]">
-              <div className="absolute inset-0 bg-gradient-to-b from-slate-1000/5 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-b from-slate-100/5 to-transparent pointer-events-none" />
               
               {game.winnerId === "TIE" ? (
                 <div className="space-y-4 animate-in zoom-in duration-505">
@@ -604,7 +604,7 @@ export default function VsComputerGame() {
                   </div>
                   <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 uppercase tracking-wider italic" style={{ fontFamily: "'Orbitron', sans-serif" }}>BERABERLİK!</h2>
                   <p className="text-xs text-slate-400 px-4 leading-relaxed">
-                    İki taraf da aynı turda gizli sayıyı bulümayı baxardı! Harika bir zeka yarışıydı.
+                    İki taraf da aynı turda gizli sayıyı bulmayayı başardı! Harika bir zeka yarışıydı.
                   </p>
                 </div>
               ) : game.winnerId === game.player1Id ? (
@@ -622,23 +622,23 @@ export default function VsComputerGame() {
                   <div className="w-16 h-16 bg-red-500/20 text-red-400 rounded-3xl flex items-center justify-center mx-auto shadow-md shadow-red-500/30">
                     <XCircle className="w-9 h-9 animate-pulse" />
                   </div>
-                  <h2 className="text-2xl font-black text-red-455 uppercase tracking-wider italic" style={{ fontFamily: "'Orbitron', sans-serif" }}>{game.winnerId === "COMPUTER" ? "KAYBETTİNİZ!" : "PES ETTİNİZ!"}</h2>
+                  <h2 className="text-2xl font-black text-red-400 uppercase tracking-wider italic" style={{ fontFamily: "'Orbitron', sans-serif" }}>{game.winnerId === "COMPUTER" ? "KAYBETTİNİZ!" : "PES ETTİNİZ!"}</h2>
                   <p className="text-xs text-slate-350 px-4 leading-relaxed font-bold">
                     {game.winnerId === "COMPUTER" ? "Yapay zeka gizli sayınızı sizden önce tahmin etti. Bir dahaki sefere daha iyi bir strateji deneyin!" : "Oyundan çekilerek yapay zekaya karşı maxlubiyeti kabul ettiniz."}
                   </p>
                 </div>
               )}
 
-              <div className="bg-slate-950/80 border-2 border-slate-1000/25 p-4.5 rounded-2xl space-y-2.5 text-left text-xs shadow-inner">
-                <div className="flex justify-between border-b border-slate-1000/10 pb-1.5">
+              <div className="bg-slate-950/80 border-2 border-slate-100/25 p-4.5 rounded-2xl space-y-2.5 text-left text-xs shadow-inner">
+                <div className="flex justify-between border-b border-slate-100/10 pb-1.5">
                   <span className="text-slate-400">Yapay Zekanın Gizli Sayısı:</span>
                   <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-400" style={{ fontFamily: "'Orbitron', sans-serif" }}>{game.secretNumber2}</span>
                 </div>
-                <div className="flex justify-between border-b border-slate-1000/10 pb-1.5">
+                <div className="flex justify-between border-b border-slate-100/10 pb-1.5">
                   <span className="text-slate-400">Senin Tahmin Sayın:</span>
                   <span className="font-bold text-white" style={{ fontFamily: "'Orbitron', sans-serif" }}>{game.attempts1}</span>
                 </div>
-                <div className="flex justify-between border-b border-slate-1000/10 pb-1.5">
+                <div className="flex justify-between border-b border-slate-100/10 pb-1.5">
                   <span className="text-slate-400">Yapay Zekanın Tahmin Sayısı:</span>
                   <span className="font-bold text-white" style={{ fontFamily: "'Orbitron', sans-serif" }}>{game.attempts2}</span>
                 </div>
@@ -646,7 +646,7 @@ export default function VsComputerGame() {
 
               <Link 
                 href="/panel/game"
-                className="w-full py-4 bg-gradient-to-r from-cyan-400 to-slate-650 hover:from-cyan-300 hover:to-slate-1000 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-[0_0_20px_rgba(6,182,212,0.3)] transform hover:-translate-y-0.5"
+                className="w-full py-4 bg-gradient-to-r from-cyan-400 to-slate-600 hover:from-cyan-300 hover:to-slate-100 text-white font-black text-xs uppercase tracking-widest rounded-2xl transition-all shadow-[0_0_20px_rgba(6,182,212,0.3)] transform hover:-translate-y-0.5"
                 style={{ fontFamily: "'Rajdhani', sans-serif" }}
               >
                 Lobiye Geri Dön
@@ -666,17 +666,17 @@ export default function VsComputerGame() {
                 <div className="space-y-4 text-xs text-slate-300 leading-relaxed font-medium">
                   <div className="p-3.5 bg-slate-950/80 border border-white/5 rounded-2xl space-y-1">
                     <span className="font-bold text-purple-300 block">Sayı Kuralları:</span>
-                    <span>4 basamaklı, rakamları tekrçaxrısıız, sıfırla baxlamayan bir sayıdır.</span>
+                    <span>4 basamaklı, rakamları tekrarsız, sıfırla başlamayan bir sayıdır.</span>
                   </div>
 
                   <div className="p-3.5 bg-slate-950/80 border border-white/5 rounded-2xl space-y-1.5">
                     <span className="font-bold text-purple-300 block">Tahmin Göstergeleri:</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 bg-green-500/20 text-green-450 rounded font-black text-[10px] border border-green-500/40 shadow-[0_0_8px_rgba(16,185,129,0.2)]">+ Dexeri:</span>
+                      <span className="px-1.5 py-0.5 bg-green-500/20 text-green-400 rounded font-black text-[10px] border border-green-500/40 shadow-[0_0_8px_rgba(16,185,129,0.2)]">+ Değeri:</span>
                       <span>Doğru basamakta yer alan rakam adedi.</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="px-1.5 py-0.5 bg-red-500/20 text-red-455 rounded font-black text-[10px] border border-red-500/40 shadow-[0_0_8px_rgba(244,63,94,0.2)]">- Dexeri:</span>
+                      <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 rounded font-black text-[10px] border border-red-500/40 shadow-[0_0_8px_rgba(244,63,94,0.2)]">- Değeri:</span>
                       <span>Sayının içinde var olan fakat yanlış basamakta yer alan rakam adedi.</span>
                     </div>
                   </div>
@@ -712,10 +712,10 @@ function RulebookModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-1000/40 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-[0_0_50px_rgba(99,102,241,0.25)] overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-100/40 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-[0_0_50px_rgba(99,102,241,0.25)] overflow-hidden animate-in zoom-in-95 duration-200">
         
         {/* Modal Header */}
-        <div className="p-5 border-b border-slate-1000/20 flex justify-between items-center bg-gradient-to-r from-slate-950 via-slate-955 to-slate-950">
+        <div className="p-5 border-b border-slate-100/20 flex justify-between items-center bg-gradient-to-r from-slate-950 via-slate-955 to-slate-950">
           <div className="flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-slate-455" />
             <h3 className="text-sm font-black text-white uppercase tracking-wider italic" style={{ fontFamily: "'Orbitron', sans-serif" }}>Oyun Kuralları Kitapçışı</h3>
@@ -732,31 +732,31 @@ function RulebookModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
         <div className="p-6 overflow-y-auto space-y-6 text-xs text-slate-300 leading-relaxed custom-scrollbar">
           
           <div className="space-y-2">
-            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-1000/10 pb-1">1. Oyunun Amacı</h4>
+            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-100/10 pb-1">1. Oyunun Amacı</h4>
             <p>
-              Bu oyun, rakibiniİzin (veya bilgisayarın) belirledixi <strong>4 basamaklı gizli sayıyı</strong>, rakibiniz siİzin gizli sayınızı bulümadan önce en az tahmin sayısı ile tahmin ederek bulüma yarışıdır.
+              Bu oyun, rakibinizin (veya bilgisayarın) belirlediği <strong>4 basamaklı gizli sayıyı</strong>, rakibiniz sizin gizli sayınızı bulmadan önce en az tahmin sayısı ile tahmin ederek bulmaya yarışıdır.
             </p>
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-1000/10 pb-1">2. Gizli Sayı Kuralları (Anlık Doğrulama)</h4>
+            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-100/10 pb-1">2. Gizli Sayı Kuralları (Anlık Doğrulama)</h4>
             <p>Belirledixiniz gizli sayı ve yapacaşınız tahminler axaşıdaki kurallara uymalıdır:</p>
             <ul className="list-disc list-inside pl-2 space-y-1">
-              <li><strong>4 Basamaklı</strong> olümalıdır.</li>
-              <li>Tüm rakamları <strong>birbirinden farklı (tekrçaxrısıız)</strong> olümalıdır (rn: <span className="text-green-400 font-bold">1234</span> geçerli, <span className="text-red-400 font-bold">1224</span> geçersizdir).</li>
+              <li><strong>4 Basamaklı</strong> olmalıdır.</li>
+              <li>Tüm rakamları <strong>birbirinden farklı (tekrarsız)</strong> olmalıdır (örn: <span className="text-green-400 font-bold">1234</span> geçerli, <span className="text-red-400 font-bold">1224</span> geçersizdir).</li>
               <li>İlk rakam <strong>0 (sıfır) olamaz</strong>.</li>
             </ul>
             <p className="text-orange-400 bg-orange-500/5 p-2 rounded-xl border border-orange-500/10 text-[10px] font-semibold">
-              x Sayıyı belirlerken ekranın altındaki <strong>Anlık Kural Kontrolü</strong> göstergeleri size girdixiniz sayının geçerli olup olümadışını gerçek zamanlı gösterir.
+              💡 Sayıyı belirlerken ekranın altındaki <strong>Anlık Kural Kontrolü</strong> göstergeleri size girdiğiniz sayının geçerli olup olmadığını gerçek zamanlı gösterir.
             </p>
           </div>
 
           <div className="space-y-2.5">
-            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-1000/10 pb-1">3. Tahmin Dexerlendirme (+ ve - İpuçları)</h4>
-            <p>Yaptışınız her tahminde rakibiniİzin sayısı ile karşılaxtırılarak iki adet ipucu verilir:</p>
+            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-100/10 pb-1">3. Tahmin Dexerlendirme (+ ve - İpuçları)</h4>
+            <p>Yaptışınız her tahminde rakibinizin sayısı ile karşılaştırılarak iki adet ipucu verilir:</p>
             <div className="grid grid-cols-2 gap-3 mt-1.5">
               <div className="p-3 bg-green-500/5 border border-green-500/10 rounded-2xl space-y-1">
-                <span className="font-black text-green-450 block text-[11px]">+ (Plus) Göstergesi:</span>
+                <span className="font-black text-green-400 block text-[11px]">+ (Plus) Göstergesi:</span>
                 <span>Doğru basamak yerinde olan rakam sayısı. Bu rakamlar gizli sayıda vardır ve yerleri doğrudur.</span>
               </div>
               <div className="p-3 bg-red-500/5 border border-red-500/10 rounded-2xl space-y-1">
@@ -767,7 +767,7 @@ function RulebookModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
           </div>
 
           <div className="p-4 bg-slate-950/60 border border-white/5 rounded-2xl space-y-2">
-            <span className="font-black text-white block text-[11px] uppercase tracking-widest text-slate-500">rnek Senaryo:</span>
+            <span className="font-black text-white block text-[11px] uppercase tracking-widest text-slate-500">Örnek Senaryo:</span>
             <div className="space-y-1">
               <p>Rakibin Gizli Sayısı: <strong className="text-white">5821</strong></p>
               <p>Yaptışınız Tahmin: <strong className="text-white">5298</strong></p>
@@ -781,19 +781,19 @@ function RulebookModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
           </div>
 
           <div className="space-y-2">
-            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-1000/10 pb-1">4. Modül "Ne Ne İxe Yarar?" Kılavuzu</h4>
+            <h4 className="font-black text-white text-[13px] uppercase tracking-wider text-slate-300 border-b border-slate-100/10 pb-1">4. Modül "Ne Ne İxe Yarar?" Kılavuzu</h4>
             <div className="space-y-2 text-slate-400 text-[11px]">
-              <p>x <strong>Lobi (Giriş) Ekranı:</strong> Davetlerinizi yönettixiniz, bilgisayarla antrenman baxlattışınız ve xXirket içi limitlerinizi izledixiniz merkezdir.</p>
-              <p>x <strong>Senin Tahminlerin (Sol Panel):</strong> Kendi yaptışınız tahminler ve rakibinizden aldışınız ipuçlarının kronolojik listesidir. Bu panelden yeni tahmin yollçaxrısıınız.</p>
-              <p>x <strong>Rakibin/Yapay Zekanın Tahminleri (Orta Panel):</strong> Karşı tarafın siİzin sayınızı bulümak için yaptışı hamleleri ve siİzin sayınıza göre aldışı ipuçlarını gösterir.</p>
-              <p>x <strong>Liderlik Tabloları:</strong> ŞŞirket içi şampiyonları maskelenmix isimlerle listeler (Zihin Bükücüler, Usta Tahminciler, Yenilümezler).</p>
+              <p>📍 <strong>Lobi (Giriş) Ekranı:</strong> Davetlerinizi yönettiğiniz, bilgisayarla antrenman başlattığınız ve şirket içi limitlerinizi izlediğiniz merkezdir.</p>
+              <p>📍 <strong>Senin Tahminlerin (Sol Panel):</strong> Kendi yaptığınız tahminler ve rakibinizden aldığınız ipuçlarının kronolojik listesidir. Bu panelden yeni tahmin yollarsınız.</p>
+              <p>📍 <strong>Rakibin/Yapay Zekanın Tahminleri (Orta Panel):</strong> Karşı tarafın sizin sayınızı bulmayak için yaptığı hamleleri ve sizin sayınıza göre aldığı ipuçlarını gösterir.</p>
+              <p>📍 <strong>Liderlik Tabloları:</strong> Şirket içi şampiyonları maskelenmiş isimlerle listeler (Zihin Bükücüler, Usta Tahminciler, Yenilmezler).</p>
             </div>
           </div>
 
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-slate-1000/20 bg-slate-950 flex justify-end">
+        <div className="p-4 border-t border-slate-100/20 bg-slate-950 flex justify-end">
           <button 
             onClick={onClose}
             className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-black transition-all shadow-md"
@@ -819,17 +819,17 @@ function DetectiveScratchpad({ gameId }: { gameId: string }) {
     try {
       const stored = localStorage.getItem(`detective_notes_${gameId}`);
       if (stored) {
-        const pçaxrısıed = JSON.pçaxrısıe(stored);
-        if (pçaxrısıed.digitStatuses) setDigitStatuses(pçaxrısıed.digitStatuses);
-        if (pçaxrısıed.positionMatrix) setPositionMatrix(pçaxrısıed.positionMatrix);
-        if (pçaxrısıed.textNotes !== undefined) setTextNotes(pçaxrısıed.textNotes);
+        const parsed = JSON.parse(stored);
+        if (parsed.digitStatuses) setDigitStatuses(parsed.digitStatuses);
+        if (parsed.positionMatrix) setPositionMatrix(parsed.positionMatrix);
+        if (parsed.textNotes !== undefined) setTextNotes(parsed.textNotes);
       } else {
         setDigitStatuses({});
         setPositionMatrix({ 0: {}, 1: {}, 2: {}, 3: {} });
         setTextNotes("");
       }
     } catch (e) {
-      console.error("Notlar yüklenirken hata oluxtu:", e);
+      console.error("Notlar yüklenirken hata oluştu:", e);
     }
   }, [gameId]);
 
@@ -845,7 +845,7 @@ function DetectiveScratchpad({ gameId }: { gameId: string }) {
         JSON.stringify({ digitStatuses: newStatuses, positionMatrix: newMatrix, textNotes: newText })
       );
     } catch (e) {
-      console.error("Notlar kaydıedilirken hata oluxtu:", e);
+      console.error("Notlar kaydedilirken hata oluştu:", e);
     }
   };
 
@@ -870,7 +870,7 @@ function DetectiveScratchpad({ gameId }: { gameId: string }) {
   };
 
   const clearAll = () => {
-    if (window.confirm("Bu oyuna ait tüm notları temizlemek istedixinize emin misiniz?")) {
+    if (window.confirm("Bu oyuna ait tüm notları temizlemek istediğinize emin misiniz?")) {
       setDigitStatuses({});
       setPositionMatrix({ 0: {}, 1: {}, 2: {}, 3: {} });
       setTextNotes("");
@@ -915,7 +915,7 @@ function DetectiveScratchpad({ gameId }: { gameId: string }) {
                 key={digit}
                 onClick={() => toggleDigitStatus(digit)}
                 className={`py-2 rounded-xl text-xs font-black transition-all border flex items-center justify-center relative ${bgClass}`}
-                title="Durumu dexixtirmek için tıklayın"
+                title="Durumu değiştirmek için tıklayın"
               >
                 {digit}
                 {icon}
@@ -969,7 +969,7 @@ function DetectiveScratchpad({ gameId }: { gameId: string }) {
           }}
           placeholder="Stratejinizi buraya not edebilirsiniz..."
           rows={3}
-          className="w-full bg-slate-900/80 border border-cyan-500/25 hover:border-cyan-400 focus:border-cyan-400 rounded-2xl p-3 text-xs text-white placeholder-slate-650 focus:outline-none transition-all resize-none custom-scrollbar focus:shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+          className="w-full bg-slate-900/80 border border-cyan-500/25 hover:border-cyan-400 focus:border-cyan-400 rounded-2xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none transition-all resize-none custom-scrollbar focus:shadow-[0_0_15px_rgba(6,182,212,0.25)]"
         />
       </div>
     </div>
@@ -1000,7 +1000,7 @@ function SurrenderConfirmModal({
         <div className="space-y-2">
           <h3 className="text-base font-black text-white uppercase tracking-wider italic" style={{ fontFamily: "'Orbitron', sans-serif" }}>Pes Etümek İstiyor Musunuz?</h3>
           <p className="text-xs text-slate-400 leading-relaxed font-medium">
-            Oyunu sonlandırmak ve teslim olümak istedixinize emin misiniz? Bu ixlem geri alınamaz ve oyun yenilgiyle sonuçlanır.
+            Oyunu sonlandırmak ve teslim olmak istediğinize emin misiniz? Bu işlem geri alınamaz ve oyun yenilgiyle sonuçlanır.
           </p>
         </div>
 
@@ -1015,7 +1015,7 @@ function SurrenderConfirmModal({
           <button 
             disabled={isSubmitting}
             onClick={onConfirm}
-            className="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-650 hover:from-red-650 hover:to-red-750 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-red-500/25 active:scale-95 border-2 border-red-455"
+            className="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-650 hover:from-red-600 hover:to-red-700 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-red-500/25 active:scale-95 border-2 border-red-400"
             style={{ fontFamily: "'Rajdhani', sans-serif" }}
           >
             {isSubmitting ? "Pes Ediliyor..." : "Evet, Pes Et"}

@@ -2,6 +2,7 @@
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { assertResourceTenant, isTenantAdmin } from "@/lib/tenant-auth";
 
 export async function GET(
   request: Request,
@@ -69,8 +70,12 @@ export async function GET(
       return NextResponse.json({ error: "Toplantı bulunamadı" }, { status: 404 });
     }
 
+    if (!assertResourceTenant(session, meeting.tenantId)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+
     // RBAC: Check privacy
-    const isUserAdmin = session.user.role === "SUPER_ADMIN" || session.user.role === "ADMIN";
+    const isUserAdmin = isTenantAdmin(session);
     const isParticipant = meeting.participants.some(p => p.userId === session.user.id);
     if (meeting.privacyLevel === "PRIVATE" && !isUserAdmin && !isParticipant) {
       return NextResponse.json({ error: "Bu gizli toplantıyı görme yetkiniz yok." }, { status: 403 });
@@ -96,8 +101,36 @@ export async function PUT(
     const { id } = params;
     const body = await request.json();
 
+    const existingMeeting = await prisma.meeting.findUnique({
+      where: { id },
+      include: { participants: true },
+    });
+
+    if (!existingMeeting || existingMeeting.isDeleted) {
+      return NextResponse.json({ error: "Toplantı bulunamadı" }, { status: 404 });
+    }
+
+    if (!assertResourceTenant(session, existingMeeting.tenantId)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+
     // Check if participant update action
     if (body.updateParticipant && body.participantId) {
+      const participant = existingMeeting.participants.find((p) => p.id === body.participantId);
+      if (!participant) {
+        return NextResponse.json({ error: "Katılımcı bulunamadı" }, { status: 404 });
+      }
+
+      const isUserAdmin = isTenantAdmin(session);
+      const isSelf = participant.userId === session.user.id;
+      const isOrganizer = existingMeeting.participants.some(
+        (p) => p.userId === session.user.id && p.role === "ORGANIZER"
+      );
+
+      if (!isUserAdmin && !isOrganizer && !isSelf) {
+        return NextResponse.json({ error: "Bu katılımcıyı güncelleme yetkiniz yok." }, { status: 403 });
+      }
+
       const updatedPart = await prisma.meetingParticipant.update({
         where: { id: body.participantId },
         data: {
@@ -119,25 +152,17 @@ export async function PUT(
       return NextResponse.json(updatedPart);
     }
     
-    // Check if meeting exists
-    const existing = await prisma.meeting.findUnique({
-      where: { id },
-      include: { participants: true }
-    });
-
-    if (!existing || existing.isDeleted) {
-      return NextResponse.json({ error: "Toplantı bulunamadı" }, { status: 404 });
-    }
-
     // Auth check: organizer or admin
-    const isUserAdmin = session.user.role === "SUPER_ADMIN" || session.user.role === "ADMIN";
-    const isOrganizer = existing.participants.some(p => p.userId === session.user.id && p.role === "ORGANIZER");
+    const isUserAdmin = isTenantAdmin(session);
+    const isOrganizer = existingMeeting.participants.some(p => p.userId === session.user.id && p.role === "ORGANIZER");
     
     if (!isUserAdmin && !isOrganizer) {
       return NextResponse.json({ error: "Bu toplantıyı güncelleme yetkiniz yok." }, { status: 403 });
     }
 
-    const { 
+    const existing = existingMeeting;
+
+    const {
       title, 
       purpose, 
       status, 
@@ -277,7 +302,11 @@ export async function DELETE(
       return NextResponse.json({ error: "Toplantı bulunamadı" }, { status: 404 });
     }
 
-    const isUserAdmin = session.user.role === "SUPER_ADMIN" || session.user.role === "ADMIN";
+    if (!assertResourceTenant(session, existing.tenantId)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+
+    const isUserAdmin = isTenantAdmin(session);
     const isOrganizer = existing.participants.some(p => p.userId === session.user.id && p.role === "ORGANIZER");
 
     if (!isUserAdmin && !isOrganizer) {

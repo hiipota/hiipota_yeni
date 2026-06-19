@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Building2, CalendarDays, Settings2, FileText } from "lucide-react";
+import { CalendarDays, Settings2, FileText } from "lucide-react";
+import TenantSelector from "@/components/TenantSelector";
 import LeaveTypesPanel from "./LeaveTypesPanel";
 import GeneralRulesPanel from "./GeneralRulesPanel";
 import HolidaysPanel from "./HolidaysPanel";
@@ -19,10 +20,9 @@ export default function LeaveSettingsHub() {
       fetch("/api/admin/tenants")
         .then(res => res.json())
         .then(data => {
-          if (Array.isArray(data)) {
-            setTenants(data);
-            if (data.length > 0) setSelectedTenantId(data[0].id);
-          }
+          const list = data.tenants || (Array.isArray(data) ? data : []);
+          setTenants(list);
+          if (list.length > 0) setSelectedTenantId(list[0].id);
         });
     }
   }, [isSuperAdmin]);
@@ -38,18 +38,14 @@ export default function LeaveSettingsHub() {
         </div>
         
         {isSuperAdmin && (
-          <div className="flex items-center gap-2 bg-white dark:bg-slate-800 p-2 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-            <Building2 className="w-4 h-4 text-slate-500" />
-            <select 
-              value={selectedTenantId}
-              onChange={(e) => setSelectedTenantId(e.target.value)}
-              className="bg-transparent text-sm border-none focus:ring-0 text-slate-700 dark:text-slate-200"
-            >
-              {tenants.map(t => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
+          <TenantSelector
+            variant="light"
+            tenants={tenants}
+            selectedTenantId={selectedTenantId || null}
+            onSelect={(id) => setSelectedTenantId(id || "")}
+            showAllOption={false}
+            placeholder="Şirket seçin..."
+          />
         )}
       </div>
 

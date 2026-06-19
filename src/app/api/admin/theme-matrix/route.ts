@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 403 });
+    return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
   }
 
   try {
@@ -38,7 +38,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (session?.user?.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 403 });
+    return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
   }
 
   try {

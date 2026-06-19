@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { getDisabledModuleForPath } from "@/lib/module-route-guards";
 
 export default withAuth(
   function middleware(req) {
@@ -16,33 +17,18 @@ export default withAuth(
       return NextResponse.redirect(new URL("/", req.url));
     }
 
-    // Şifre değişim kontrolü devre dışı bırakıldı.
-
     // Feature Toggle Check
     if (token && isPanel && token.role !== "SUPER_ADMIN") {
       let activeModules: string[] = [];
       try {
         activeModules = JSON.parse((token.activeModules as string) || "[]");
       } catch(e) {}
-      
-      const path = req.nextUrl.pathname;
-      if (path.startsWith("/panel/announcements") && !activeModules.includes("announcements")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
-      }
-      if (path.startsWith("/panel/assets") && !activeModules.includes("assets")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
-      }
-      if (path.startsWith("/panel/performance") && !activeModules.includes("performance")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
-      }
-      if (path.startsWith("/panel/marketplace") && !activeModules.includes("marketplace")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
-      }
-      if (path.startsWith("/panel/crm") && !activeModules.includes("crm")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
-      }
-      if (path.startsWith("/panel/exams") && !activeModules.includes("exams")) {
-        return NextResponse.redirect(new URL("/panel", req.url));
+
+      const disabledModule = getDisabledModuleForPath(req.nextUrl.pathname, activeModules);
+      if (disabledModule) {
+        return NextResponse.redirect(
+          new URL(`/panel?moduleDisabled=${encodeURIComponent(disabledModule)}`, req.url)
+        );
       }
     }
 

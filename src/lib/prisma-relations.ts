@@ -2,14 +2,14 @@ import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 
 // Helper function to sync department string to relation
-async function syncDepartümentAndPosition(args: any) {
+async function syncDepartmentAndPosition(args: any) {
   if (!args.data) return args;
 
   const tenantId = args.data.tenantId || (args.where?.id ? (await prisma.employee.findUnique({ where: { id: args.where.id } }))?.tenantId : null);
   
   if (!tenantId) return args;
 
-  // Handle Departüment
+  // Handle Department
   if (args.data.department && typeof args.data.department === 'string') {
     const deptName = args.data.department;
     let dept = await prisma.department.findFirst({
@@ -46,11 +46,11 @@ export const relationsExtension = Prisma.defineExtension({
   query: {
     employee: {
       async create({ args, query }) {
-        args = await syncDepartümentAndPosition(args);
+        args = await syncDepartmentAndPosition(args);
         return query(args);
       },
       async update({ args, query }) {
-        args = await syncDepartümentAndPosition(args);
+        args = await syncDepartmentAndPosition(args);
         return query(args);
       },
     }

@@ -41,6 +41,7 @@ import {
 import { clsx } from "clsx";
 import Link from "next/link";
 import ModuleBanner from "@/components/ModuleBanner";
+import TenantSelector from "@/components/TenantSelector";
 
 interface DocSetting {
   id: string;
@@ -176,10 +177,8 @@ export default function SettingsPage() {
 
   // Tenant logic
   const [tenants, setTenants] = useState<any[]>([]);
-  const [showTenantPicker, setShowTenantPicker] = useState(false);
   const isSuperAdmin = (session?.user as any)?.role === "SUPER_ADMIN";
   const activeTenantId = isSuperAdmin ? (searchParams.get("tenantId") || (session?.user as any)?.tenantId) : (session?.user as any)?.tenantId;
-  const activeTenantName = tenants.find(t => t.id === activeTenantId)?.name || "";
 
   useEffect(() => {
     if (isSuperAdmin) {
@@ -325,25 +324,15 @@ export default function SettingsPage() {
           </p>
         </div>
                 <div className="ml-auto flex items-center gap-3">
-          {isSuperAdmin && (
-            <div className="relative">
-              <button onClick={() => setShowTenantPicker(!showTenantPicker)} className="px-4 py-2.5 bg-white dark:bg-white/10 hover:bg-slate-50 dark:hover:bg-white/20 text-slate-700 dark:text-white rounded-2xl font-black uppercase text-[10px] italic border border-slate-200 dark:border-white/10 flex items-center gap-2 transition-all">
-                <Building2 className="w-4 h-4 text-indigo-500" />
-                <span>{activeTenantName || "ŞİRKET SEÇ"}</span>
-              </button>
-              {showTenantPicker && (
-                <div className="absolute top-full mt-2 right-0 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl z-[100] p-3 border border-slate-100 dark:border-white/10 animate-in zoom-in-95 duration-200">
-                  <div className="space-y-1 max-h-[300px] overflow-y-auto scrollbar-hide">
-                    {tenants.map(t => (
-                      <button key={t.id} onClick={() => { router.push(`/panel/onboarding/settings?tenantId=${t.id}`); setShowTenantPicker(false); }}
-                        className={["w-full text-left p-3 hover:bg-indigo-50 dark:hover:bg-white/5 rounded-xl text-[10px] font-black uppercase italic transition-all", activeTenantId === t.id ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-400"].join(" ")}>
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+          {isSuperAdmin && tenants.length > 0 && (
+            <TenantSelector
+              variant="dark"
+              tenants={tenants}
+              selectedTenantId={activeTenantId || null}
+              syncToUrl
+              showAllOption={false}
+              placeholder="Şirket seçin..."
+            />
           )}
                     {isSuperAdmin && (
             <Link

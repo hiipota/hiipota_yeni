@@ -1,11 +1,12 @@
 import Sidebar from "@/components/Sidebar";
 import Header from "@/components/Header";
+import { Suspense } from "react";
 import { MenuOrderProvider } from "@/context/MenuOrderContext";
 import LocationGuard from "@/components/LocationGuard";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { AIInsightWidget, GlobalSearch, UserActivityTracker, VersionDisplay, RouteAlarmTracker, GlobalWidgetModals, AnomalyPopup } from "@/components/ClientWidgets";
+import { AIInsightWidget, GlobalSearch, UserActivityTracker, VersionDisplay, RouteAlarmTracker, GlobalWidgetModals, AnomalyPopup, ModuleDisabledToast, LastChangeStamp } from "@/components/ClientWidgets";
 
 export default async function PanelLayout({
   children,
@@ -21,6 +22,9 @@ export default async function PanelLayout({
     <MenuOrderProvider>
       <LocationGuard>
         <UserActivityTracker />
+        <Suspense fallback={null}>
+          <ModuleDisabledToast />
+        </Suspense>
         {anomalies.length > 0 && <AnomalyPopup initialAnomalies={anomalies} />}
         <div className="flex bg-background min-h-screen transition-colors duration-500 overflow-hidden">
           <Sidebar />
@@ -39,6 +43,7 @@ export default async function PanelLayout({
           <div className="fixed bottom-9 right-24 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-gray-100 dark:border-white/5 shadow-lg animate-in slide-in-from-right-4 duration-500 hover:scale-105 transition-transform">
             <VersionDisplay />
           </div>
+          <LastChangeStamp />
         </div>
       </LocationGuard>
     </MenuOrderProvider>

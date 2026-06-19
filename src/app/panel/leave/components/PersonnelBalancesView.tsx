@@ -7,10 +7,11 @@ import DynamicTable from "@/components/DynamicTable";
 import LeaveSimulator from "./LeaveSimulator";
 
 interface Props {
+  tenantId?: string;
   isManager: boolean;
 }
 
-export default function PersonnelBalancesView({ isManager }: Props) {
+export default function PersonnelBalancesView({ tenantId, isManager }: Props) {
   const [searchTerm, setSearchTerm] = useState("");
   const [simulatorData, setSimulatorData] = useState<any>(null);
   const [rules, setRules] = useState<any[]>([]);

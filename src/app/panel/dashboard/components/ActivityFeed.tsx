@@ -1,5 +1,4 @@
 import { Activity } from "lucide-react";
-import NotificationSimulatorTrigger from "@/components/NotificationSimulatorTrigger";
 
 export function ActivityFeed({ activityData }: { activityData: any[] }) {
   return (
@@ -8,7 +7,6 @@ export function ActivityFeed({ activityData }: { activityData: any[] }) {
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-indigo-500" /> Aktivite Akışı
         </div>
-        <NotificationSimulatorTrigger />
       </h3>
       <div className="space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar">
         {(activityData || []).map((a: any) => (

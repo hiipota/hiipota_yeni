@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "yetkisiz eriyim" }, { status: 401 });
+      return NextResponse.json({ error: "yetkisiz eri�im" }, { status: 401 });
     }
 
     const userRole = (session.user as any).role;
@@ -18,13 +18,11 @@ export async function POST(req: NextRequest) {
     const isCompanyAdmin = userRole === "COMPANY_ADMIN";
 
     // Modul sorumlusu yetki kontrolu
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = isSuperAdmin || isCompanyAdmin || isModulePermission;
     if (!isAuthorized) {
-      return NextResponse.json({ error: "Sınav aktifleytirme yetkiniz yok" }, { status: 403 });
+      return NextResponse.json({ error: "Sınav aktifle�tirme yetkiniz yok" }, { status: 403 });
     }
 
     const body = await req.json();
@@ -43,9 +41,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Sınav linki bulunamadıı" }, { status: 404 });
     }
 
-    // Guvenlik: Super Admin degilse, iylem yapılan link yoneticiyle aynı yirkete ait olmalıdır
+    // Guvenlik: Super Admin degilse, i�lem yapılan link yoneticiyle aynı �irkete ait olmalıdır
     if (!isSuperAdmin && examLink.tenantId !== tenantId) {
-      return NextResponse.json({ error: "Bu yirket icin iylem yapamazsınız" }, { status: 403 });
+      return NextResponse.json({ error: "Bu �irket icin i�lem yapamazsınız" }, { status: 403 });
     }
 
     // expiresAt suresini 24 saat sonraya uzatıp, isUsed bayragını false yapıyoruz
@@ -74,7 +72,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    console.error("Link aktifleytirme hatası:", error);
-    return NextResponse.json({ error: "Sunucu hatası oluytu" }, { status: 500 });
+    console.error("Link aktifle�tirme hatası:", error);
+    return NextResponse.json({ error: "Sunucu hatası olu�tu" }, { status: 500 });
   }
 }

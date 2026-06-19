@@ -5,18 +5,24 @@ import { prisma } from "@/lib/prisma";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { tr } from "date-fns/locale";
 
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+    if (!session) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+
+    if (!MANAGE_ROLES.includes(session.user.role)) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
 
     const { searchParams } = req.nextUrl;
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     
     // For super admin, if they pass a tenantId, use it. If not, don't filter by tenant (global stats).
     // For non-super admin, always filter by their tenant.
     let tenantId = session.user.tenantId;
-    if (isSuperAdımin) {
+    if (isSuperAdmin) {
       const requestedTenant = searchParams.get("tenantId");
       if (requestedTenant) tenantId = requestedTenant;
       else tenantId = null; // null means global
@@ -129,6 +135,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Stats API error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

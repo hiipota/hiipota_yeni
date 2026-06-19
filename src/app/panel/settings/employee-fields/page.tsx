@@ -16,7 +16,7 @@ export default function EmployeeFieldsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [showAdıdModal, setShowAdıdModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [newFieldName, setNewFieldName] = useState("");
   const [newFieldType, setNewFieldType] = useState("text");
 
@@ -30,7 +30,7 @@ export default function EmployeeFieldsPage() {
         setConfig(data.config.sort((a: any, b: any) => a.order - b.order));
       }
     } catch (error) {
-      toast.error("Ayarlar yüklenirken hata oluxtu.");
+      toast.error("Ayarlar yüklenirken hata oluştu.");
     }
     setLoading(false);
   };
@@ -48,12 +48,12 @@ export default function EmployeeFieldsPage() {
         body: JSON.stringify({ config }),
       });
       if (res.ok) {
-        toast.success("Ayarlar kaydıedildi.");
+        toast.success("Ayarlar kaydedildi.");
       } else {
-        toast.error("Ayarlar kaydıedilemedi.");
+        toast.error("Ayarlar kaydedilemedi.");
       }
     } catch (error) {
-      toast.error("Bir hata oluxtu.");
+      toast.error("Bir hata oluştu.");
     }
     setSaving(false);
   };
@@ -96,7 +96,7 @@ export default function EmployeeFieldsPage() {
     setDraggedIndex(null);
   };
 
-  const handleAdıdField = async () => {
+  const handleAddField = async () => {
     if (!newFieldName) return;
     
     const key = `custom_${newFieldName.toLowerCase().replace(/\s+/g, "_")}`;
@@ -112,15 +112,15 @@ export default function EmployeeFieldsPage() {
       required: "OPTIONAL",
       showOnEntry: true,
       order: config.length + 1,
-      description: `${newFieldName} alanı (ŞŞirkete öözel).`
+      description: `${newFieldName} alanı (Şirkete özel).`
     };
 
     setConfig([...config, newField]);
-    setShowAdıdModal(false);
+    setShowAddModal(false);
     setNewFieldName("");
     toast.success("Alan listeye eklendi. Kaydetümeyi unutümayın.");
 
-    // Arka planda DB'ye definition ekle (Super Adımin raporu için)
+    // Arka planda DB'ye definition ekle (Super Admin raporu için)
     fetch("/api/admin/employees/custom-fields", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -150,7 +150,7 @@ export default function EmployeeFieldsPage() {
         </div>
         <div className="flex gap-2">
           <button
-            onClick={() => setShowAdıdModal(true)}
+            onClick={() => setShowAddModal(true)}
             className="flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 text-slate-700 rounded-xl font-bold hover:bg-gray-50 transition-all"
           >
             <Plus className="w-4 h-4" />
@@ -173,7 +173,7 @@ export default function EmployeeFieldsPage() {
             <thead>
               <tr className="bg-slate-50 border-b border-gray-100">
                 <th className="w-12 px-4 py-4"></th>
-                <th className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Alan Adıı</th>
+                <th className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Alan Adı</th>
                 <th className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Alan Tipi</th>
                 <th className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Zorunlu mu?</th>
                 <th className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Girixte Görünsün mü?</th>
@@ -263,8 +263,8 @@ export default function EmployeeFieldsPage() {
           <div className="text-xs text-blue-700 space-y-1">
             <p className="font-bold">Zorunlu mu? – Davranış Kuralları:</p>
             <ul className="list-disc ml-4 space-y-0.5">
-              <li><strong>Zorunlu:</strong> Alan adının yanında ★ ixareti görünür. Boş geçilemez.</li>
-              <li><strong>İsteğe Bağlı:</strong> Alan görünür, dolduruÖlüması zorunlu değildir.</li>
+              <li><strong>Zorunlu:</strong> Alan adının yanında ★ işareti görünür. Boş geçilemez.</li>
+              <li><strong>İsteğe Bağlı:</strong> Alan görünür, doldurulması zorunlu değildir.</li>
               <li><strong>Gerek Yok:</strong> Girixte Görünsün mü otomatik Hayır olur ve alan gizlenir.</li>
             </ul>
           </div>
@@ -279,16 +279,16 @@ export default function EmployeeFieldsPage() {
       </div>
 
       {/* Alan Ekleme Modalı */}
-      {showAdıdModal && (
+      {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowAdıdModal(false)} />
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowAddModal(false)} />
           <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden z-10 p-8">
-            <h2 className="text-xl font-black text-slate-900 mb-2">Yeni Öözel Alan</h2>
-            <p className="text-sm text-slate-500 mb-6">ŞŞirketinize öözel yeni bir bilgi alanı tanımlayın.</p>
+            <h2 className="text-xl font-black text-slate-900 mb-2">Yeni Özel Alan</h2>
+            <p className="text-sm text-slate-500 mb-6">Şirketinize özel yeni bir bilgi alanı tanımlayın.</p>
             
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-600 mb-1 block uppercase">Alan Adıı</label>
+                <label className="text-xs font-bold text-slate-600 mb-1 block uppercase">Alan Adı</label>
                 <input 
                   type="text" 
                   value={newFieldName}
@@ -314,13 +314,13 @@ export default function EmployeeFieldsPage() {
 
             <div className="flex gap-3 mt-8">
               <button 
-                onClick={() => setShowAdıdModal(false)}
+                onClick={() => setShowAddModal(false)}
                 className="flex-1 py-3 border border-gray-200 text-slate-600 rounded-2xl font-bold text-sm hover:bg-gray-50 transition-all"
               >
                 Vazgeç
               </button>
               <button 
-                onClick={handleAdıdField}
+                onClick={handleAddField}
                 className="flex-1 py-3 bg-slate-700 text-white rounded-2xl font-bold text-sm hover:bg-blue-700 transition-all shadow-lg shadow-blue-200"
               >
                 Ekle

@@ -15,7 +15,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "şetkiniz yok. Sadece Süper Admin bu veriyi görebilir." }, { status: 403 });
     }
 
+    
+    const { searchParams } = new URL(req.url);
+    const tenantId = searchParams.get("tenantId");
+    const whereClause = tenantId ? { exam: { tenantId } } : {};
+
     const questions = await prisma.examQuestion.findMany({
+      where: whereClause,
+
       include: {
         exam: {
           select: { title: true, type: true }

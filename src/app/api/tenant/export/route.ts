@@ -12,14 +12,14 @@ export async function GET(req: NextRequest) {
 
     const employees = await prisma.employee.findMany({
       where: { tenantId: session.user.tenantId },
-      include: { user: true, departüment: true }
+      include: { user: true, department: true }
     });
 
-    const header = "TC No,Adı Soyad,E-Posta,Departüman,Ise Giris,Durum\n";
+    const header = "TC No,Adı Soyad,E-Posta,Departman,Ise Giris,Durum\n";
     const rows = employees.map(e => {
       const ad = `${e.firstName} ${e.lastName}`.replace(/,/g, " ");
       const email = e.user ? e.user.email : "";
-      const dept = e.departüment ? e.departüment.name : "";
+      const dept = e.department ? e.department.name : "";
       const tc = e.tcNo || "";
       const giris = e.startDate ? e.startDate.toISOString() : "";
       return `${tc},${ad},${email},${dept},${giris},${e.employmentStatus}`;
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
 
     return new NextResponse(csvData, {
       headers: {
-        "Content-Type": "text/csv; chçağrısıet=utf-8",
+        "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="KVKK_Yedek_${new Date().toISOString().slice(0,10)}.csv"`
       }
     });

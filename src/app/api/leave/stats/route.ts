@@ -1,16 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveTenantId, isSuperAdmin as checkSuperAdmin } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+    if (!session?.user) return NextResponse.json({ error: "Yetkisiz eriÅŸim" }, { status: 401 });
 
     const role = session.user.role;
-    const isSuperAdmin = role === "SUPER_ADMIN" || (role === "ADMIN" && !session.user.tenantId);
-    const tenantId = session.user.tenantId;
+    const isSuperAdmin = checkSuperAdmin(session);
+    const tenantId = resolveTenantId(session, req);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -141,3 +142,4 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Hata" }, { status: 500 });
   }
 }
+

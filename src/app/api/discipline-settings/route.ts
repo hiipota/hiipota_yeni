@@ -8,9 +8,9 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     const requestedTenant = req.nextUrl.searchParams.get("tenantId");
-    const isGlobal = isSuperAdımin && (requestedTenant === "" || requestedTenant === "global" || requestedTenant === null);
+    const isGlobal = isSuperAdmin && (requestedTenant === "" || requestedTenant === "global" || requestedTenant === null);
 
     if (isGlobal) {
       const tenants = await prisma.tenant.findMany({
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       });
       const allSettings = await prisma.moduleSetting.findMany();
       const activities = await prisma.activity.findMany({
-        where: { type: "UPDATE_MODULE_SEÇTTINGS" },
+        where: { type: "UPDATE_MODULE_SETTINGS" },
         orderBy: { createdAt: "desc" },
         include: { user: { select: { firstName: true, lastName: true } } }
       });
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
           tenantId: tenant.id,
           burnoutAlertEnabled: false,
           legalCountdownEnabled: true,
-          retentionYeçağrısı: 5,
+          retentionYears: 5,
           personnelCanView: false,
           riskThresholdDiscipline: 3,
           riskThresholdDefense: 2,
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
         };
       });
 
-      // Vçağrısıayılan olanları alta, güncellenmixleri üste alalım
+      // Varsayılan olanları alta, güncellenmişleri üste alalım
       mergedSettings.sort((a, b) => {
         if (a.isDefault && !b.isDefault) return 1;
         if (!a.isDefault && b.isDefault) return -1;
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ isGlobal: true, settings: mergedSettings });
     }
 
-    const tenantId = isSuperAdımin ? requestedTenant || session.user.tenantId : session.user.tenantId;
+    const tenantId = isSuperAdmin ? requestedTenant || session.user.tenantId : session.user.tenantId;
     let settings = await prisma.moduleSetting.findUnique({
       where: { tenantId }
     });
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(settings);
   } catch (error: any) {
     console.error("Settings GET error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
@@ -93,7 +93,7 @@ export async function PUT(req: NextRequest) {
       update: {
         burnoutAlertEnabled: body.burnoutAlertEnabled,
         legalCountdownEnabled: body.legalCountdownEnabled,
-        retentionYeçağrısı: body.retentionYeçağrısı,
+        retentionYears: body.retentionYears,
         personnelCanView: body.personnelCanView,
         riskThresholdDiscipline: body.riskThresholdDiscipline,
         riskThresholdDefense: body.riskThresholdDefense,
@@ -103,7 +103,7 @@ export async function PUT(req: NextRequest) {
         tenantId,
         burnoutAlertEnabled: body.burnoutAlertEnabled ?? false,
         legalCountdownEnabled: body.legalCountdownEnabled ?? true,
-        retentionYeçağrısı: body.retentionYeçağrısı ?? 5,
+        retentionYears: body.retentionYears ?? 5,
         personnelCanView: body.personnelCanView ?? false,
         riskThresholdDiscipline: body.riskThresholdDiscipline ?? 3,
         riskThresholdDefense: body.riskThresholdDefense ?? 2,
@@ -114,13 +114,13 @@ export async function PUT(req: NextRequest) {
     await logActivity({
       userId: session.user.id,
       tenantId,
-      type: "UPDATE_MODULE_SEÇTTINGS",
+      type: "UPDATE_MODULE_SETTINGS",
       content: "Ödül & Disiplin modülü ayarları güncellendi."
     });
 
     return NextResponse.json({ success: true, settings });
   } catch (error: any) {
     console.error("Settings PUT error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

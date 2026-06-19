@@ -16,7 +16,7 @@ import { format } from "date-fns";
 import { tr } from "date-fns/locale";
 import { toast } from "sonner";
 import { clsx } from "clsx";
-import TenantSelector from "@/components/TenantSelectorNavigation";
+import TenantSelector from "@/components/TenantSelector";
 import ModuleBanner from "@/components/ModuleBanner";
 import DashboardStats from "@/components/DashboardStats";
 
@@ -190,7 +190,12 @@ function ProjectsContent() {
                 <Settings className="w-5 h-5" />
               </button>
               {isSuperAdmin && (
-                <TenantSelector tenants={tenants} currentTenantId={tenantId} />
+                <TenantSelector
+                  variant="banner"
+                  tenants={tenants}
+                  selectedTenantId={tenantId}
+                  syncToUrl
+                />
               )}
               <div className="hidden sm:flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200/50 dark:border-white/5">
                 <button 
@@ -374,17 +379,15 @@ function ProjectsContent() {
                     {isSuperAdmin && !tenantId && (
                       <div className="space-y-2">
                          <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest italic ml-2">ŞİRKET SEÇİN</label>
-                         <select 
-                          required
-                          className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-2 border-transparent dark:border-white/5 rounded-2xl outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-600 dark:focus:border-indigo-500 font-black transition-all text-sm italic text-slate-900 dark:text-white"
-                          value={newProject.sirket_id}
-                          onChange={(e) => setNewProject({...newProject, sirket_id: e.target.value})}
-                         >
-                            <option value="" className="dark:bg-slate-900">Şirket Seçin...</option>
-                            {tenants.map(t => (
-                              <option key={t.id} value={t.id} className="dark:bg-slate-900">{t.name}</option>
-                            ))}
-                         </select>
+                         <TenantSelector
+                           tenants={tenants}
+                           selectedTenantId={newProject.sirket_id || null}
+                           onSelect={(id) => setNewProject({ ...newProject, sirket_id: id || "" })}
+                           showAllOption={false}
+                           fullWidth
+                           variant="light"
+                           placeholder="Şirket Seçin..."
+                         />
                       </div>
                     )}
 

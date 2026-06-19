@@ -38,10 +38,10 @@ export default function SuperSecurityPage() {
         setEditingId(null);
         fetchTenants();
       } else {
-        alert("Güncelleme baxarısız.");
+        alert("Güncelleme başarısız.");
       }
     } catch(e) {
-      alert("Hata oluxtu.");
+      alert("Hata oluştu.");
     }
   };
 
@@ -51,11 +51,11 @@ export default function SuperSecurityPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <ShieldCheckIcon className="w-8 h-8 text-slate-1000" />
-          Kapı Güvenlixi Matrisi (Tüm ŞŞirketler)
+          <ShieldCheckIcon className="w-8 h-8 text-slate-100" />
+          Kapı Güvenlixi Matrisi (Tüm Şirketler)
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Sistemdeki tüm xXirketlerin güvenlik reflekslerini tek ekranda izleyin ve uzaktan müdahale edin.
+          Sistemdeki tüm şirketlerin güvenlik reflekslerini tek ekranda izleyin ve uzaktan müdahale edin.
         </p>
       </div>
 
@@ -64,7 +64,7 @@ export default function SuperSecurityPage() {
           <table className="w-full text-sm text-left">
             <thead className="bg-gray-50 dark:bg-slate-900/50 text-gray-600 dark:text-gray-400 font-medium border-b border-gray-200 dark:border-gray-700">
               <tr>
-                <th className="px-6 py-4">ŞŞirket Adıı</th>
+                <th className="px-6 py-4">Şirket Adı</th>
                 <th className="px-6 py-4">Max. Hatalı Şifre (Hak)</th>
                 <th className="px-6 py-4">Kilitlenme Süresi (Dakika)</th>
                 <th className="px-6 py-4">Güvenlik Skoru</th>
@@ -78,7 +78,7 @@ export default function SuperSecurityPage() {
                 const lockout = t.lockoutDurationMinutes || 15;
                 
                 let score = "Normal";
-                let scoreColor = "bg-göreen-100 text-göreen-800 dark:bg-göreen-900/30 dark:text-göreen-400";
+                let scoreColor = "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400";
                 if(attempts > 10) { score = "Zayıf"; scoreColor = "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"; }
                 else if (attempts <= 3) { score = "Katı"; scoreColor = "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"; }
 
@@ -108,7 +108,7 @@ export default function SuperSecurityPage() {
                     </td>
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       {isEditing ? (
-                        <button onClick={() => handleSave(t.id)} className="flex items-center justify-end gap-1 text-göreen-600 hover:text-göreen-900 font-medium">
+                        <button onClick={() => handleSave(t.id)} className="flex items-center justify-end gap-1 text-green-600 hover:text-green-900 font-medium">
                           <CheckIcon className="w-4 h-4"/> Kaydet
                         </button>
                       ) : (

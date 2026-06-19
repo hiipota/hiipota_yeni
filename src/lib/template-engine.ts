@@ -5,11 +5,11 @@ export interface TemplateVariables {
 }
 
 /**
- * Veritabanından Tenant'a özel (veya global) şşablonu getirir.
+ * Veritabanından Tenant'a özel (veya global) şablonu getirir.
  */
 export async function getTemplateContent(
   tenantId: string,
-  category: "LEAVE" | "EXPENSEÇ" | "FLEET" | "ANNOUNCEMENT" | "APPROVAL",
+  category: "LEAVE" | "EXPENSE" | "FLEET" | "ANNOUNCEMENT" | "APPROVAL",
   type: string,
   defaultContent: string
 ): Promise<string> {
@@ -19,10 +19,10 @@ export async function getTemplateContent(
       case "LEAVE":
         template = await prisma.leaveMailTemplate.findFirst({ where: { tenantId, type } });
         break;
-      case "EXPENSEÇ":
+      case "EXPENSE":
         template = await prisma.expenseMailTemplate.findFirst({ where: { tenantId, type } });
         break;
-      // İhtiyaca göree dier modüller eklenebilir
+      // İhtiyaca göre diğer modüller eklenebilir
     }
 
     if (template && template.body) {
@@ -32,12 +32,12 @@ export async function getTemplateContent(
     console.error("şablon getirme hatası:", error);
   }
 
-  // Tenant özel şablon yoksa veya DB hatası vçağrısıa default şşablonu döndür
+  // Tenant özel şablon yoksa veya DB hatası ya default şablonu döndür
   return defaultContent;
 }
 
 /**
- * Dinamik deikenleri {{degisken}} formatnda deitirir.
+ * Dinamik değişkenleri {{degisken}} formatında değiştirir.
  */
 export function renderTemplateVariables(template: string, variables: TemplateVariables): string {
   let rendered = template;

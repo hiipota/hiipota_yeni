@@ -11,6 +11,8 @@ import {
 import { clsx } from "clsx";
 import { toast } from "sonner";
 import ModuleBanner from "@/components/ModuleBanner";
+import TenantSelector from "@/components/TenantSelector";
+import { isAllTenantsFilter } from "@/lib/tenant-filter";
 
 // Yetki Listesi ve Kategorileri (Modüller)
 const PERMISSIONS_LIST = [
@@ -45,7 +47,7 @@ export default function PermissionsPage() {
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   // Filtre State'leri
-  const [selectedTenantId, setSelectedTenantId] = useState<string>("all");
+  const [selectedTenantId, setSelectedTenantId] = useState<string>("");
   const [selectedModule, setSelectedModule] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
@@ -105,7 +107,8 @@ export default function PermissionsPage() {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const url = `/api/admin/permissions-matrix?tenantId=${selectedTenantId}`;
+      const tenantParam = isAllTenantsFilter(selectedTenantId) ? "all" : selectedTenantId;
+      const url = `/api/admin/permissions-matrix?tenantId=${tenantParam}`;
       const res = await fetch(url);
       const data = await res.json();
       
@@ -237,12 +240,12 @@ export default function PermissionsPage() {
   };
 
   const resetFilters = () => {
-    setSelectedTenantId(currentUserRole === "SUPER_ADMIN" ? "all" : (tenants[0]?.id || "all"));
+    setSelectedTenantId(currentUserRole === "SUPER_ADMIN" ? "" : (tenants[0]?.id || ""));
     setSelectedModule("all");
     setSearchQuery("");
   };
 
-  const isFilterActive = selectedModule !== "all" || searchQuery.trim() !== "" || (currentUserRole === "SUPER_ADMIN" && selectedTenantId !== "all");
+  const isFilterActive = selectedModule !== "all" || searchQuery.trim() !== "" || (currentUserRole === "SUPER_ADMIN" && !isAllTenantsFilter(selectedTenantId));
 
   const tableRows: any[] = [];
   users.forEach(user => {
@@ -404,18 +407,27 @@ export default function PermissionsPage() {
         <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/20">
           <div className="space-y-1.5">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">ŞİRKET SEÇİMİ</label>
-            <div className="relative">
-              <Building className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-              <select 
-                value={selectedTenantId}
-                disabled={currentUserRole !== "SUPER_ADMIN"}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-xs font-bold text-slate-700 border border-slate-200 rounded-xl bg-white outline-none"
-              >
-                {currentUserRole === "SUPER_ADMIN" && <option value="all">Tüm Şirketler (Alfabetik)</option>}
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
+            {currentUserRole === "SUPER_ADMIN" ? (
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={selectedTenantId || null}
+                onSelect={(id) => setSelectedTenantId(id ?? "")}
+                allLabel="Tüm Şirketler (Alfabetik)"
+                fullWidth
+              />
+            ) : (
+              <div className="relative">
+                <Building className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <select
+                  value={selectedTenantId}
+                  disabled
+                  className="w-full pl-10 pr-4 py-2 text-xs font-bold text-slate-700 border border-slate-200 rounded-xl bg-white outline-none"
+                >
+                  {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">MODÜL SEÇİMİ</label>

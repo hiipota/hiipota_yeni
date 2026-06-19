@@ -19,7 +19,6 @@ import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import ModuleBanner from "@/components/ModuleBanner";
 import DashboardStats from "@/components/DashboardStats";
-import TenantSelector from "@/components/TenantSelectorNavigation";
 
 // ─── Sabitler ───
 const CHART_COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f43f5e", "#f59e0b", "#10b981", "#06b6d4"];
@@ -589,7 +588,7 @@ export default function ReportsPage() {
       </div>
 
       {isSuperAdmin && !selectedTenantId ? (
-        <div className="flex-1 flex flex-col items-center justify-center min-h-[65vh] bg-white rounded-[3rem] border border-slate-100 shadow-2xl p-12 animate-in fade-in zoom-in duration-700 relative overflow-hidden">
+        <div className="flex-1 flex flex-col items-center justify-center min-h-[65vh] bg-white dark:bg-slate-900 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-sm dark:shadow-2xl p-12 animate-in fade-in zoom-in duration-700 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/5 rounded-full -mr-48 -mt-48 blur-3xl" />
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/5 rounded-full -ml-48 -mb-48 blur-3xl" />
 
@@ -620,13 +619,13 @@ export default function ReportsPage() {
                 <button
                   key={t.id}
                   onClick={() => setSelectedTenantId(t.id)}
-                  className="group p-5 bg-white border border-slate-100 rounded-3xl hover:border-indigo-500 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 flex items-center gap-4 text-left"
+                  className="group p-5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl hover:border-indigo-500 hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-300 flex items-center gap-4 text-left"
                 >
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-lg font-black shrink-0 shadow-lg group-hover:scale-110 transition-transform">
                     {t.name[0]}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-black text-slate-900 uppercase italic truncate group-hover:text-indigo-600 transition-colors">{t.name}</p>
+                    <p className="text-xs font-black text-slate-900 dark:text-white uppercase italic truncate group-hover:text-indigo-600 transition-colors">{t.name}</p>
                     <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Analizleri Gör</p>
                   </div>
                 </button>
@@ -643,7 +642,7 @@ export default function ReportsPage() {
         <div className="flex gap-6 min-h-[70vh] w-full">
           {/* Sol Dinamik Modül Menüsü */}
           <div className="w-72 shrink-0 space-y-4">
-            <div className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-sm space-y-6">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-6 border border-slate-100 dark:border-white/5 shadow-sm space-y-6">
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-2">Modüller</h3>
               <nav className="space-y-1.5">
                 {visibleModulesList.map((meta: any) => {
@@ -652,7 +651,7 @@ export default function ReportsPage() {
                     <button 
                       key={meta.id} 
                       onClick={() => { setSelectedModule(meta.id); setActiveReport(null); }}
-                      className={`w-full group flex items-center gap-3 px-5 py-4 rounded-2xl transition-all duration-300 ${isActive ? `${meta.bg} ${meta.text} shadow-lg shadow-current/5` : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+                      className={`w-full group flex items-center gap-3 px-5 py-4 rounded-2xl transition-all duration-300 ${isActive ? `${meta.bg} ${meta.text} shadow-lg shadow-current/5` : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"}`}
                     >
                       <meta.icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? "text-current" : "text-slate-400"}`} />
                       <span className="text-xs font-black uppercase italic tracking-tight">{meta.title}</span>
@@ -661,9 +660,9 @@ export default function ReportsPage() {
                 })}
               </nav>
             </div>
-            <div className="bg-slate-900 rounded-[2.5rem] p-6 text-white shadow-xl space-y-4">
-               <Bot className="w-10 h-10 text-indigo-400" />
-               <p className="text-[11px] font-medium italic opacity-70">Sistemdeki modül sırası şirketinizin aktif yetkilerine göre senkronize edilmiştir.</p>
+            <div className="bg-slate-100 dark:bg-slate-900 rounded-[2.5rem] p-6 text-slate-700 dark:text-white shadow-sm dark:shadow-xl space-y-4">
+               <Bot className="w-10 h-10 text-indigo-600 dark:text-indigo-400" />
+               <p className="text-[11px] font-medium italic opacity-80 dark:opacity-70">Sistemdeki modül sırası şirketinizin aktif yetkilerine göre senkronize edilmiştir.</p>
             </div>
           </div>
 
@@ -671,11 +670,11 @@ export default function ReportsPage() {
           <div className="flex-1 space-y-6">
             {currentModuleMeta && (
               <div className="space-y-6">
-                <div className="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm space-y-8">
+                <div className="bg-white dark:bg-slate-900 p-8 rounded-[3rem] border border-slate-100 dark:border-white/5 shadow-sm space-y-8">
                   <div className="flex items-center gap-4">
                     <div className={`p-4 ${currentColor.bg} ${currentColor.text} rounded-2xl shadow-lg shadow-current/5`}><currentModuleMeta.icon className="w-7 h-7" /></div>
                     <div>
-                      <h2 className="text-2xl font-black text-slate-900 uppercase italic tracking-tight">{currentModuleMeta.title}</h2>
+                      <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase italic tracking-tight">{currentModuleMeta.title}</h2>
                       <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1">Veri Analiz & Operasyon Paneli</p>
                     </div>
                   </div>
@@ -687,7 +686,7 @@ export default function ReportsPage() {
                         <button 
                           key={report.id} 
                           onClick={() => setActiveReport(report.id)}
-                          className={`group relative p-6 rounded-[2.5rem] border transition-all duration-500 text-left ${isActive ? `${currentColor.border} bg-white shadow-2xl scale-[1.02]` : "bg-white/50 border-slate-100 hover:border-slate-200 hover:bg-white"}`}
+                          className={`group relative p-6 rounded-[2.5rem] border transition-all duration-500 text-left ${isActive ? `${currentColor.border} bg-white dark:bg-slate-800 shadow-2xl scale-[1.02]` : "bg-white/50 dark:bg-slate-800/30 border-slate-100 dark:border-white/5 hover:border-slate-200 dark:hover:border-white/10 hover:bg-white dark:hover:bg-slate-800"}`}
                         >
                           <div className="flex flex-col gap-4">
                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all ${isActive ? currentColor.bg + " " + currentColor.text : "bg-slate-50 text-slate-400"}`}><report.icon className="w-6 h-6" /></div>
@@ -705,20 +704,20 @@ export default function ReportsPage() {
                 {activeReport && activeReport.includes("system_guide") ? (
                   <SystemGuide moduleKey={selectedModule} />
                 ) : activeReport ? (
-                  <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-2xl overflow-hidden">
-                    <div className="p-8 border-b border-slate-50 bg-slate-50/50 flex flex-wrap items-center justify-between gap-8">
-                       <h3 className="font-black text-slate-800 uppercase text-sm italic">{reportTitle}</h3>
+                  <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-white/5 shadow-sm dark:shadow-2xl overflow-hidden">
+                    <div className="p-8 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-8">
+                       <h3 className="font-black text-slate-800 dark:text-white uppercase text-sm italic">{reportTitle}</h3>
                        <div className="flex items-center gap-4">
                           <button 
                             onClick={handleResetTableSettings}
-                            className="px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm"
+                            className="px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm"
                             title="Görünüm ve Sıralamayı Sıfırla"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Görünümü Sıfırla
                           </button>
                           <div className="relative">
                              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
-                             <input type="text" placeholder="Filtrele..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-12 pr-6 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-bold focus:ring-4 focus:ring-indigo-50 outline-none w-64" />
+                             <input type="text" placeholder="Filtrele..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-12 pr-6 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-2xl text-xs font-bold text-slate-900 dark:text-white focus:ring-4 focus:ring-indigo-50 dark:focus:ring-indigo-500/20 outline-none w-64" />
                           </div>
                        </div>
                     </div>
@@ -727,7 +726,7 @@ export default function ReportsPage() {
                         <div className="p-24 flex justify-center"><Loader2 className="w-10 h-10 animate-spin text-indigo-500" /></div>
                       ) : (
                         <table className="w-full text-left table-fixed border-collapse">
-                          <thead className="bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                          <thead className="bg-slate-50/50 dark:bg-slate-800/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
                             <tr>
                               {orderedColumns.map(c => {
                                 const width = colWidths[c] || 180;
@@ -821,9 +820,9 @@ export default function ReportsPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white rounded-[3rem] border border-slate-100 p-12 text-center space-y-4">
+                  <div className="flex flex-col items-center justify-center min-h-[40vh] bg-white dark:bg-slate-900 rounded-[3rem] border border-slate-100 dark:border-white/5 p-12 text-center space-y-4">
                     <BarChart3 className="w-12 h-12 text-slate-200" />
-                    <h3 className="text-xl font-black text-slate-800 uppercase italic">Rapor Seçiniz</h3>
+                    <h3 className="text-xl font-black text-slate-800 dark:text-white uppercase italic">Rapor Seçiniz</h3>
                   </div>
                 )}
               </div>
@@ -834,17 +833,17 @@ export default function ReportsPage() {
 
       {selectedRow && (
         <div className="fixed inset-0 z-[100] flex justify-end">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-md" onClick={() => setSelectedRow(null)} />
-          <div className="relative h-full w-full max-w-lg bg-white shadow-2xl animate-in slide-in-from-right duration-500 flex flex-col p-10 space-y-8">
-            <div className="flex items-center justify-between border-b border-slate-50 pb-6">
-              <h3 className="text-xl font-black text-slate-900 uppercase italic">Kayıt Detayı</h3>
+          <div className="absolute inset-0 bg-slate-900/20 dark:bg-slate-900/40 backdrop-blur-md" onClick={() => setSelectedRow(null)} />
+          <div className="relative h-full w-full max-w-lg bg-white dark:bg-slate-900 shadow-2xl animate-in slide-in-from-right duration-500 flex flex-col p-10 space-y-8">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-6">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white uppercase italic">Kayıt Detayı</h3>
               <button onClick={() => setSelectedRow(null)} className="p-2 hover:bg-rose-50 rounded-xl text-rose-500"><X className="w-6 h-6" /></button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-4">
               {Object.entries(selectedRow).map(([k, v]) => (
-                <div key={k} className="p-4 bg-slate-50 rounded-2xl">
+                <div key={k} className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{k}</p>
-                  <p className="text-sm font-black text-slate-700">{String(v)}</p>
+                  <p className="text-sm font-black text-slate-700 dark:text-slate-200">{String(v)}</p>
                 </div>
               ))}
             </div>
@@ -871,32 +870,32 @@ function SystemGuide({ moduleKey }: { moduleKey: string | null }) {
 
   return (
     <div className="space-y-12 pb-20 animate-in fade-in slide-in-from-bottom-8 duration-700">
-      <div className="relative overflow-hidden rounded-[3.5rem] bg-slate-900 p-16 text-white shadow-2xl">
+      <div className="relative overflow-hidden rounded-[3.5rem] bg-gradient-to-br from-slate-100 to-indigo-50 dark:from-slate-900 dark:to-indigo-950 p-16 text-slate-900 dark:text-white shadow-sm dark:shadow-2xl border border-slate-200 dark:border-white/5">
         <div className="relative z-10 space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-indigo-200 text-[10px] font-black tracking-widest uppercase"><Sparkles className="w-4 h-4" /> Sistem Rehberi</div>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-100 dark:bg-white/10 border border-indigo-200 dark:border-white/20 text-indigo-700 dark:text-indigo-200 text-[10px] font-black tracking-widest uppercase"><Sparkles className="w-4 h-4" /> Sistem Rehberi</div>
           <h2 className="text-5xl font-black italic tracking-tighter leading-none">{data.title} <br /> Tanıtım Dosyası</h2>
-          <p className="text-xl text-slate-300 italic max-w-xl">{data.vision}</p>
+          <p className="text-xl text-slate-600 dark:text-slate-300 italic max-w-xl">{data.vision}</p>
         </div>
       </div>
-      <div className="bg-white rounded-[3rem] p-12 border border-slate-100 shadow-xl space-y-8">
+      <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-12 border border-slate-100 dark:border-white/5 shadow-sm dark:shadow-xl space-y-8">
         <div className="flex items-center gap-5">
-          <div className="w-16 h-16 bg-slate-50 text-slate-900 rounded-2xl flex items-center justify-center"><BookOpen className="w-8 h-8" /></div>
-          <h3 className="text-3xl font-black text-slate-800 italic uppercase">Sistem İşleyişi</h3>
+          <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl flex items-center justify-center"><BookOpen className="w-8 h-8" /></div>
+          <h3 className="text-3xl font-black text-slate-800 dark:text-white italic uppercase">Sistem İşleyişi</h3>
         </div>
-        <p className="text-lg text-slate-500 font-medium leading-relaxed">{data.desc} Bu modül, kurumsal süreçlerinizi dijitalleştirerek manuel veri girişini minimize eder ve AI destekli öngörülerle karar destek mekanizmanızı güçlendirir.</p>
+        <p className="text-lg text-slate-500 dark:text-slate-400 font-medium leading-relaxed">{data.desc} Bu modül, kurumsal süreçlerinizi dijitalleştirerek manuel veri girişini minimize eder ve AI destekli öngörülerle karar destek mekanizmanızı güçlendirir.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-          <div className="p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100 space-y-4">
-            <h4 className="text-xs font-black text-slate-800 uppercase flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> Temel Özellikler</h4>
+          <div className="p-8 bg-slate-50 dark:bg-slate-800/50 rounded-[2.5rem] border border-slate-100 dark:border-white/5 space-y-4">
+            <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase flex items-center gap-2"><Zap className="w-4 h-4 text-amber-500" /> Temel Özellikler</h4>
             <ul className="space-y-3">
-              <li className="text-xs font-bold text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Real-time veri senkronizasyonu</li>
-              <li className="text-xs font-bold text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Departman bazlı yetki kontrolü</li>
-              <li className="text-xs font-bold text-slate-600 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Otomatik PDF/Excel raporlama</li>
+              <li className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Real-time veri senkronizasyonu</li>
+              <li className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Departman bazlı yetki kontrolü</li>
+              <li className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-2"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> Otomatik PDF/Excel raporlama</li>
             </ul>
           </div>
-          <div className="p-8 bg-indigo-50 rounded-[2.5rem] border border-indigo-100 space-y-4">
-             <h4 className="text-xs font-black text-indigo-600 uppercase flex items-center gap-2"><HelpCircle className="w-4 h-4" /> SSS & Destek</h4>
-             <p className="text-[11px] font-bold text-indigo-700/70 italic">Sistemdeki veriler nasıl korunur?</p>
-             <p className="text-[11px] font-medium text-slate-500">Tüm veriler ISO 27001 standartlarında şifrelenir ve yedeklenir.</p>
+          <div className="p-8 bg-indigo-50 dark:bg-indigo-950/40 rounded-[2.5rem] border border-indigo-100 dark:border-indigo-500/20 space-y-4">
+             <h4 className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase flex items-center gap-2"><HelpCircle className="w-4 h-4" /> SSS & Destek</h4>
+             <p className="text-[11px] font-bold text-indigo-700/70 dark:text-indigo-300/80 italic">Sistemdeki veriler nasıl korunur?</p>
+             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tüm veriler ISO 27001 standartlarında şifrelenir ve yedeklenir.</p>
           </div>
         </div>
       </div>

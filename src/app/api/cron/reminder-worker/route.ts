@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
 export async function POST(req: NextRequest) {
-  // CRON güvenlik kontrolü
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET || "cron_secret"}`) {
-    // return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!verifyCronAuth(req)) {
+    return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
 
   // İşlem bekleyen adımları bul (PENDING_APPROVAL veya APPROVED/IN_PROGRESS)

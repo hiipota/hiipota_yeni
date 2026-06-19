@@ -12,6 +12,7 @@ import {
   Activity, Building2, Download, Upload, Link2, Users, Check,
   ChevronRight, X, ExternalLink, FileSpreadsheet, TrendingUp, ThumbsUp, HelpCircle, ShieldCheck
 } from "lucide-react";
+import TenantSelector from "@/components/TenantSelector";
 
 export default function ProceduresPage() {
   const { data: session, status: sessionStatus } = useSession();
@@ -592,20 +593,15 @@ export default function ProceduresPage() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           {/* Company Selector for Super Admin in Header */}
           {user?.role === "SUPER_ADMIN" && (
-            <div className="flex items-center gap-2 bg-slate-900 border border-white/5 rounded-2xl px-3 py-2 shrink-0">
-              <Building2 className="w-4 h-4 text-indigo-400" />
-              <select
-                value={selectedTenantId}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
-                className="bg-transparent border-none text-xs font-black uppercase tracking-wider text-slate-300 focus:outline-none cursor-pointer pr-8 select-none py-1"
-              >
-                <option value="" className="bg-slate-900">-- Şirket Seçin --</option>
-                {tenants.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-slate-900">
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+            <div className="shrink-0">
+              <TenantSelector
+                variant="dark"
+                tenants={tenants}
+                selectedTenantId={selectedTenantId || null}
+                onSelect={(id) => setSelectedTenantId(id ?? "")}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+              />
             </div>
           )}
 
@@ -1209,7 +1205,7 @@ export default function ProceduresPage() {
                           <span className="text-indigo-400">% {sum.ratio} Okundu</span>
                           <span className="text-slate-400">{sum.readCount} / {sum.totalCount} Kullanıcı</span>
                         </div>
-                        <div className="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-white/5">
+                        <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-900 rounded-full overflow-hidden border border-slate-200 dark:border-white/5">
                           <div 
                             className={`h-full rounded-full transition-all ${
                               sum.ratio >= 80 ? "bg-emerald-500" : sum.ratio >= 50 ? "bg-amber-500" : "bg-rose-500"

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,9 +10,11 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const tenantId = searchParams.get("tenantId") || session.user.tenantId;
-
-    if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.tenantId;
 
     const employees = await prisma.employee.findMany({
       where: { tenantId, employmentStatus: "ACTIVE" },

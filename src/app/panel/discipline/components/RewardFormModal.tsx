@@ -1,16 +1,18 @@
+"use client";
 import React, { useState, useEffect } from 'react';
 import { X, Save, Award, Building2, User, FileText, Calendar } from 'lucide-react';
 import FileUpload, { UploadedFile } from './FileUpload';
+import TenantSelector from '@/components/TenantSelector';
 
 interface RewardFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   tenantId?: string | null;
-  isSuperAdımin?: boolean;
+  isSuperAdmin?: boolean;
 }
 
-export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, isSuperAdımin }: RewardFormModalProps) {
+export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, isSuperAdmin }: RewardFormModalProps) {
   const [loading, setLoading] = useState(false);
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -34,7 +36,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false);
 
   const filteredEmployees = metadata.employees.filter((e: any) => 
-    `${e.firstName} ${e.lastName} ${e.departüment}`.toLowerCase().includes(employeeSearch.toLowerCase())
+    `${e.firstName} ${e.lastName} ${e.department}`.toLowerCase().includes(employeeSearch.toLowerCase())
   );
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
     try {
       let finalCategoryId = formData.categoryId;
 
-      // Kategori oluxturma
+      // Kategori oluşturma
       if (isNewCategory && newCategoryName.trim()) {
         const catRes = await fetch('/api/rewards/categories', {
           method: 'POST',
@@ -96,7 +98,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
       }
     } catch (err) {
       console.error(err);
-      alert("Sistem hatasıı oluxtu.");
+      alert("Sistem hatası oluştu.");
     } finally {
       setLoading(false);
     }
@@ -106,19 +108,19 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="bg-slate-900 border border-orange-500/30 rounded-3xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-500/30 rounded-3xl shadow-2xl w-full max-w-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/5 bg-gradient-to-r from-orange-500/10 to-transparent shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-white/5 bg-gradient-to-r from-orange-100/50 dark:from-orange-500/10 to-transparent shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-orange-500/20 flex items-center justify-center">
-              <Award className="w-6 h-6 text-orange-400" />
+            <div className="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-500/20 flex items-center justify-center">
+              <Award className="w-6 h-6 text-orange-600 dark:text-orange-400" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Yeni Ödül & Texekkür Kaydı</h2>
-              <p className="text-sm text-slate-400">Personele yeni bir ödül veya texekkür kaydıedin.</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Yeni Ödül & Teşekkür Kaydı</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Personele yeni bir ödül veya teşekkür kaydedin.</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={onClose} className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -127,33 +129,31 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
           <form id="rewardForm" onSubmit={handleSubmit} className="space-y-6">
             
-            {/* ŞŞirket Seçimi (Sadece Super Adımin ve globalden çağrıldıysa) */}
-            {(isSuperAdımin && !tenantId) && (
+            {/* Şirket Seçimi (Sadece Super Admin ve globalden çağrıldıysa) */}
+            {(isSuperAdmin && !tenantId) && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
-                  <Building2 className="w-4 h-4 text-orange-400" /> ŞŞirket Seçimi <span className="text-red-500">*</span>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
+                  <Building2 className="w-4 h-4 text-orange-400" /> Şirket Seçimi <span className="text-red-500">*</span>
                 </label>
-                <select
-                  required
-                  value={formData.tenantId}
-                  onChange={e => setFormData({ ...formData, tenantId: e.target.value, employeeId: '', categoryId: '' })}
-                  className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-orange-500 outline-none transition-all"
-                >
-                  <option value="">Lütfen ŞŞirket Seçin...</option>
-                  {metadata.tenants.map((t: any) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-                {!formData.tenantId && <p className="text-xs text-orange-500 mt-2">Devam etümek için bir şŞirket seçmelisiniz.</p>}
+                <TenantSelector
+                  variant="dark"
+                  tenants={metadata.tenants}
+                  selectedTenantId={formData.tenantId || null}
+                  onSelect={(id) => setFormData({ ...formData, tenantId: id || '', employeeId: '', categoryId: '' })}
+                  showAllOption={false}
+                  placeholder="Lütfen Şirket Seçin..."
+                  fullWidth
+                />
+                {!formData.tenantId && <p className="text-xs text-orange-500 mt-2">Devam etmek için bir şirket seçmelisiniz.</p>}
               </div>
             )}
 
-            {/* Diğer Alanlar - Sadece şŞirket seçiliyse aktif */}
-            <div className={`space-y-6 transition-opacity duration-300 ${(!formData.tenantId && isSuperAdımin && !tenantId) ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
+            {/* Diğer Alanlar - Sadece şirket seçiliyse aktif */}
+            <div className={`space-y-6 transition-opacity duration-300 ${(!formData.tenantId && isSuperAdmin && !tenantId) ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                  <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                     <User className="w-4 h-4 text-orange-400" /> Personel <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -169,14 +169,14 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
                         setShowEmployeeDropdown(true);
                         if (formData.employeeId) setFormData({ ...formData, employeeId: '' });
                       }}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-orange-500 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-all"
                     />
                     {showEmployeeDropdown && (
-                      <div className="absolute z-50 w-full mt-2 bg-slate-800 border border-white/10 rounded-xl shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
+                      <div className="absolute z-50 w-full mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl shadow-xl max-h-60 overflow-y-auto custom-scrollbar">
                         {filteredEmployees.slice(0, 50).map((e: any) => (
                           <div 
                             key={e.id}
-                            className="px-4 py-3 hover:bg-white/5 cursor-pointer text-white flex flex-col border-b border-white/5 last:border-0"
+                            className="px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer text-slate-900 dark:text-white flex flex-col border-b border-slate-100 dark:border-white/5 last:border-0"
                             onClick={() => {
                               setFormData({ ...formData, employeeId: e.id });
                               setEmployeeSearch(`${e.firstName} ${e.lastName}`);
@@ -184,14 +184,14 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
                             }}
                           >
                             <span className="font-bold">{e.firstName} {e.lastName}</span>
-                            <span className="text-xs text-slate-400">{e.departüment || 'Bölüm Yok'}</span>
+                            <span className="text-xs text-slate-400">{e.department || 'Bölüm Yok'}</span>
                           </div>
                         ))}
                         {filteredEmployees.length === 0 && (
                           <div className="px-4 py-3 text-slate-400 text-sm">Personel bulunamadı</div>
                         )}
                         {filteredEmployees.length > 50 && (
-                          <div className="px-4 py-2 text-orange-400 text-xs text-center border-t border-white/5 bg-slate-900/50">
+                          <div className="px-4 py-2 text-orange-600 dark:text-orange-400 text-xs text-center border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-slate-900/50">
                             Daha fazla sonuç var, lütfen aramayı daraltın.
                           </div>
                         )}
@@ -202,7 +202,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="flex items-center gap-2 text-sm font-bold text-slate-300">
+                    <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300">
                       <Award className="w-4 h-4 text-orange-400" /> Ödül Türü <span className="text-red-500">*</span>
                     </label>
                     <button 
@@ -221,14 +221,14 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
                       placeholder="Yeni ödül kategorisi adını yazın..."
                       value={newCategoryName}
                       onChange={e => setNewCategoryName(e.target.value)}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-orange-500 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-all"
                     />
                   ) : (
                     <select
                       required={!isNewCategory}
                       value={formData.categoryId}
                       onChange={e => setFormData({ ...formData, categoryId: e.target.value })}
-                      className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-orange-500 outline-none transition-all"
+                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-all"
                     >
                       <option value="">Ödül Türü Seçin...</option>
                       {metadata.categories.map((c: any) => (
@@ -240,7 +240,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                   <Calendar className="w-4 h-4 text-orange-400" /> Veriliş Tarihi <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -253,7 +253,7 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-bold text-slate-300 mb-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300 mb-2">
                   <FileText className="w-4 h-4 text-orange-400" /> Ödül Açıklaması <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -261,14 +261,14 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
                   value={formData.description}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   placeholder="Personelin neden ödüllendirildiğini açıklayın..."
-                  className="w-full h-32 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-orange-500 outline-none transition-all resize-none custom-scrollbar placeholder:text-slate-600"
+                  className="w-full h-32 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-orange-500 outline-none transition-all resize-none custom-scrollbar placeholder:text-slate-400 dark:placeholder:text-slate-600"
                 />
               </div>
 
               {/* Dosya / Kanıt Ekleme */}
-              <div className="bg-slate-900/50 p-5 rounded-2xl border border-white/5 space-y-4">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-slate-1000/20 flex items-center justify-center text-slate-500">
+              <div className="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200 dark:border-white/5 space-y-4">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-100/20 flex items-center justify-center text-slate-600 dark:text-slate-500">
                     📄
                   </div>
                   Kanıt ve Evraklar
@@ -287,18 +287,18 @@ export default function RewardFormModal({ isOpen, onClose, onSuccess, tenantId, 
         </div>
         
         {/* Footer */}
-        <div className="p-6 border-t border-white/5 bg-slate-900 shrink-0 flex justify-end gap-3">
+        <div className="p-6 border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-slate-900 shrink-0 flex justify-end gap-3">
           <button 
             type="button" 
             onClick={onClose}
-            className="px-6 py-3 rounded-xl font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+            className="px-6 py-3 rounded-xl font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
           >
             İptal
           </button>
           <button
             form="rewardForm"
             type="submit"
-            disabled={loading || (!formData.tenantId && isSuperAdımin && !tenantId)}
+            disabled={loading || (!formData.tenantId && isSuperAdmin && !tenantId)}
             className="bg-orange-500 hover:bg-orange-400 text-slate-900 px-8 py-3 rounded-xl font-black shadow-lg shadow-orange-500/20 transition-all flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? <div className="w-5 h-5 border-2 border-slate-900/30 border-t-slate-900 rounded-full animate-spin" /> : <Save className="w-5 h-5" />}

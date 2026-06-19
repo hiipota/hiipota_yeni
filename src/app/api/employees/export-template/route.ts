@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_EMPLOYEE_FIELDS, EmployeeFieldConfig } from "@/lib/employee-fields";
+import { resolveScopedTenantId } from "@/lib/tenant-auth";
 import * as XLSX from "xlsx";
 
 export async function GET(req: NextRequest) {
@@ -10,11 +11,11 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
 
-    const tenantId = req.nextUrl.searchParams.get("tenantId") || session.user.tenantId;
-
-    if (!tenantId) {
-      return NextResponse.json({ error: "Şirket bilgisi eksik" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, req.nextUrl.searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
     }
+    const tenantId = scope.tenantId;
 
     // Tenant konfigürasyonunu al
     const tenant = await prisma.tenant.findUnique({

@@ -22,6 +22,9 @@ declare module "next-auth" {
       employeeId?: string
       needs2FA?: boolean
       twoFactorMode?: string
+      permissions?: string
+      authorizedModules?: string[]
+      hasExamsPermission?: boolean
     } & DefaultSession["user"]
   }
 }

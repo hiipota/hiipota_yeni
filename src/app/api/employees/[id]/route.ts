@@ -66,9 +66,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (!existing) return NextResponse.json({ error: "Personel bulunamadıı" }, { status: 404 });
 
   const isSuperAdmin = session.user.role === "SUPER_ADMIN";
-  const canEdit = isSuperAdmin || session.user.role === "COMPANY_ADMIN" || session.user.role === "HR_ADMIN";
+  const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
 
-  if (!canEdit || (!isSuperAdmin && existing.tenantId !== session.user.tenantId)) {
+  if (!MANAGE_ROLES.includes(session.user.role) || (!isSuperAdmin && existing.tenantId !== session.user.tenantId)) {
     return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
   }
 
@@ -196,9 +196,9 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const isSuperAdmin = session.user.role === "SUPER_ADMIN";
-  const isAdmin = session.user.role === "COMPANY_ADMIN";
+  const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
 
-  if (!isSuperAdmin && !isAdmin) {
+  if (!MANAGE_ROLES.includes(session.user.role)) {
     return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
   }
 

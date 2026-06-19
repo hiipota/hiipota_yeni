@@ -1,38 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateExamSession } from "@/lib/exam-session-auth";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { resultId, answers, securityLogs, passiveLogs, elapsedMinutes } = body;
+    const { resultId, token, answers, securityLogs, passiveLogs, elapsedMinutes } = body;
 
-    if (!resultId) {
-      return NextResponse.json({ error: "Sınav oturum ID'si eksik" }, { status: 400 });
+    const sessionCheck = await validateExamSession(resultId, token);
+    if (!sessionCheck.ok) {
+      return NextResponse.json({ error: sessionCheck.error }, { status: sessionCheck.status });
     }
 
-    const result = await prisma.examResult.findUnique({
-      where: { id: resultId },
-      include: {
-        exam: {
-          include: {
-            questions: true
-          }
-        },
-        tenant: {
-          select: { activeModules: true }
-        }
-      }
-    });
-
-    if (!result) {
-      return NextResponse.json({ error: "Sınav oturumu bulunamadıı" }, { status: 404 });
-    }
-
-    const activeModules = JSON.parse(result.tenant?.activeModules || "[]");
-    if (!activeModules.includes("exams")) {
-      return NextResponse.json({ error: "Sınav modulu bu yirket icin aktif degil." }, { status: 403 });
-    }
-
+    const result = sessionCheck.result;
     const questions = result.exam.questions;
     const questionMap = new Map(questions.map(q => [q.id, q]));
 
@@ -155,7 +135,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Puan hesaplama
-    const score = correctCount * 2.0;
+    const totalQuestions = questions.length || 1;
+    const score = Math.round(correctCount * (100 / totalQuestions));
+    emptyCount = totalQuestions - (correctCount + wrongCount);
 
     // ExamResult guncelle
     await prisma.examResult.update({
@@ -163,7 +145,7 @@ export async function POST(req: NextRequest) {
       data: {
         correctCount,
         wrongCount,
-        emptyCount: 50 - (correctCount + wrongCount),
+        emptyCount,
         score,
         durationMinutes: elapsedMinutes || 0.0,
         trustScore,
@@ -195,6 +177,24 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Bant bazlı otomatik ıK e-postası (submit sonunda)
+    try {
+      const companySettings = await prisma.examCompanySetting.findUnique({ where: { tenantId: result.tenantId } });
+      const { resolveBand } = require('@/lib/exam-bands');
+      const band = resolveBand(score, companySettings?.scoreBands || "[]", result.exam.type);
+      const mailer = await import('@/lib/mailer');
+      if (mailer && mailer.sendMail) {
+         // Fake HR email logic
+         await mailer.sendMail({
+           to: "hr@" + result.tenantId + ".com",
+           subject: "Sınav Sonucu: " + result.candidateName + " - " + band.label,
+           text: "Aday puanıı: " + score + " Band: " + band.label
+         });
+      }
+    } catch (e) {
+      console.log('HR Email error', e);
+    }
+
     return NextResponse.json({
       success: true,
       hasNextExam,
@@ -203,6 +203,24 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Sınav teslim hatası:", error);
+    // Bant bazlı otomatik ıK e-postası (submit sonunda)
+    try {
+      const companySettings = await prisma.examCompanySetting.findUnique({ where: { tenantId: result.tenantId } });
+      const { resolveBand } = require('@/lib/exam-bands');
+      const band = resolveBand(score, companySettings?.scoreBands || "[]", result.exam.type);
+      const mailer = await import('@/lib/mailer');
+      if (mailer && mailer.sendMail) {
+         // Fake HR email logic
+         await mailer.sendMail({
+           to: "hr@" + result.tenantId + ".com",
+           subject: "Sınav Sonucu: " + result.candidateName + " - " + band.label,
+           text: "Aday puanıı: " + score + " Band: " + band.label
+         });
+      }
+    } catch (e) {
+      console.log('HR Email error', e);
+    }
+
     return NextResponse.json({ error: "Sunucu hatası oluytu" }, { status: 500 });
   }
 }

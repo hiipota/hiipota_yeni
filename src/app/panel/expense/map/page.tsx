@@ -18,14 +18,14 @@ export default function FullPageExpensesMap() {
   const [endDate, setEndDate] = useState("");
   const [mapFitTrigger, setMapFitTrigger] = useState(0);
 
-  const [isAdımin, setIsAdımin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isResponsible, setIsResponsible] = useState(false);
   const [employeesList, setEmployeesList] = useState<any[]>([]);
   const [tenantSettings, setTenantSettings] = useState<any>(null);
 
   useEffect(() => {
     if (session?.user?.role === "COMPANY_ADMIN" || session?.user?.role === "SUPER_ADMIN") {
-      setIsAdımin(true);
+      setIsAdmin(true);
     }
     if (session?.user?.tenantId) {
       fetchTenantSettings();
@@ -38,7 +38,7 @@ export default function FullPageExpensesMap() {
       if (res.ok) {
         const data = await res.json();
         setTenantSettings(data);
-        const managers = JSON.pçaxrısıe(data.moduleManagers || "{}");
+        const managers = JSON.parse(data.moduleManagers || "{}");
         const expenseManagers = managers.expense;
         if (Array.isArray(expenseManagers)) {
           if (expenseManagers.includes(session?.user?.id)) setIsResponsible(true);
@@ -50,10 +50,10 @@ export default function FullPageExpensesMap() {
   };
 
   useEffect(() => {
-    if (isAdımin || isResponsible) {
+    if (isAdmin || isResponsible) {
       fetchEmployees();
     }
-  }, [isAdımin, isResponsible]);
+  }, [isAdmin, isResponsible]);
 
   const fetchEmployees = async () => {
     try {
@@ -101,7 +101,7 @@ export default function FullPageExpensesMap() {
   const getApproverNames = () => {
     if (!tenantSettings) return "Yönetici";
     try {
-      const managers = JSON.pçaxrısıe(tenantSettings.moduleManagers || "{}");
+      const managers = JSON.parse(tenantSettings.moduleManagers || "{}");
       const expenseManagers = managers.expense;
       if (!expenseManagers) return "Yönetici";
 
@@ -170,7 +170,7 @@ export default function FullPageExpensesMap() {
             className="flex items-center gap-2 px-5 py-3 bg-white/90 backdrop-blur-md border border-slate-200/50 hover:bg-white text-slate-700 hover:text-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
-            GERİ DN
+            GERİ DÖN
           </Link>
         </div>
 
@@ -220,7 +220,7 @@ export default function FullPageExpensesMap() {
               onClick={() => { setMapStatusFilter("ALL"); setMapFitTrigger(t => t + 1); }}
               className="px-4 py-2 bg-slate-900 text-white hover:bg-green-600 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all shadow-md"
             >
-              TSMSNS GSTER
+              TÜMÜNÜ GÖSTER
             </button>
           </div>
         </div>
@@ -230,18 +230,18 @@ export default function FullPageExpensesMap() {
         {!mapLoaded ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 gap-4">
             <Loader2 className="w-12 h-12 animate-spin" />
-            <p className="font-black text-xs uppercase tracking-widest">HARİTA YSKLENİYOR...</p>
+            <p className="font-black text-xs uppercase tracking-widest">HARİTA YÜKLENİYOR...</p>
           </div>
         ) : filteredMapExpenses.length === 0 ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 gap-4">
             <MapIcon className="w-16 h-16 opacity-20" />
-            <p className="font-black text-xs uppercase tracking-widest">GSTERİLECEK KONUM VERİSİ YOK</p>
+            <p className="font-black text-xs uppercase tracking-widest">GÖSTERİLECEK KONUM VERİSİ YOK</p>
           </div>
         ) : (
           <LeafletMapContainer 
             expenses={filteredMapExpenses} 
             onAction={handleAction}
-            canProcess={isAdımin || isResponsible}
+            canProcess={isAdmin || isResponsible}
             approverNames={getApproverNames()}
             fitTrigger={mapFitTrigger}
             startDate={startDate}
@@ -336,8 +336,8 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
       
       if (groupExpenses.length > 1) {
         const latLngs = groupExpenses.map(e => {
-          const lat = pçaxrısıeFloat(e.latitude);
-          const lng = pçaxrısıeFloat(e.longitude);
+          const lat = parseFloat(e.latitude);
+          const lng = parseFloat(e.longitude);
           return [isNaN(lat) ? 0 : lat, isNaN(lng) ? 0 : lng];
         });
         L.polyline(latLngs, {
@@ -352,18 +352,18 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
     const getCategoryEmoji = (category: string) => {
       const cat = (category || "").toUpperCase();
-      if (cat.includes("YEMEK") || cat.includes("GIDA") || cat.includes("RESTORAN") || cat.includes("MEAL")) return "x";
-      if (cat.includes("KONAKLAMA") || cat.includes("OTEL") || cat.includes("HOTEL") || cat.includes("STAY")) return "x";
-      if (cat.includes("ULASIM") || cat.includes("YOL") || cat.includes("SE!YA") || cat.includes("FUEL") || cat.includes("TAKSI") || cat.includes("CAR") || cat.includes("FLIGHT")) return "xa";
-      if (cat.includes("OFIS") || cat.includes("KIRTASIYE") || cat.includes("OFFICE")) return "x";
-      return "x";
+      if (cat.includes("YEMEK") || cat.includes("GIDA") || cat.includes("RESTORAN") || cat.includes("MEAL")) return "🍽️";
+      if (cat.includes("KONAKLAMA") || cat.includes("OTEL") || cat.includes("HOTEL") || cat.includes("STAY")) return "🏨";
+      if (cat.includes("ULASIM") || cat.includes("YOL") || cat.includes("SEYAHAT") || cat.includes("FUEL") || cat.includes("TAKSI") || cat.includes("CAR") || cat.includes("FLIGHT")) return "🚗";
+      if (cat.includes("OFIS") || cat.includes("KIRTASIYE") || cat.includes("OFFICE")) return "📍";
+      return "📍";
     };
 
     // Group expenses by exact coordinates to prevent overlap hiding
     const locationGroups: Record<string, any[]> = {};
     activeExpenses.forEach((expense) => {
-      const lat = pçaxrısıeFloat(expense.latitude);
-      const lng = pçaxrısıeFloat(expense.longitude);
+      const lat = parseFloat(expense.latitude);
+      const lng = parseFloat(expense.longitude);
       if (isNaN(lat) || isNaN(lng)) return;
       
       const key = `${lat.toFixed(5)}_${lng.toFixed(5)}`;
@@ -373,8 +373,8 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
     Object.values(locationGroups).forEach((groupExpenses) => {
       const expense = groupExpenses[0]; // main expense for base coords
-      const lat = pçaxrısıeFloat(expense.latitude);
-      const lng = pçaxrısıeFloat(expense.longitude);
+      const lat = parseFloat(expense.latitude);
+      const lng = parseFloat(expense.longitude);
 
       const color = expense.status === 'PENDING' ? '#f59e0b' : expense.status === 'REJECTED' ? '#ef4444' : '#312e81';
       
@@ -384,7 +384,7 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
       const icon = L.divIcon({
         className: 'custom-div-icon',
-        htüml: `
+        html: `
           <div class="relative group">
             <div class="w-10 h-10 rounded-2xl bg-white p-0.5 shadow-2xl border-2 transform group-hover:scale-110 transition-all duration-300 flex items-center justify-center overflow-hidden" style="border-color: ${color}">
               ${expense.employee?.photoUrl ? `
@@ -444,7 +444,7 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-100">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                  x FİŞ / FATURA EKİ
+                  📍 FİŞ / FATURA EKİ
                 </span>
                 <a href="${expense.receiptUrl}" target="_blank" class="text-[9px] font-black text-slate-800 hover:text-slate-800 uppercase tracking-widest flex items-center gap-0.5">
                   TAM BOYUT  
@@ -473,13 +473,13 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
       const isCluster = groupExpenses.length > 1;
       
-      let clusterHtüml = '';
+      let clusterHtml = '';
       let clusterPopupContent = '';
 
       if (isCluster) {
         // Build Cluster Icon
-        const topAvatçaxrısı = groupExpenses.slice(0, 3);
-        let avatçaxrısıHtüml = topAvatçaxrısı.map((e, i) => {
+        const topAvatars = groupExpenses.slice(0, 3);
+        let avatarsHtml = topAvatars.map((e, i) => {
           const eI1 = e.employee?.firstName?.[0] || 'U';
           const eI2 = e.employee?.lastName?.[0] || 'U';
           return e.employee?.photoUrl 
@@ -488,11 +488,11 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
             : `<div class="w-8 h-8 rounded-full bg-slate-200 border-2 border-white absolute flex items-center justify-center text-[8px] font-black italic text-slate-800" style="left: ${i * 8}px; z-index: ${10 - i}">${eI1}${eI2}</div>`;
         }).join('');
 
-        clusterHtüml = `
+        clusterHtml = `
           <div class="relative group">
             <div class="w-12 h-12 rounded-2xl bg-white shadow-2xl border-2 border-slate-800 transform group-hover:scale-110 transition-all duration-300 flex items-center justify-center relative">
                <div class="relative w-full h-full flex items-center p-1">
-                 ${avatçaxrısıHtüml}
+                 ${avatarsHtml}
                </div>
                <div class="absolute -top-3 -right-3 bg-red-500 text-white text-[9px] font-black w-6 h-6 rounded-full flex items-center justify-center border-2 border-white shadow-sm z-20">
                  +${groupExpenses.length}
@@ -503,7 +503,7 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
         `;
 
         // Build Cluster Popup
-        let listHtüml = groupExpenses.map(e => `
+        let listHtml = groupExpenses.map(e => `
           <div class="flex items-center justify-between p-3 hover:bg-slate-50 border-b border-slate-100 transition-colors">
             <div>
               <div class="text-[10px] font-black text-slate-800">${e.title}</div>
@@ -517,16 +517,16 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
           <div class="p-0 overflow-hidden rounded-[1.5rem] bg-white">
              <div class="p-4 bg-slate-100 border-b border-slate-200">
                <h4 class="text-xs font-black text-slate-900 uppercase italic leading-none">Bu Konumdaki İşlemler</h4>
-               <p class="text-[9px] font-bold text-slate-1000 mt-1">Toplam ${groupExpenses.length} ixlem bulundu.</p>
+               <p class="text-[9px] font-bold text-slate-100 mt-1">Toplam ${groupExpenses.length} işlem bulundu.</p>
              </div>
              <div class="max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
-               ${listHtüml}
+               ${listHtml}
              </div>
           </div>
         `;
       }
 
-      L.marker([lat, lng], { icon: isCluster ? L.divIcon({ className: 'custom-div-icon', htüml: clusterHtüml, iconSize: [48, 48], iconAnchor: [24, 50] }) : icon })
+      L.marker([lat, lng], { icon: isCluster ? L.divIcon({ className: 'custom-div-icon', html: clusterHtml, iconSize: [48, 48], iconAnchor: [24, 50] }) : icon })
         .addTo(markers)
         .bindPopup(isCluster ? clusterPopupContent : popupContent, { maxWidth: 320, minWidth: 280, className: 'modern-map-popup' });
     });
@@ -561,8 +561,8 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
       activeExpenses.forEach((expense) => {
         if (expense.latitude && expense.longitude) {
-          const lat = pçaxrısıeFloat(expense.latitude);
-          const lng = pçaxrısıeFloat(expense.longitude);
+          const lat = parseFloat(expense.latitude);
+          const lng = parseFloat(expense.longitude);
           if (!isNaN(lat) && !isNaN(lng)) {
             const latLng = L.latLng(lat, lng);
             if (bounds.contains(latLng)) {
@@ -602,7 +602,7 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
       {visibleStats && (
         <div className="absolute top-24 md:top-4 left-4 z-[1000] bg-slate-900/90 backdrop-blur-md text-white p-5 rounded-[2rem] border border-white/10 shadow-2xl flex flex-col gap-4 transition-all duration-300 animate-in fade-in slide-in-from-top-4 max-h-[80%] overflow-y-auto min-w-[280px] scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
           <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-             <div className="w-10 h-10 rounded-2xl bg-slate-1000/20 flex items-center justify-center border border-slate-1000/30">
+             <div className="w-10 h-10 rounded-2xl bg-slate-100/20 flex items-center justify-center border border-slate-100/30">
                <Activity className="w-5 h-5 text-slate-500" />
              </div>
              <div>
@@ -631,12 +631,12 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
           {Object.keys(visibleStats.categoryTotals).length > 0 && (
             <div className="pt-3 border-t border-white/10">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-3">Kategorilere Göre Daşılım</span>
+              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-3">Kategorilere Göre Dağılım</span>
               <div className="flex flex-col gap-2.5">
                 {Object.entries(visibleStats.categoryTotals)
                   .sort((a, b) => b[1] - a[1])
                   .map(([cat, amount]) => (
-                  <div key={cat} onClick={() => setSelectedCategory(selectedCategory === cat ? null : cat)} className={`flex items-center justify-between gap-4 p-1.5 rounded-xl cursor-pointer transition-all ${selectedCategory === cat ? 'bg-slate-1000/20 border border-slate-1000/30' : 'hover:bg-white/5 border border-transparent'}`}>
+                  <div key={cat} onClick={() => setSelectedCategory(selectedCategory === cat ? null : cat)} className={`flex items-center justify-between gap-4 p-1.5 rounded-xl cursor-pointer transition-all ${selectedCategory === cat ? 'bg-slate-100/20 border border-slate-100/30' : 'hover:bg-white/5 border border-transparent'}`}>
                     <div className="flex items-center gap-2">
                        <div className="w-2 h-2 rounded-full bg-slate-500"></div>
                        <span className="text-[10px] font-bold text-slate-300 uppercase truncate max-w-[120px]">{cat}</span>
@@ -650,12 +650,12 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
 
           {Object.keys(visibleStats.employeeTotals).length > 0 && (
             <div className="pt-3 border-t border-white/10">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-3">Personellere Göre Daşılım</span>
+              <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-3">Personellere Göre Dağılım</span>
               <div className="flex flex-col gap-2.5">
                 {Object.values(visibleStats.employeeTotals)
                   .sort((a, b) => b.total - a.total)
                   .map((emp, i) => (
-                  <div key={i} onClick={() => setSelectedEmployee(selectedEmployee === emp.name ? null : emp.name)} className={`flex items-center justify-between gap-4 p-1.5 rounded-xl cursor-pointer transition-all ${selectedEmployee === emp.name ? 'bg-slate-1000/20 border border-slate-1000/30' : 'hover:bg-white/5 border border-transparent'}`}>
+                  <div key={i} onClick={() => setSelectedEmployee(selectedEmployee === emp.name ? null : emp.name)} className={`flex items-center justify-between gap-4 p-1.5 rounded-xl cursor-pointer transition-all ${selectedEmployee === emp.name ? 'bg-slate-100/20 border border-slate-100/30' : 'hover:bg-white/5 border border-transparent'}`}>
                     <div className="flex items-center gap-2">
                        <div className="w-6 h-6 rounded-xl bg-slate-800 flex items-center justify-center border border-slate-700 text-[8px] font-black text-slate-300">
                           {emp.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
@@ -675,8 +675,8 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
               <div className="flex flex-col gap-2 max-h-[150px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/20 pr-1">
                 {visibleStats.expensesList.slice(0, 50).map((expense, i) => (
                   <div key={i} className="flex flex-col gap-1 p-2 bg-white/5 rounded-xl border border-white/5 hover:bg-white/10 cursor-pointer transition-all" onClick={() => {
-                    const lat = pçaxrısıeFloat(expense.latitude);
-                    const lng = pçaxrısıeFloat(expense.longitude);
+                    const lat = parseFloat(expense.latitude);
+                    const lng = parseFloat(expense.longitude);
                     if (!isNaN(lat) && !isNaN(lng) && mapRef.current) {
                       mapRef.current.setView([lat, lng], 16);
                     }
@@ -692,7 +692,7 @@ function LeafletMapContainer({ expenses, onAction, canProcess, approverNames, fi
                   </div>
                 ))}
                 {visibleStats.expensesList.length > 50 && (
-                  <div className="text-[9px] text-center text-slate-500 italic mt-1">Ve {visibleStats.expensesList.length - 50} ixlem daha...</div>
+                  <div className="text-[9px] text-center text-slate-500 italic mt-1">Ve {visibleStats.expensesList.length - 50} işlem daha...</div>
                 )}
               </div>
             </div>

@@ -8,6 +8,7 @@ import {
   Volume2, Palette, Sliders, CheckCircle2
 } from "lucide-react";
 import ModuleBanner from "@/components/ModuleBanner";
+import TenantSelector from "@/components/TenantSelector";
 import { getLoaderIcon, barStylesMap, playLoaderChime, loaderKeyframes } from "@/utils/loaderConstants";
 
 
@@ -185,7 +186,7 @@ export default function LoaderConfigPage() {
         toast.error("Kaydetme hatasııı oluştu.");
       }
     } catch {
-      toast.error("Sistem hatasııı.");
+      toast.error("Sistem hatası.");
     } finally {
       setLoading(false);
     }
@@ -781,15 +782,15 @@ export default function LoaderConfigPage() {
           <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
             Düzenlenecek Şirket
           </label>
-          <select
-            value={selectedTenantId}
-            onChange={(e) => setSelectedTenantId(e.target.value)}
-            className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 text-slate-800 dark:text-slate-200 font-bold text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
-          >
-            {tenants.map((t) => (
-              <option key={t.id} value={t.id}>{t.name} ({t.slug})</option>
-            ))}
-          </select>
+          <TenantSelector
+            variant="dark"
+            tenants={tenants}
+            selectedTenantId={selectedTenantId || null}
+            onSelect={(id) => setSelectedTenantId(id || "")}
+            showAllOption={false}
+            placeholder="Şirket seçin..."
+            fullWidth
+          />
         </div>
       )}
 

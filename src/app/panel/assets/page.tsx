@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import TenantSelector from "@/components/TenantSelector";
+import { isAllTenantsFilter } from "@/lib/tenant-filter";
 import { AddAssetModal } from "./components/AddAssetModal";
 import { AssignAssetModal } from "./components/AssignAssetModal";
 import { EditAssetModal } from "./components/EditAssetModal";
@@ -29,7 +30,7 @@ export default function AssetsPage() {
   const isCompanyAdmin = role === "COMPANY_ADMIN";
   const isAdmin = role === "SUPER_ADMIN" || role === "COMPANY_ADMIN";
   
-  const [selectedTenantId, setSelectedTenantId] = useState<string | null>("all");
+  const [selectedTenantId, setSelectedTenantId] = useState<string | null>("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -216,7 +217,7 @@ export default function AssetsPage() {
                     </div>
                   )}
 
-                  {(isCompanyAdmin || (isSuperAdmin && selectedTenantId && selectedTenantId !== 'all')) && (
+                  {(isCompanyAdmin || (isSuperAdmin && !isAllTenantsFilter(selectedTenantId))) && (
                     <div className="flex flex-col items-center justify-center -mt-1">
                       <Link 
                         href="/panel/settings/module-managers"

@@ -8,11 +8,11 @@ import { clsx } from 'clsx';
 
 interface WhistleblowingListProps {
   tenantId?: string | null;
-  isSuperAdımin?: boolean;
+  isSuperAdmin?: boolean;
   initialFilter?: { status?: string };
 }
 
-export default function WhistleblowingList({ tenantId, isSuperAdımin, initialFilter }: WhistleblowingListProps) {
+export default function WhistleblowingList({ tenantId, isSuperAdmin, initialFilter }: WhistleblowingListProps) {
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -140,8 +140,8 @@ export default function WhistleblowingList({ tenantId, isSuperAdımin, initialFi
             {showColMenu && (
               <div className="absolute right-0 top-full mt-2 w-48 bg-slate-800 border border-white/10 rounded-xl shadow-2xl p-2 z-50">
                 {Object.keys(visibleColumns).map(col => {
-                  if (col === 'tenant' && !isSuperAdımin) return null;
-                  const labels: any = { ticketNumber: 'İhbar No', subject: 'Konu', reporter: 'Bildiren', createdAt: 'Tarih', status: 'Durum', tenant: 'ŞŞirket' };
+                  if (col === 'tenant' && !isSuperAdmin) return null;
+                  const labels: any = { ticketNumber: 'İhbar No', subject: 'Konu', reporter: 'Bildiren', createdAt: 'Tarih', status: 'Durum', tenant: 'Şirket' };
                   return (
                     <label key={col} className="flex items-center gap-2 p-2 hover:bg-slate-700 rounded-lg cursor-pointer text-sm text-slate-300">
                       <input type="checkbox" checked={visibleColumns[col]} onChange={() => toggleColumn(col)} className="rounded bg-slate-900 border-white/10 text-red-500" />
@@ -171,9 +171,9 @@ export default function WhistleblowingList({ tenantId, isSuperAdımin, initialFi
                     <div className="flex items-center gap-1">Konu <ArrowUpDown className="w-3 h-3"/></div>
                   </th>
                 )}
-                {(visibleColumns.tenant && isSuperAdımin) && (
+                {(visibleColumns.tenant && isSuperAdmin) && (
                   <th className="p-4 cursor-pointer hover:text-white" onClick={() => handleSort('tenant')}>
-                    <div className="flex items-center gap-1">ŞŞirket <ArrowUpDown className="w-3 h-3"/></div>
+                    <div className="flex items-center gap-1">Şirket <ArrowUpDown className="w-3 h-3"/></div>
                   </th>
                 )}
                 {visibleColumns.reporter && (
@@ -216,7 +216,7 @@ export default function WhistleblowingList({ tenantId, isSuperAdımin, initialFi
                     {visibleColumns.subject && (
                       <td className="p-4 text-sm font-bold text-white">{record.subject}</td>
                     )}
-                    {(visibleColumns.tenant && isSuperAdımin) && (
+                    {(visibleColumns.tenant && isSuperAdmin) && (
                       <td className="p-4 text-sm text-red-300 font-medium">{record.tenant?.name || '-'}</td>
                     )}
                     {visibleColumns.reporter && (
@@ -258,9 +258,9 @@ export default function WhistleblowingList({ tenantId, isSuperAdımin, initialFi
             </button>
             <div className="flex justify-between items-start mb-6 pr-8">
               <h2 className="text-2xl font-black text-white flex items-center gap-3">
-                <ShieldAlert className="w-6 h-6 text-red-500" /> İhbar Detayıı
+                <ShieldAlert className="w-6 h-6 text-red-500" /> İhbar Detayı
               </h2>
-              {isSuperAdımin && detailModalRecord.tenant && (
+              {isSuperAdmin && detailModalRecord.tenant && (
                 <div className="bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-xl text-red-300 text-sm font-bold flex items-center gap-2 shadow-inner">
                   <Building2 className="w-4 h-4" />
                   {detailModalRecord.tenant.name}

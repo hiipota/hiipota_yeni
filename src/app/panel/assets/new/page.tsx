@@ -1,6 +1,6 @@
 
 import React from 'react';
-import AddAssetModal from '../components/AdıdAssetModal';
+import AddAssetModal from '../components/AddAssetModal';
 import { redirect } from 'next/navigation';
 
 export default function NewAssetPage() {
@@ -8,7 +8,7 @@ export default function NewAssetPage() {
     <div className="p-6">
       <h1 className="text-2xl font-black mb-6 uppercase italic">Yeni Zimmet Ekle</h1>
       <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-6 shadow-xl border border-slate-100 dark:border-white/5 relative min-h-[600px]">
-        <AdıdAssetModal 
+        <AddAssetModal 
           isOpen={true} 
           onClose={() => {}} 
           onSuccess={() => {}} 

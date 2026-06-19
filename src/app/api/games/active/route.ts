@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = (session.user as any).id;
     let tenantId = (session.user as any).tenantId;
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       if (firstTenant) {
         tenantId = firstTenant.id;
       } else {
-        return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+        return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
       }
     }
 
@@ -162,6 +162,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("GET active games error:", error);
-    return NextResponse.json({ error: "Oyunlar yüklenirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Oyunlar yüklenirken hata oluştu" }, { status: 500 });
   }
 }

@@ -15,6 +15,7 @@ import {
 import { toast } from "react-hot-toast";
 import { clsx } from "clsx";
 import { useSession } from "next-auth/react";
+import TenantSelector from "@/components/TenantSelector";
 
 const ICON_OPTIONS: Record<string, any> = {
   Users: Users,
@@ -244,28 +245,28 @@ export default function VisitorSettings({ config, onSuccess }: any) {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700">
       
       {isSuper && (
-        <div className="bg-slate-900 p-8 rounded-[3rem] text-white shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[3rem] text-slate-900 dark:text-white shadow-sm dark:shadow-2xl relative overflow-hidden border border-slate-200 dark:border-white/5">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-indigo-300" />
+              <div className="w-12 h-12 bg-white/80 dark:bg-white/10 rounded-2xl flex items-center justify-center">
+                <Building2 className="w-6 h-6 text-indigo-600 dark:text-indigo-300" />
               </div>
               <div>
                 <h3 className="text-lg font-black uppercase tracking-tight">Süperadmin Yönetim Paneli</h3>
-                <p className="text-xs text-indigo-300 font-bold uppercase tracking-widest">Ayarlarını düzenlediğiniz şirket:</p>
+                <p className="text-xs text-indigo-600 dark:text-indigo-300 font-bold uppercase tracking-widest">Ayarlarını düzenlediğiniz şirket:</p>
               </div>
             </div>
-            <select 
-              value={selectedTenantId || ""}
-              onChange={(e) => setSelectedTenantId(e.target.value)}
-              className="bg-white/10 border-2 border-white/20 rounded-2xl px-6 py-4 text-white font-bold outline-none focus:border-white transition-all min-w-[300px]"
-            >
-              {tenants.map(t => (
-                <option key={t.id} value={t.id} className="text-slate-900">{t.name}</option>
-              ))}
-            </select>
+            <TenantSelector
+              variant="dark"
+              tenants={tenants}
+              selectedTenantId={selectedTenantId || null}
+              onSelect={(id) => setSelectedTenantId(id || undefined)}
+              showAllOption={false}
+              fullWidth
+              className="min-w-[300px]"
+            />
           </div>
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32 blur-3xl" />
+          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-200/30 dark:bg-white/5 rounded-full -mr-32 -mt-32 blur-3xl" />
         </div>
       )}
 
@@ -608,25 +609,25 @@ export default function VisitorSettings({ config, onSuccess }: any) {
                       <p className="text-[10px] font-bold text-indigo-700 italic">Bu özellikler merkezi "Yapay Zeka Ayarları" aktif olduğunda çalışmaktadır.</p>
                    </div>
 
-                   <button onClick={() => toast.success("AI ayarları güncellendi.")} className="w-full py-6 bg-slate-900 text-white rounded-[2.5rem] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-2xl flex items-center justify-center gap-3">
+                   <button onClick={() => toast.success("AI ayarları güncellendi.")} className="w-full py-6 bg-indigo-600 dark:bg-slate-800 text-white rounded-[2.5rem] font-black uppercase tracking-widest hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-all shadow-2xl flex items-center justify-center gap-3">
                       <Save className="w-6 h-6" /> AYARLARI KAYDET
                    </button>
                 </div>
              </div>
              <div className="lg:col-span-1">
-                <div className="bg-slate-900 p-8 rounded-[3rem] text-white space-y-6">
-                   <h4 className="font-black italic uppercase tracking-widest text-xs text-indigo-400">AI İstatistikleri</h4>
+                <div className="bg-slate-100 dark:bg-slate-900 p-8 rounded-[3rem] text-slate-900 dark:text-white space-y-6 border border-slate-200 dark:border-white/5 shadow-sm dark:shadow-xl">
+                   <h4 className="font-black italic uppercase tracking-widest text-xs text-indigo-600 dark:text-indigo-400">AI İstatistikleri</h4>
                    <div className="space-y-4">
-                      <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                         <span className="text-[10px] font-black uppercase text-white/40">Toplam AI Analizi</span>
+                      <div className="flex justify-between items-end border-b border-slate-200 dark:border-white/10 pb-4">
+                         <span className="text-[10px] font-black uppercase text-slate-500 dark:text-white/40">Toplam AI Analizi</span>
                          <span className="text-2xl font-black italic">1,248</span>
                       </div>
-                      <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                         <span className="text-[10px] font-black uppercase text-white/40">Otomatik Yönlendirme</span>
+                      <div className="flex justify-between items-end border-b border-slate-200 dark:border-white/10 pb-4">
+                         <span className="text-[10px] font-black uppercase text-slate-500 dark:text-white/40">Otomatik Yönlendirme</span>
                          <span className="text-2xl font-black italic">%94</span>
                       </div>
-                      <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                         <span className="text-[10px] font-black uppercase text-white/40">Engellenen Riskler</span>
+                      <div className="flex justify-between items-end border-b border-slate-200 dark:border-white/10 pb-4">
+                         <span className="text-[10px] font-black uppercase text-slate-500 dark:text-white/40">Engellenen Riskler</span>
                          <span className="text-2xl font-black italic">12</span>
                       </div>
                    </div>

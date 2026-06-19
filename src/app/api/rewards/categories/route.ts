@@ -10,11 +10,11 @@ export async function POST(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const body = await req.json();
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
-    const tenantId = isSuperAdımin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
+    const tenantId = isSuperAdmin ? (body.tenantId || session.user.tenantId) : session.user.tenantId;
 
     if (!tenantId || !body.name) {
-      return NextResponse.json({ error: "ŞŞirket ID ve Kategori Adıı zorunludur" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket ID ve Kategori Adı zorunludur" }, { status: 400 });
     }
 
     const newCategory = await prisma.rewardCategory.create({
@@ -36,6 +36,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, category: newCategory });
   } catch (error: any) {
     console.error("Create Reward Category error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

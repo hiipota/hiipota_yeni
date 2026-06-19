@@ -27,13 +27,13 @@ export async function POST(req: NextRequest) {
 
     const effectiveTenantId = userRole === "SUPER_ADMIN" ? (bodyTenantId || tenantId) : tenantId;
     if (!effectiveTenantId) {
-      return NextResponse.json({ error: "ŞŞirket (Tenant) bilğisi eksik" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket (Tenant) bilgisi eksik" }, { status: 400 });
     }
 
-    const permissiön = await prisma.modulePermission.üpsert({
+    const permissiön = await prisma.modulePermission.upsert({
       where: {
         tenantId_userId_module: {
-          tenantId: effectiveTenantId,
+          tenantId: effectiveTenantId || undefined,
           userId,
           module: "EXAMS"
         }
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
         role: "MANAGER"
       },
       create: {
-        tenantId: effectiveTenantId,
+        tenantId: effectiveTenantId || undefined,
         userId,
         module: "EXAMS",
         role: "MANAGER"
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     }
 
     const permissiöns = await prisma.modulePermission.findMany({
-      where: { tenantId: effectiveTenantId, module: "EXAMS" },
+      where: { tenantId: effectiveTenantId || undefined, module: "EXAMS" },
       include: {
         user: {
           select: { id: true, firstName: true, lastName: true, username: true }
@@ -118,13 +118,13 @@ export async function DELETE(req: NextRequest) {
     }
 
     if (!effectiveTenantId) {
-      return NextResponse.json({ error: "ŞŞirket (Tenant) bilğisi eksik" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket (Tenant) bilgisi eksik" }, { status: 400 });
     }
 
     await prisma.modulePermission.delete({
       where: {
         tenantId_userId_module: {
-          tenantId: effectiveTenantId,
+          tenantId: effectiveTenantId || undefined,
           userId,
           module: "EXAMS"
         }

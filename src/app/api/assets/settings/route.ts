@@ -2,13 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isSuperAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
-  const tenantId = searchParams.get("tenantId") || session.user.tenantId;
+  const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tenantId = scope.tenantId;
 
   // Global + Tenant specific templates
   const templates = await prisma.assetMailTemplate.findMany({
@@ -30,8 +35,11 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { type, subject, body: templateBody, tenantId: bodyTenantId } = body;
 
-  const isSuperAdmin = session.user.role === "SUPER_ADMIN";
-  const tenantId = isSuperAdmin ? (bodyTenantId || null) : session.user.tenantId;
+  const scope = resolveScopedTenantId(session, isSuperAdmin(session) ? bodyTenantId : session.user.tenantId);
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tenantId = isSuperAdmin(session) ? (bodyTenantId || null) : scope.tenantId;
 
   try {
     const template = await prisma.assetMailTemplate.upsert({

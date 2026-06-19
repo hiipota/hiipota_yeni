@@ -41,7 +41,7 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
         <CheckCircle2 className="w-20 h-20 text-green-500 mx-auto mb-6" />
         <h2 className="text-2xl font-bold text-white mb-2">Bildiriminiz Alındı</h2>
         <p className="text-slate-400 mb-6">
-          Etik ve ihbar bildiriminiz yetkili kurula güvenli bir şekilde iletiÖlümixtir.
+          Etik ve ihbar bildiriminiz yetkili kurula güvenli bir şekilde iletilmiştir.
         </p>
         <div className="bg-slate-950 border border-white/5 p-4 rounded-xl inline-block">
           <p className="text-xs text-slate-500 uppercase font-bold mb-1">Takip Numaranız</p>
@@ -61,8 +61,8 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
           <div>
             <h2 className="text-xl font-bold text-red-400 mb-2">Güvenli ve Gizli Bildirim</h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Bu form aracılığıyla şŞirket içindeki etik dışı davranışları, usulsüzlükleri, zorbalık (mobbing) veya yasa dışı faaliyetleri tamamen gizlilik içinde bildirebilirsiniz. 
-              Anonim seçeneği ixaretli olduğunda IP adresiniz, tarayıcı bilgileriniz veya kimliğiniz KESİNLİKLE kaydıediÖlümez.
+              Bu form aracılığıyla şirket içindeki etik dışı davranışları, usulsüzlükleri, zorbalık (mobbing) veya yasa dışı faaliyetleri tamamen gizlilik içinde bildirebilirsiniz. 
+              Anonim seçeneği işaretli olduğunda IP adresiniz, tarayıcı bilgileriniz veya kimliğiniz KESİNLİKLE kaydedilemez.
             </p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Kısaca bildiriminiİzin konusu nedir?"
+            placeholder="Kısaca bildiriminizin konusu nedir?"
             required
             className="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all"
           />
@@ -86,7 +86,7 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Lütfen olayı, kixileri, yeri ve zamanı (biliyorsanız) detaylı şekilde açıklayınız..."
+            placeholder="Lütfen olayı, kişileri, yeri ve zamanı (biliyorsanız) detaylı şekilde açıklayınız..."
             required
             className="w-full h-48 bg-slate-950 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 resize-none transition-all"
           />
@@ -98,7 +98,7 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
               {isAnonymous && <CheckCircle2 className="w-4 h-4 text-white" />}
             </div>
             <div>
-              <p className="font-bold text-white">Anonim KaÖlümak İstiyorum</p>
+              <p className="font-bold text-white">Anonim Kalmak İstiyorum</p>
               <p className="text-xs text-slate-500">Kimliğimi kesinlikle paylaxma</p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export default function WhistleblowingClient({ tenantId }: { tenantId: string })
         {!isAnonymous && (
           <div className="bg-slate-500/10 border border-slate-500/20 rounded-xl p-4 flex gap-3 text-blue-400 text-sm">
             <Info className="w-5 h-5 shrink-0" />
-            <p>Eğer sisteme giriş yapmış bir çalışaİnsanız, kimlik bilgileriniz kurulla paylaşılacaktır. Giriş yapmadıysanız yine anonim olarak kaydıedilirsiniz.</p>
+            <p>Eğer sisteme giriş yapmış bir çalışansanız, kimlik bilgileriniz kurulla paylaşılacaktır. Giriş yapmadıysanız yine anonim olarak kaydedilirsiniz.</p>
           </div>
         )}
 

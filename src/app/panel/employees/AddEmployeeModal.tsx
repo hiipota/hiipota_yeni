@@ -6,12 +6,13 @@ import { useSession } from "next-auth/react";
 import { EmployeeFieldConfig } from "@/lib/employee-fields";
 import { clsx } from "clsx";
 import { validateTCKN, validateIBAN } from "@/lib/validations";
+import TenantSelector from "@/components/TenantSelector";
 
-interface Props { onClose: () => void; onSuccess: () => void; isSuperAdımin?: boolean; }
+interface Props { onClose: () => void; onSuccess: () => void; isSuperAdmin?: boolean; }
 
-export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin }: Props) {
+export default function AddEmployeeModal({ onClose, onSuccess, isSuperAdmin }: Props) {
   const { data: session } = useSession();
-  const fileInputRef = useRef<HTÜMÜLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<any>({ contractType: "Tam Zamanlı", salaryType: "NET" });
   const [fieldConfig, setFieldConfig] = useState<EmployeeFieldConfig[]>([]);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -25,33 +26,33 @@ export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin 
   const [orgData, setOrgData] = useState<{ depts: string[], titles: string[] }>({ depts: [], titles: [] });
   const [customRoles, setCustomRoles] = useState<any[]>([]);
 
-  const activeTenantId = isSuperAdımin ? form.tenantId : session?.user?.tenantId;
+  const activeTenantId = isSuperAdmin ? form.tenantId : session?.user?.tenantId;
 
   useEffect(() => {
     const fetchInitData = async () => {
       const [confRes, tenantRes] = await Promise.all([
         fetch(`/api/admin/employees/settings?tenantId=${activeTenantId || ""}`),
-        isSuperAdımin ? fetch("/api/admin/tenants") : Promise.resolve(null)
+        isSuperAdmin ? fetch("/api/admin/tenants") : Promise.resolve(null)
       ]);
       const confData = await confRes.json();
       if (confData.config) setFieldConfig(confData.config.filter((f: any) => f.showOnEntry).sort((a: any, b: any) => a.order - b.order));
       if (tenantRes) { const d = await tenantRes.json(); setTenants(d.tenants || []); }
     };
     fetchInitData();
-  }, [activeTenantId, isSuperAdımin]);
+  }, [activeTenantId, isSuperAdmin]);
 
   useEffect(() => {
     if (!activeTenantId) return;
     fetch(`/api/employees?tenantId=${activeTenantId}&limit=200`).then(r => r.json()).then(d => setEmployees(d.employees || []));
-    fetch(`/api/admin/departüments?tenantId=${activeTenantId}`).then(r => r.json()).then(d => setOrgData(prev => ({ ...prev, depts: d.departüments?.map((x: any) => x.name) || [] })));
+    fetch(`/api/admin/departments?tenantId=${activeTenantId}`).then(r => r.json()).then(d => setOrgData(prev => ({ ...prev, depts: d.departments?.map((x: any) => x.name) || [] })));
     fetch(`/api/admin/positions?tenantId=${activeTenantId}`).then(r => r.json()).then(d => setOrgData(prev => ({ ...prev, titles: d.positions?.map((x: any) => x.name) || [] })));
     fetch(`/api/tenant/me`).then(r=>r.json()).then(d => {
-      let s = {}; try { s = JSON.pçağrısıe(d.settingsJson || "{}"); } catch(e){}
+      let s = {}; try { s = JSON.parse(d.settingsJson || "{}"); } catch(e){}
       setCustomRoles(s.customRoles || []);
     });
   }, [activeTenantId]);
 
-  const handlePhotoChange = async (e: React.ChangeEvent<HTÜMÜLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingPhoto(true);
@@ -79,7 +80,7 @@ export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin 
     if (!validate()) return;
     setSaving(true);
     const res = await fetch("/api/employees", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (res.ok) onSuccess(); else { const d = await res.json(); setError(d.error || "Hata oluxtu."); }
+    if (res.ok) onSuccess(); else { const d = await res.json(); setError(d.error || "Hata oluştu."); }
     setSaving(false);
   };
 
@@ -92,7 +93,7 @@ export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin 
 
     if (field.type === "select") {
       let options: any[] = [];
-      if (field.key === "departüment") options = orgData.depts;
+      if (field.key === "department") options = orgData.depts;
       else if (field.key === "title") options = orgData.titles;
       else if (field.key === "gender") options = ["MALE", "FEMALE"];
       else if (field.key === "bloodType") options = ["A+", "A-", "B+", "B-", "AB+", "AB-", "0+", "0-"];
@@ -117,9 +118,18 @@ export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin 
         <div className="flex-1 overflow-y-auto p-8 space-y-6">
           {error && <div className="p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {error}</div>}
           
-          {isSuperAdımin && (
-            <div className="space-y-1"><label className="text-xs font-bold text-slate-600">ŞİŞİRKET</label>
-              <select value={form.tenantId || ""} onChange={e => setForm({...form, tenantId: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"><option value="">ŞŞirket Seçin</option>{tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+          {isSuperAdmin && (
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-600">ŞİRKET</label>
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={form.tenantId || null}
+                onSelect={(id) => setForm({ ...form, tenantId: id || "" })}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+                fullWidth
+              />
             </div>
           )}
 
@@ -138,7 +148,7 @@ export default function AdıdEmployeeModal({ onClose, onSuccess, isSuperAdımin 
                 <option value="">Standart Rol (Rol Atanmasın)</option>
                 {customRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
-              <p className="text-[10px] text-slate-500">Personelin sadece yetkili olduğu ekranları görebiÖlümesi için Süper Adımin tarafından tanımlanan öözel rolleri atayabilirsiniz.</p>
+              <p className="text-[10px] text-slate-500">Personelin sadece yetkili olduğu ekranları görebilmesi için Süper Admin tarafından tanımlanan özel rolleri atayabilirsiniz.</p>
             </div>
           )}
   

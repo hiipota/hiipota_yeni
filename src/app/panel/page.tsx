@@ -6,7 +6,7 @@ import {
 import { prisma } from "@/lib/prisma";
 
 import CombinedWeatherTrafficBox from "@/components/CombinedWeatherTrafficBox";
-import TenantSelectorNavigation from "@/components/TenantSelectorNavigation";
+import TenantSelector from "@/components/TenantSelector";
 import { getOnboardingTracking } from "@/lib/onboarding";
 import { MENU_DEFINITIONS } from "@/lib/menu-definitions";
 import DashboardStats from "@/components/DashboardStats";
@@ -155,9 +155,9 @@ export default async function DashboardPage(props: { searchParams: Promise<{ ten
         <ModuleBanner 
           variant="dashboard"
           title={isSuperAdmin && !selectedTenantId ? "SİSTEM ÖZETİ" : `MERHABA, ${(session.user as any)?.name || session.user?.email}`}
-          subtitle={isSuperAdmin && !selectedTenantId ? `${tenantsCount} ŞŞirket genelinde ${empCount} personel yönetiliyor.` : "Bugün her şey kontrol altında. İşletmenizin nabzını buradan takip edebilirsiniz."}
+          subtitle={isSuperAdmin && !selectedTenantId ? `${tenantsCount} Şirket genelinde ${empCount} personel yönetiliyor.` : "Bugün her şey kontrol altında. İşletmenizin nabzını buradan takip edebilirsiniz."}
           icon={<LayoutDashboard className="w-6 h-6 text-indigo-500" />}
-          dashboardSelector={isSuperAdmin && !selectedTenantId && <div className="absolute top-0 left-1/2 -translate-x-1/2 no-print shrink-0"><TenantSelectorNavigation tenants={allTenants} currentTenantId={selectedTenantId} /></div>}
+          dashboardSelector={isSuperAdmin && !selectedTenantId && <div className="absolute top-0 left-1/2 -translate-x-1/2 no-print shrink-0"><TenantSelector variant="banner" tenants={allTenants} selectedTenantId={selectedTenantId} syncToUrl /></div>}
           dashboardStats={
             <div className="bg-white/5 backdrop-blur-xl rounded-xl p-2.5 border border-white/10 min-w-[140px] flex flex-col justify-center">
                <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-indigo-400 mb-1 italic">

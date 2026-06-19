@@ -193,8 +193,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
-
+    const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
+    if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+      return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+    }
     const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     const body = await req.json();
     

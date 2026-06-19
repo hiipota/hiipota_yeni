@@ -13,6 +13,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import SlideDrawer from "@/components/shared/SlideDrawer";
 import DashboardStats from "@/components/DashboardStats";
+import TenantSelector from "@/components/TenantSelector";
 
 // Sub-components
 import RequestsView from "./components/RequestsView";
@@ -37,6 +38,7 @@ export default function LeaveManagementPage() {
   const [stats, setStats] = useState<any>(null);
 
   // Quick Report States
+  const [selectedTenantId, setSelectedTenantId] = useState<string>("");
   const [quickReportParams, setQuickReportParams] = useState({ tenantId: '', type: '' });
   const [reportResult, setReportResult] = useState<any[] | null>(null);
   const [reportLoading, setReportLoading] = useState(false);
@@ -46,17 +48,18 @@ export default function LeaveManagementPage() {
 
   useEffect(() => {
     fetchData();
-  }, [isSuperAdmin]);
+  }, [isSuperAdmin, selectedTenantId]);
 
   const fetchData = async () => {
     setLoading(true);
     const now = Date.now();
+    const tenantQuery = selectedTenantId ? `&tenantId=${selectedTenantId}` : "";
     try {
       const [typesRes, settingsRes, tenantsRes, statsRes] = await Promise.all([
-        fetch(`/api/leave/types?active=true&t=${now}`, { cache: 'no-store' }),
-        fetch(`/api/leave/mail-settings?t=${now}`, { cache: 'no-store' }),
+        fetch(`/api/leave/types?active=true&t=${now}${tenantQuery}`, { cache: 'no-store' }),
+        fetch(`/api/leave/mail-settings?t=${now}${tenantQuery}`, { cache: 'no-store' }),
         isSuperAdmin ? fetch(`/api/admin/tenants?t=${now}`, { cache: 'no-store' }) : Promise.resolve({ json: () => ({ tenants: [] }), ok: true } as any),
-        fetch(`/api/leave/stats?t=${now}`, { cache: 'no-store' })
+        fetch(`/api/leave/stats?t=${now}${tenantQuery}`, { cache: 'no-store' })
       ]);
 
       if (typesRes.ok) {
@@ -73,7 +76,6 @@ export default function LeaveManagementPage() {
       }
       if (statsRes.ok) {
         const d = await statsRes.json();
-        console.log("DEBUG - Stats Data:", d);
         setStats(d);
       }
     } catch (error) {
@@ -180,18 +182,20 @@ export default function LeaveManagementPage() {
       colorClass: 'bg-purple-600',
       customContent: (
         <div className="space-y-2 mt-2">
-           <select 
-            value={quickReportParams.tenantId}
-            onChange={(e) => {
-              const newParams = { ...quickReportParams, tenantId: e.target.value };
+           <TenantSelector
+            variant="dark"
+            tenants={tenants}
+            selectedTenantId={quickReportParams.tenantId || null}
+            onSelect={(id) => {
+              const tenantId = id || '';
+              const newParams = { ...quickReportParams, tenantId };
               setQuickReportParams(newParams);
-              if (newParams.type) handleQuickReport(e.target.value, newParams.type);
+              if (newParams.type) handleQuickReport(tenantId, newParams.type);
             }}
-            className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-[9px] font-black uppercase italic text-white outline-none appearance-none cursor-pointer shadow-sm"
-           >
-              <option value="" className="bg-slate-900">ŞİRKET SEÇ</option>
-              {tenants.map((t: any) => <option key={t.id} value={t.id} className="bg-slate-900">{t.name}</option>)}
-           </select>
+            showAllOption={false}
+            placeholder="ŞİRKET SEÇ"
+            fullWidth
+          />
            <select 
             value={quickReportParams.type}
             onChange={(e) => {
@@ -225,13 +229,23 @@ export default function LeaveManagementPage() {
             İşe Giriş ve İşten Çıkış Süreçlerini Profesyonelce Yönetin
           </p>
         </div>
-        <button
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {isSuperAdmin && (
+            <TenantSelector
+              variant="dark"
+              tenants={tenants}
+              selectedTenantId={selectedTenantId || null}
+              onSelect={(id) => setSelectedTenantId(id ?? "")}
+            />
+          )}
+          <button
           onClick={() => openDrawer("Yeni İzin Talebi", "new_request")}
           className="group flex items-center justify-center gap-3 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-black italic text-xs transition-all hover:scale-105 active:scale-95 shadow-xl shadow-indigo-500/20 whitespace-nowrap"
         >
           <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
           YENİ İZİN TALEBİ
         </button>
+        </div>
       </div>
 
       {/* Quick Stats Grid */}
@@ -272,11 +286,11 @@ export default function LeaveManagementPage() {
         </div>
 
         <div className="flex-1 px-8 pt-4 pb-8">
-          {activeTab === "requests" && <RequestsView onOpenDetail={(id) => openDrawer("İzin Detayı", "request_detail", { id })} onNew={() => openDrawer("Yeni İzin Talebi", "new_request")} />}
-          {activeTab === "personnel" && <PersonnelBalancesView isManager={isSuperAdmin || isCompanyAdmin} />}
-          {activeTab === "signed_forms" && <SignedFormTrackingView onOpenDetail={(id) => openDrawer("İzin Detayı", "request_detail", { id })} />}
-          {activeTab === "types" && <LeaveTypesView types={leaveTypes} onAdd={(type: any) => openDrawer(type ? "İzin Türü Düzenle" : "Yeni İzin Türü", "create_type", type)} onRefresh={fetchData} />}
-          {activeTab === "settings" && <CompanySettingsView settings={mailSettings} onEditMail={(type: any) => openDrawer(`${type.name} Düzenle`, "edit_mail", type)} />}
+          {activeTab === "requests" && <RequestsView tenantId={selectedTenantId} onOpenDetail={(id) => openDrawer("İzin Detayı", "request_detail", { id })} onNew={() => openDrawer("Yeni İzin Talebi", "new_request")} />}
+          {activeTab === "personnel" && <PersonnelBalancesView tenantId={selectedTenantId} isManager={isSuperAdmin || isCompanyAdmin} />}
+          {activeTab === "signed_forms" && <SignedFormTrackingView tenantId={selectedTenantId} onOpenDetail={(id) => openDrawer("İzin Detayı", "request_detail", { id })} />}
+          {activeTab === "types" && <LeaveTypesView tenantId={selectedTenantId} types={leaveTypes} onAdd={(type: any) => openDrawer(type ? "İzin Türü Düzenle" : "Yeni İzin Türü", "create_type", type)} onRefresh={fetchData} />}
+          {activeTab === "settings" && <CompanySettingsView tenantId={selectedTenantId} settings={mailSettings} onEditMail={(type: any) => openDrawer(`${type.name} Düzenle`, "edit_mail", type)} />}
         </div>
       </div>
 
@@ -360,9 +374,8 @@ export default function LeaveManagementPage() {
               <button onClick={() => setSelectedDoc(null)} className="p-3 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-2xl transition-all"><XCircle className="w-6 h-6" /></button>
             </div>
             <div className="flex-1 bg-slate-100 flex items-center justify-center p-12">
-              <div className="w-full h-full bg-white rounded-3xl shadow-lg border border-slate-200 flex flex-col items-center justify-center gap-6">
-                <FileText className="w-32 h-32 text-indigo-200" />
-                <p className="text-sm font-bold text-slate-400 italic">Döküman Önizleme Modülü Hazırlanıyor...</p>
+              <div className="w-full h-full bg-slate-200 rounded-3xl shadow-lg border border-slate-200 overflow-hidden">
+                <iframe src={selectedDoc} className="w-full h-full border-0" />
               </div>
             </div>
           </div>

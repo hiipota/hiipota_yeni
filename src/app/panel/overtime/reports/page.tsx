@@ -83,7 +83,7 @@ export default function OvertimeReportsPage() {
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
               <BarChart3 className="w-7 h-7 text-indigo-600" />
               Fazla Mesai Analizleri
             </h1>
@@ -99,7 +99,7 @@ export default function OvertimeReportsPage() {
             {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {exporting ? "Aktarılıyor..." : "Puantajı ERP'ye Aktar"}
           </button>
-          <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-2xl font-black text-xs hover:bg-slate-50 transition-all shadow-sm">
+          <button className="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-white/5 text-slate-700 dark:text-slate-200 rounded-2xl font-black text-xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
             <Download className="w-4 h-4" /> Raporu İndir (PDF)
           </button>
         </div>
@@ -108,8 +108,8 @@ export default function OvertimeReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Departman Bazlı Maliyet Dağılımı */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
-          <h3 className="font-black text-slate-800 flex items-center gap-2 mb-6">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-white/5 shadow-sm">
+          <h3 className="font-black text-slate-800 dark:text-white flex items-center gap-2 mb-6">
             <DollarSign className="w-5 h-5 text-emerald-600" />
             Departman Bazlı Tahmini Maliyet
           </h3>
@@ -134,8 +134,8 @@ export default function OvertimeReportsPage() {
         </div>
 
         {/* Limit İhlali Uyarıları */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
-          <h3 className="font-black text-slate-800 flex items-center gap-2">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-white/5 shadow-sm space-y-4">
+          <h3 className="font-black text-slate-800 dark:text-white flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
             Limit İhlali & Kritik Çalışanlar
           </h3>
@@ -174,8 +174,8 @@ export default function OvertimeReportsPage() {
         </div>
 
         {/* Anomali Tespit Logları */}
-        <div className="lg:col-span-2 bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
-          <h3 className="font-black text-slate-800 flex items-center gap-2 mb-6">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-white/5 shadow-sm">
+          <h3 className="font-black text-slate-800 dark:text-white flex items-center gap-2 mb-6">
             <ShieldAlert className="w-5 h-5 text-indigo-600" />
             Yapay Zeka Anomali Tespiti
           </h3>

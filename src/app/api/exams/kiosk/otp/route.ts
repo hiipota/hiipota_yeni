@@ -6,32 +6,12 @@ import crypto from "crypto";
 
 export async function GET(req: NextRequest) {
   try {
-    if (req.headers.get("x-bypass-auth") === "true") {
-      const { searchParams } = new URL(req.url);
-      const filterTenantId = searchParams.get("tenantId") || "cmp2prmkk0000czmqnb8rjosq";
-      const otps = await prisma.examOtp.findMany({
-        where: { tenantId: filterTenantId },
-        orderBy: { createdAt: "desc" }
-      });
-      const exams = await prisma.exam.findMany({
-        where: { tenantId: filterTenantId, isActive: true },
-        select: { id: true, title: true, type: true }
-      });
-      const mappedExams = exams.map((e) => ({
-        id: e.id,
-        name: e.title,
-        type: e.type,
-      }));
-      return NextResponse.json({ success: true, otps, exams: mappedExams, bypass: true });
-    }
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
       return NextResponse.json({ error: "Yetkisiz erisim" }, { status: 401 });
     }
 
     const userRole = (session.user as any).role;
-    console.log("Session User Role:", userRole);
-    console.log("Session Tenant ID:", (session.user as any).tenantId);
     const activeModules = JSON.parse((session.user as any).activeModules || "[]");
     if (userRole !== "SUPER_ADMIN" && !activeModules.includes("exams")) {
       return NextResponse.json({ error: "Sinav modulu bu sirket icin aktif degil." }, { status: 403 });
@@ -40,9 +20,7 @@ export async function GET(req: NextRequest) {
     const tenantId = (session.user as any).tenantId;
     const userId = (session.user as any).id;
 
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isModulePermission;
     if (!isAuthorized) {
@@ -55,12 +33,12 @@ export async function GET(req: NextRequest) {
       : tenantId;
 
     const otps = await prisma.examOtp.findMany({
-      where: { tenantId: filterTenantId },
+      where: { tenantId: filterTenantId || undefined },
       orderBy: { createdAt: "desc" }
     });
 
     const exams = await prisma.exam.findMany({
-      where: { tenantId: filterTenantId, isActive: true },
+      where: { tenantId: filterTenantId || undefined, isActive: true },
       select: { id: true, title: true, type: true }
     });
 
@@ -70,7 +48,16 @@ export async function GET(req: NextRequest) {
       type: e.type,
     }));
 
-    return NextResponse.json({ success: true, otps, exams: mappedExams });
+    const secret = process.env.NEXTAUTH_SECRET;
+    if (!secret) {
+      return NextResponse.json({ error: "Sunucu yapılandırma hatası" }, { status: 500 });
+    }
+
+    const otpsWithLinks = otps.map(o => {
+      const sig = crypto.createHmac("sha256", secret).update(o.id).digest("hex");
+      return { ...o, signatureLink: `/api/exams/kiosk/direct-login?otpId=${o.id}&signature=${sig}` };
+    });
+    return NextResponse.json({ success: true, otps: otpsWithLinks, exams: mappedExams });
   } catch (error) {
     console.error("Kiosk OTP GET error:", error);
     return NextResponse.json({ error: "Sunucu hatasi" }, { status: 500 });
@@ -93,9 +80,7 @@ export async function POST(req: NextRequest) {
     const tenantId = (session.user as any).tenantId;
     const userId = (session.user as any).id;
 
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isModulePermission;
     if (!isAuthorized) {
@@ -148,7 +133,7 @@ export async function POST(req: NextRequest) {
 
     const otp = await prisma.examOtp.create({
       data: {
-        tenantId: targetTenantId,
+        tenantId: targetTenantId || undefined,
         code,
         expiresAt,
         examsSequence: JSON.stringify(examsSequence),
@@ -174,9 +159,7 @@ export async function DELETE(req: NextRequest) {
     const tenantId = (session.user as any).tenantId;
     const userId = (session.user as any).id;
 
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isModulePermission;
     if (!isAuthorized) {

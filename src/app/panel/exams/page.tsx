@@ -6,6 +6,7 @@ import { Shield, Link2, FileText, CheckCircle2, AlertTriangle, Users, Award, Cli
 import toast, { Toaster } from "react-hot-toast";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import TenantSelector from "@/components/TenantSelector";
 
 export default function ExamsAdminPage() {
   const { data: session, status } = useSession();
@@ -31,7 +32,7 @@ export default function ExamsAdminPage() {
     purpose: "RECRUITMENT",
     durationHours: 24
   });
-  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [generatedLinkInfo, setGeneratedLinkInfo] = useState<{url: string, expiresAt: string} | null>(null);
 
   const [tenantUsers, setTenantUsers] = useState<any[]>([]);
 
@@ -490,7 +491,7 @@ export default function ExamsAdminPage() {
     if (activeTab === "questions" && isSuperAdmin) {
       fetchAllQuestions();
     }
-  }, [activeTab, isSuperAdmin]);
+  }, [activeTab, isSuperAdmin, selectedTenantId]);
 
   const filteredUsers = (tenantUsers || []).filter((u: any) => {
     const fullName = `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
@@ -714,7 +715,7 @@ ${allPagesHtml.join("\n")}
 
 const fetchAllQuestions = () => {
     setLoadingQuestions(true);
-    fetch("/api/admin/exams/questions")
+    fetch(`/api/admin/exams/questions${selectedTenantId ? "?tenantId=" + selectedTenantId : ""}`)
       .then(res => {
         if (!res.ok) {
           return res.json().then(err => { throw new Error(err.error || "Sorular yüklenemedi"); });
@@ -820,8 +821,8 @@ const fetchAllQuestions = () => {
         toast.error(data.error);
       } else {
         toast.success("Sınav giriş linki başarıyla oluşturuldu.");
-        const fullLink = `${window.location.origin}/exam/start/${data.link.token}`;
-        setGeneratedLink(fullLink);
+        const fullLink = `${window.location.origin}/exam/start/${data.token}`;
+          setGeneratedLinkInfo({ url: fullLink, expiresAt: data.expiresAt });
         fetchLinks();
         fetchReportData(isSuperAdmin ? selectedTenantId : "");
         setForm({
@@ -1034,20 +1035,20 @@ const fetchAllQuestions = () => {
 
   if (!isSuperAdmin && !isCompanyAdmin && !hasExamsPermission) {
     return (
-      <div className="p-8 text-center bg-slate-900 border border-white/5 rounded-3xl max-w-md mx-auto my-12 space-y-4">
+      <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl max-w-md mx-auto my-12 space-y-4">
         <AlertTriangle className="w-12 h-12 text-rose-400 mx-auto" />
-        <h3 className="text-lg font-black text-white">Yetkisiz Erişim</h3>
+        <h3 className="text-lg font-black text-slate-900 dark:text-white">Yetkisiz Erişim</h3>
         <p className="text-xs text-slate-400">Bu sayfayı görüntülemek için yetkiniz bulunmamaktadır.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 text-white font-sans">
+    <div className="space-y-6 text-slate-900 dark:text-white font-sans">
       <Toaster position="top-right" />
 
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tight">Sınav Modülü Yönetim Paneli</h1>
           <p className="text-slate-400 text-xs mt-1">Sınav linkleri oluşturun, aday güvenlik analizlerini ve sınav sonuçlarını detaylıca raporlayın.</p>
@@ -1065,7 +1066,7 @@ const fetchAllQuestions = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={"px-4 py-2.5 rounded-xl font-bold text-xs transition-all " + (
-                activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'bg-slate-950 text-slate-400 border border-white/5 hover:text-white'
+                activeTab === tab.id ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-white/5 hover:text-slate-900 dark:hover:text-white'
               )}
             >
               {tab.label}
@@ -1076,7 +1077,7 @@ const fetchAllQuestions = () => {
 
       {/* Tenant Selector (Only Super Admin) */}
       {isSuperAdmin && activeTab !== "questions" && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-500/10 rounded-xl flex items-center justify-center border border-indigo-500/20">
               <Shield className="w-5 h-5 text-indigo-400" />
@@ -1086,23 +1087,21 @@ const fetchAllQuestions = () => {
               <p className="text-[10px] text-slate-400 mt-0.5">Süper Admin olarak veri görüntülemek istediğiniz şirketi seçin.</p>
             </div>
           </div>
-          <select
-            value={selectedTenantId}
-            onChange={(e) => setSelectedTenantId(e.target.value)}
-            className="bg-slate-950 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all shrink-0 min-w-[200px]"
-          >
-            <option value="">Tüm Şirketler (Tümü)</option>
-            {tenants.map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
+          <TenantSelector
+            variant="dark"
+            tenants={tenants}
+            selectedTenantId={selectedTenantId || null}
+            onSelect={(id) => setSelectedTenantId(id || "")}
+            allLabel="Tüm Şirketler (Tümü)"
+            className="shrink-0"
+          />
         </div>
       )}
 
       {/* 1. SEKME: DETAYLI TAKIP RAPORU */}
       {activeTab === "report" && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/5 pb-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-100 dark:border-white/5 pb-4">
             <div>
               <h3 className="text-lg font-black tracking-tight">Detaylı Sınav Takip Raporu</h3>
               <p className="text-xs text-slate-400 mt-1">Oluşturulan sınav linklerini, aktiflik sürelerini ve detaylı aday sonuçlarını tek tabloda izleyin.</p>
@@ -1124,14 +1123,14 @@ const fetchAllQuestions = () => {
                   placeholder="Aday, e-posta veya şirket ara..."
                   value={reportSearchQuery}
                   onChange={(e) => setReportSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-950 border border-white/5 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full pl-9 pr-4 py-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
                 />
               </div>
 
               <select
                 value={reportStatusFilter}
                 onChange={(e) => setReportStatusFilter(e.target.value)}
-                className="bg-slate-950 border border-white/5 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all shrink-0"
+                className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all shrink-0"
               >
                 <option value="">Tüm Durumlar</option>
                 <option value="Aktif">Aktif (Kullanılmadı)</option>
@@ -1142,30 +1141,30 @@ const fetchAllQuestions = () => {
               <div className="relative">
                 <button
                   onClick={() => setShowColumnSettings(!showColumnSettings)}
-                  className="p-2.5 bg-slate-950 border border-white/5 hover:border-indigo-500 hover:text-indigo-400 text-slate-400 rounded-xl transition-all"
+                  className="p-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 hover:border-indigo-500 hover:text-indigo-400 text-slate-400 rounded-xl transition-all"
                   title="Kolonları Özelleştir"
                 >
                   <SlidersHorizontal className="w-4 h-4" />
                 </button>
 
                 {showColumnSettings && (
-                  <div className="absolute right-0 mt-2 w-64 bg-slate-950 border border-white/10 rounded-2xl p-4 shadow-xl z-50 space-y-3">
-                    <div className="text-xs font-black uppercase text-slate-400 pb-2 border-b border-white/5">
+                  <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xl z-50 space-y-3">
+                    <div className="text-xs font-black uppercase text-slate-400 pb-2 border-b border-slate-100 dark:border-white/5">
                       Kolonları Göster/Gizle
                     </div>
                     <div className="max-h-60 overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-slate-800">
                       {columnDefs.map((col, index) => {
                         const isChecked = visibleColumns.includes(col.id);
                         return (
-                          <div key={col.id} className="flex items-center justify-between p-1 hover:bg-white/5 rounded-lg transition-all">
+                          <div key={col.id} className="flex items-center justify-between p-1 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg transition-all">
                             <label className="flex items-center gap-3 cursor-pointer select-none flex-1">
                               <input
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={() => toggleColumn(col.id)}
-                                className="rounded border-white/10 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
+                                className="rounded border-slate-300 dark:border-white/10 bg-white dark:bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-slate-950"
                               />
-                              <span className="text-xs text-slate-300">{col.label}</span>
+                              <span className="text-xs text-slate-700 dark:text-slate-300">{col.label}</span>
                             </label>
                             
                             <div className="flex items-center gap-1">
@@ -1173,7 +1172,7 @@ const fetchAllQuestions = () => {
                                 type="button"
                                 onClick={() => handleMoveColumn(index, -1)}
                                 disabled={index === 0}
-                                className="p-1 hover:bg-white/10 text-slate-500 hover:text-white rounded disabled:opacity-30 text-[10px]"
+                                className="p-1 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded disabled:opacity-30 text-[10px]"
                                 title="Sola Taşı"
                               >
                                 &larr;
@@ -1182,7 +1181,7 @@ const fetchAllQuestions = () => {
                                 type="button"
                                 onClick={() => handleMoveColumn(index, 1)}
                                 disabled={index === (columnDefs?.length ?? 0) - 1}
-                                className="p-1 hover:bg-white/10 text-slate-500 hover:text-white rounded disabled:opacity-30 text-[10px]"
+                                className="p-1 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded disabled:opacity-30 text-[10px]"
                                 title="Sağa Taşı"
                               >
                                 &rarr;
@@ -1209,17 +1208,17 @@ const fetchAllQuestions = () => {
           ) : (filteredReport?.length ?? 0) === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">Gösterilecek veri bulunamadı.</div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
-              <table className="w-full border-collapse text-left text-xs text-slate-300 table-fixed">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+              <table className="w-full border-collapse text-left text-xs text-slate-700 dark:text-slate-300 table-fixed">
                 <thead>
-                  <tr className="bg-slate-950 text-slate-500 border-b border-white/5">
+                  <tr className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-100 dark:border-white/5">
                     {isSuperAdmin && (
                       <th className="p-4 w-10 text-center select-none">
                         <input
                           type="checkbox"
                           checked={(filteredReport?.length ?? 0) > 0 && filteredReport.every(r => selectedIds.includes(r.id))}
                           onChange={() => handleSelectAll(filteredReport)}
-                          className="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
+                          className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-slate-950"
                         />
                       </th>
                     )}
@@ -1235,7 +1234,7 @@ const fetchAllQuestions = () => {
                           >
                             <div
                               onClick={() => handleSort(col.id)}
-                              className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                              className="flex items-center gap-1.5 cursor-pointer hover:text-slate-900 dark:hover:text-white transition-colors"
                             >
                               <span>{col.label}</span>
                               {isSorted ? (
@@ -1258,12 +1257,12 @@ const fetchAllQuestions = () => {
                       })}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 bg-slate-900/20">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-slate-50/80 dark:bg-slate-900/20">
                   {getSortedReport(filteredReport).map((row) => {
                     const info = getExpirationInfo(row);
                     
                     const cells: Record<string, () => React.ReactNode> = {
-                      candidateName: () => <span className="font-bold text-white">{row.candidateName}</span>,
+                      candidateName: () => <span className="font-bold text-slate-900 dark:text-white">{row.candidateName}</span>,
                       candidateEmail: () => <span className="text-slate-400">{row.candidateEmail}</span>,
                       companyName: () => <span className="text-slate-400">{row.companyName || "-"}</span>,
                       examTitle: () => <span className="text-slate-400">{row.examTitle}</span>,
@@ -1281,7 +1280,7 @@ const fetchAllQuestions = () => {
                         }
                         return (
                           <div className="flex flex-col justify-center">
-                            <span className="text-slate-300 font-bold">${text}</span>
+                            <span className="text-slate-700 dark:text-slate-300 font-bold">${text}</span>
                             <span className="text-[10px] text-slate-500">${new Date(row.expiresAt).toLocaleString("tr-TR")}</span>
                           </div>
                         );
@@ -1333,14 +1332,14 @@ const fetchAllQuestions = () => {
                     };
 
                     return (
-                      <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
+                      <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
                         {isSuperAdmin && (
                           <td className="p-4 text-center select-none align-middle">
                             <input
                               type="checkbox"
                               checked={selectedIds.includes(row.id)}
                               onChange={() => handleSelectRow(row.id)}
-                              className="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
+                              className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-slate-950"
                             />
                           </td>
                         )}
@@ -1367,7 +1366,7 @@ const fetchAllQuestions = () => {
       {/* Rapor Summary */}
       {activeTab === "results" && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-slate-900 border border-white/5 rounded-2xl p-6 flex items-center gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-2xl p-6 flex items-center gap-4">
             <div className="w-12 h-12 bg-indigo-500/10 rounded-xl flex items-center justify-center border border-indigo-500/20">
               <ClipboardList className="w-6 h-6 text-indigo-400" />
             </div>
@@ -1376,7 +1375,7 @@ const fetchAllQuestions = () => {
               <h3 className="text-2xl font-black mt-0.5">{summary.totalExams}</h3>
             </div>
           </div>
-          <div className="bg-slate-900 border border-white/5 rounded-2xl p-6 flex items-center gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-2xl p-6 flex items-center gap-4">
             <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center border border-emerald-500/20">
               <Award className="w-6 h-6 text-emerald-400" />
             </div>
@@ -1385,7 +1384,7 @@ const fetchAllQuestions = () => {
               <h3 className="text-2xl font-black mt-0.5">{summary.avgScore} / 100</h3>
             </div>
           </div>
-          <div className="bg-slate-900 border border-white/5 rounded-2xl p-6 flex items-center gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-2xl p-6 flex items-center gap-4">
             <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20">
               <Shield className="w-6 h-6 text-amber-400" />
             </div>
@@ -1399,7 +1398,7 @@ const fetchAllQuestions = () => {
 
       {/* 2. SEKME: SINAV SONUÇLARI */}
       {activeTab === "results" && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row gap-4 justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -1408,14 +1407,14 @@ const fetchAllQuestions = () => {
                 placeholder="Aday adı veya e-posta ara..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-white/5 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
               />
             </div>
 
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="bg-slate-950 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all shrink-0"
+              className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all shrink-0"
             >
               <option value="">Tüm Sınavlar</option>
               <option value="ENGLISH">İngilizce</option>
@@ -1430,10 +1429,10 @@ const fetchAllQuestions = () => {
           ) : (filteredResults?.length ?? 0) === 0 ? (
             <div className="text-center py-12 text-slate-500">Sonuç bulunamadı.</div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-white/5">
-              <table className="w-full border-collapse text-left text-xs text-slate-300">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5">
+              <table className="w-full border-collapse text-left text-xs text-slate-700 dark:text-slate-300">
                 <thead>
-                  <tr className="bg-slate-950 text-slate-500 border-b border-white/5 font-bold uppercase tracking-wider text-[10px]">
+                  <tr className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-100 dark:border-white/5 font-bold uppercase tracking-wider text-[10px]">
                     <th className="p-4">Aday Bilgisi</th>
                     <th className="p-4">Sınav</th>
                     <th className="p-4">Doğru / Yanlış / Boş</th>
@@ -1442,15 +1441,15 @@ const fetchAllQuestions = () => {
                     <th className="p-4 text-right">İşlemler</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 bg-slate-900/20">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-slate-50/80 dark:bg-slate-900/20">
                   {filteredResults.map((r) => (
-                    <tr key={r.id} className="hover:bg-white/[0.02] transition-colors">
+                    <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
                       <td className="p-4">
-                        <div className="font-bold text-white text-sm">{r.candidateName}</div>
+                        <div className="font-bold text-slate-900 dark:text-white text-sm">{r.candidateName}</div>
                         <div className="text-[10px] text-slate-500">{r.candidateEmail}</div>
                       </td>
                       <td className="p-4">
-                        <div className="font-semibold text-slate-300">{r.exam.title}</div>
+                        <div className="font-semibold text-slate-700 dark:text-slate-300">{r.exam.title}</div>
                         <div className="text-[10px] text-slate-500">{new Date(r.createdAt).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</div>
                       </td>
                       <td className="p-4 font-medium">
@@ -1472,7 +1471,7 @@ const fetchAllQuestions = () => {
                           </button>
                           <button
                             onClick={() => downloadPDF(r)}
-                            className="bg-white/5 hover:bg-white/10 text-slate-300 px-3 py-2 rounded-xl border border-white/5 transition-all flex items-center gap-1.5 font-bold"
+                            className="bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/5 transition-all flex items-center gap-1.5 font-bold"
                           >
                             <Download className="w-3.5 h-3.5" /> PDF
                           </button>
@@ -1489,28 +1488,15 @@ const fetchAllQuestions = () => {
 
       {/* 3. SEKME: SINAV LINKI OLUSTUR */}
       {activeTab === "create" && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
-          <div className="border-b border-white/5 pb-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6">
+          <div className="border-b border-slate-100 dark:border-white/5 pb-4">
             <h3 className="text-lg font-black tracking-tight">Yeni Aday Sınav Giriş Linki</h3>
             <p className="text-xs text-slate-400 mt-1">Belirlediğiniz sınav türü ve süre limitiyle kişiye özel güvenli sınav linki üretin.</p>
           </div>
 
           <form onSubmit={handleCreateLink} className="max-w-xl space-y-4">
-            {isSuperAdmin && (
-              <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-500">Şirket Seçin</label>
-                <select
-                  required
-                  value={selectedTenantId}
-                  onChange={(e) => setSelectedTenantId(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
-                >
-                  <option value="">Seçim Yapınız...</option>
-                  {tenants.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-              </div>
+            {isSuperAdmin && !selectedTenantId && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 italic">Link oluşturmak için yukarıdan bir şirket seçin.</p>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1522,7 +1508,7 @@ const fetchAllQuestions = () => {
                   placeholder="Örn: Caner Yılmaz"
                   value={form.candidateName}
                   onChange={(e) => setForm({ ...form, candidateName: e.target.value })}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-3.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1533,7 +1519,7 @@ const fetchAllQuestions = () => {
                   placeholder="candidate@company.com"
                   value={form.candidateEmail}
                   onChange={(e) => setForm({ ...form, candidateEmail: e.target.value })}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-3.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-indigo-500 transition-all"
                 />
               </div>
             </div>
@@ -1544,12 +1530,12 @@ const fetchAllQuestions = () => {
                 <select
                   value={form.examType}
                   onChange={(e) => setForm({ ...form, examType: e.target.value })}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-3.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all"
                 >
-                  <option value="ENGLISH">İngilizce</option>
-                  <option value="GERMAN">Almanca</option>
-                  <option value="GENERAL_KNOWLEDGE">Genel Kültür</option>
-                  <option value="GENERAL_ABILITY">Genel Yetenek</option>
+                  <option value="">Sınav Seçiniz...</option>
+                  {Array.from(new Map((allQuestions || []).map(q => [q.exam?.type, q.exam])).values()).filter(Boolean).map((exam: any) => (
+                    <option key={exam.type} value={exam.type}>{exam.title || exam.type}</option>
+                  ))}
                 </select>
               </div>
               <div className="space-y-1.5">
@@ -1557,7 +1543,7 @@ const fetchAllQuestions = () => {
                 <select
                   value={form.purpose}
                   onChange={(e) => setForm({ ...form, purpose: e.target.value })}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-3.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all"
                 >
                   <option value="RECRUITMENT">İşe Alım Süreci</option>
                   <option value="INTERNAL_ASSESSMENT">Şirket İçi Değerlendirme</option>
@@ -1568,7 +1554,7 @@ const fetchAllQuestions = () => {
                 <select
                   value={form.durationHours}
                   onChange={(e) => setForm({ ...form, durationHours: Number(e.target.value) })}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-3.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all"
                 >
                   <option value="2">2 Saat</option>
                   <option value="24">24 Saat (1 Gün)</option>
@@ -1587,25 +1573,40 @@ const fetchAllQuestions = () => {
             </button>
           </form>
 
-          {generatedLink && (
-            <div className="p-4 bg-slate-950 border border-indigo-500/20 rounded-2xl space-y-2 max-w-xl">
-              <span className="text-[10px] font-black uppercase text-indigo-400">Üretilen Sınav Giriş Linki</span>
+          {generatedLinkInfo && (
+            <div className="p-5 bg-emerald-50 dark:bg-slate-950 border border-emerald-500/30 rounded-2xl space-y-3 max-w-xl shadow-lg shadow-emerald-500/10">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-black uppercase text-emerald-400">�retilen S�nav Giri� Linki</span>
+                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-md">Son Geçerlilik: {new Date(generatedLinkInfo.expiresAt).toLocaleString("tr-TR")}</span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Aday bu linki kullanarak s�nav�na giri� yapabilir. Test etmek isterseniz linke �ift t�klayarak gidebilirsiniz.
+              </p>
               <div className="flex gap-2">
                 <input
                   type="text"
                   readOnly
-                  value={generatedLink}
-                  className="flex-1 bg-slate-900 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                  value={generatedLinkInfo.url}
+                  onDoubleClick={() => window.open(generatedLinkInfo.url, "_blank")}
+                  className="flex-1 bg-white dark:bg-slate-900 border border-emerald-500/20 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer hover:border-emerald-500/50 transition-colors"
+                  title="Yeni sekmede a�mak i�in �ift t�klay�n"
                 />
                 <button
                   onClick={() => {
-                    navigator.clipboard.writeText(generatedLink);
+                    navigator.clipboard.writeText(generatedLinkInfo.url);
                     toast.success("Kopyalandı!");
                   }}
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 rounded-xl text-xs transition-all"
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 rounded-xl text-xs transition-all"
                 >
                   Kopyala
                 </button>
+                <a
+                  href={generatedLinkInfo.url}
+                  target="_blank"
+                  className="flex items-center justify-center bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold px-4 rounded-xl text-xs transition-all"
+                >
+                  Git
+                </a>
               </div>
             </div>
           )}
@@ -1620,19 +1621,19 @@ const fetchAllQuestions = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Bölüm A: Kiosk QR Kodu Yönetimi (Violet Tema) */}
-            <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
               <div className="absolute top-0 left-0 right-0 h-1 bg-violet-500" />
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-violet-500/10 rounded-xl flex items-center justify-center border border-violet-500/20">
                   <QrCode className="w-5 h-5 text-violet-400" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-white">Kiosk QR Kodu</h3>
+                  <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">Kiosk QR Kodu</h3>
                   <p className="text-xs text-slate-400">Ortak salon cihazları için güvenli QR giriş tokenı oluşturun.</p>
                 </div>
               </div>
 
-              <div className="bg-slate-950/60 border border-white/5 rounded-2xl p-5 space-y-4">
+              <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-white/5 rounded-2xl p-5 space-y-4">
                 {kioskQrLoading ? (
                   <div className="text-center py-6 text-xs text-slate-500">Kiosk QR yükleniyor...</div>
                 ) : kioskQr ? (
@@ -1643,7 +1644,7 @@ const fetchAllQuestions = () => {
                     </div>
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-slate-400">Son Geçerlilik:</span>
-                      <span className="text-slate-300 font-bold">{new Date(kioskQr.expiresAt).toLocaleString("tr-TR")}</span>
+                      <span className="text-slate-700 dark:text-slate-300 font-bold">{new Date(kioskQr.expiresAt).toLocaleString("tr-TR")}</span>
                     </div>
                     <div className="pt-2">
                       <button
@@ -1662,7 +1663,7 @@ const fetchAllQuestions = () => {
                       <select
                         value={kioskQrDuration}
                         onChange={(e) => setKioskQrDuration(Number(e.target.value))}
-                        className="bg-slate-900 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-violet-500"
                       >
                         {[1, 2, 4, 8, 12, 24, 48, 72, 168].map(h => (
                           <option key={h} value={h}>{h} Saat</option>
@@ -1681,18 +1682,15 @@ const fetchAllQuestions = () => {
             </div>
 
             {/* Bölüm B: OTP Oluşturma Formu (Amber Tema) */}
-            <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
               <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-amber-500/10 rounded-xl flex items-center justify-center border border-amber-500/20">
                   <Key className="w-5 h-5 text-amber-400" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-white">Geçici OTP Oluştur</h3>
+                  <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">Geçici OTP Oluştur</h3>
                   <p className="text-xs text-slate-400">Adayın sırayla çözmesi gereken sınav serisini belirleyip tek kullanımlık şifre üretin.</p>
-                <div className="text-[10px] text-amber-500 mt-1 font-mono">
-                  Debug - SuperAdmin: {isSuperAdmin ? "Evet" : "Hayir"} | Tenant: {selectedTenantId || "Yok"} | Sinav Sayisi: {availableExams?.length ?? 0} | Tab: {activeTab}
-                </div>
                 </div>
               </div>
 
@@ -1705,12 +1703,12 @@ const fetchAllQuestions = () => {
                     ) : (availableExams?.length ?? 0) === 0 ? (
                       <p className="text-xs text-slate-500 italic">Aktif sınav bulunamadı.</p>
                     ) : (
-                      <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-950/60 p-3 rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+                      <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-50 dark:bg-slate-950/60 p-3 rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
                         {availableExams.map(ex => {
                           const idx = otpSelectedExams.indexOf(ex.id);
                           const isSelected = idx !== -1;
                           return (
-                            <label key={ex.id} className="flex items-center gap-3 cursor-pointer select-none py-1.5 hover:bg-white/[0.02] rounded-lg px-2">
+                            <label key={ex.id} className="flex items-center gap-3 cursor-pointer select-none py-1.5 hover:bg-slate-50 dark:hover:bg-white/[0.02] rounded-lg px-2">
                               <input
                                 type="checkbox"
                                 checked={isSelected}
@@ -1721,10 +1719,10 @@ const fetchAllQuestions = () => {
                                     setOtpSelectedExams(prev => [...prev, ex.id]);
                                   }
                                 }}
-                                className="rounded border-slate-700 bg-slate-900 text-amber-600 focus:ring-amber-500"
+                                className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-amber-600 focus:ring-amber-500"
                               />
                               <div className="text-xs flex-1 flex justify-between items-center pr-2">
-                                <span className="text-slate-300 font-medium">{ex.name} ({ex.type})</span>
+                                <span className="text-slate-700 dark:text-slate-300 font-medium">{ex.name} ({ex.type})</span>
                                 {isSelected && (
                                   <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded-md text-[9px] font-black">
                                     {idx + 1}. Sıradaki
@@ -1746,7 +1744,7 @@ const fetchAllQuestions = () => {
                         min="6"
                         value={otpDuration}
                         onChange={(e) => setOtpDuration(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-white/5 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -1757,7 +1755,7 @@ const fetchAllQuestions = () => {
                         max="30"
                         value={otpRestDuration}
                         onChange={(e) => setOtpRestDuration(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-white/5 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
                   </div>
@@ -1771,7 +1769,7 @@ const fetchAllQuestions = () => {
                 </div>
 
                 {/* Nasıl Çalışır Bilgi Paneli */}
-                <div className="bg-slate-950/60 border border-white/5 rounded-2xl p-5 space-y-3 flex flex-col justify-between">
+                <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-white/5 rounded-2xl p-5 space-y-3 flex flex-col justify-between">
                   <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest block">Nasıl Çalışır?</span>
                   <ol className="list-decimal pl-4 text-[11px] text-slate-400 space-y-2 flex-1 pt-2">
                     <li>Kiosk QR kodunu test salonundaki bilgisayara tam ekran olarak yansıtın.</li>
@@ -1787,7 +1785,7 @@ const fetchAllQuestions = () => {
           </div>
 
           {/* Bölüm C: OTP Listesi ve Yönetimi (Indigo Tema) */}
-          <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500" />
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div className="flex items-center gap-3">
@@ -1795,24 +1793,24 @@ const fetchAllQuestions = () => {
                   <Key className="w-5 h-5 text-indigo-400" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-white">OTP Şifreleri ve Durum Takibi</h3>
+                  <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">OTP Şifreleri ve Durum Takibi</h3>
                   <p className="text-xs text-slate-400">Üretilen tek kullanımlık aktif ve pasif şifrelerin durumunu izleyin ve yönetin.</p>
                 </div>
               </div>
 
               <button
                 onClick={fetchOtps}
-                className="p-2.5 bg-slate-950 border border-white/5 hover:border-indigo-500 hover:text-indigo-400 text-slate-400 rounded-xl transition-all"
+                className="p-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 hover:border-indigo-500 hover:text-indigo-400 text-slate-400 rounded-xl transition-all"
                 title="Şifreleri Yenile"
               >
                 <RefreshCw className={`w-4 h-4 ${otpLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
-              <table className="w-full border-collapse text-left text-xs text-slate-300">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+              <table className="w-full border-collapse text-left text-xs text-slate-700 dark:text-slate-300">
                 <thead>
-                  <tr className="bg-slate-950 text-slate-500 border-b border-white/5">
+                  <tr className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-100 dark:border-white/5">
                     <th className="p-4 font-bold">Şifre</th>
                     <th className="p-4 font-bold">Durum</th>
                     <th className="p-4 font-bold">Sınav Sıralaması</th>
@@ -1822,7 +1820,7 @@ const fetchAllQuestions = () => {
                     <th className="p-4 font-bold text-right">İşlemler</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 bg-slate-900/20">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-slate-50/80 dark:bg-slate-900/20">
                   {otpLoading ? (
                     <tr>
                       <td colSpan={7} className="text-center p-8 text-slate-500">OTP listesi yükleniyor...</td>
@@ -1839,15 +1837,15 @@ const fetchAllQuestions = () => {
                         sequence = JSON.parse(otp.examsSequence);
                       } catch(e) {}
                       return (
-                        <tr key={otp.id} className="hover:bg-white/[0.02] transition-colors">
+                        <tr key={otp.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
                           <td className="p-4 align-middle">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-black text-white text-sm bg-slate-950 border border-white/5 px-2.5 py-1 rounded-lg">
+                              <span className="font-mono font-black text-slate-900 dark:text-white text-sm bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/5 px-2.5 py-1 rounded-lg">
                                 {otp.code}
                               </span>
                               <button
                                 onClick={() => handleCopyText(otp.code, "OTP şifresi kopyalandı!")}
-                                className="p-1.5 hover:bg-white/5 text-slate-400 hover:text-white rounded-lg transition-all"
+                                className="p-1.5 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg transition-all"
                                 title="Şifreyi Kopyala"
                               >
                                 <Copy className="w-3.5 h-3.5" />
@@ -1864,7 +1862,7 @@ const fetchAllQuestions = () => {
                               {sequence.map((examId: string, sIdx: number) => {
                                 const matched = availableExams.find(ae => ae.id === examId);
                                 return (
-                                  <span key={examId} className="bg-slate-950 text-slate-400 border border-white/5 px-2 py-0.5 rounded text-[9px] font-bold">
+                                  <span key={examId} className="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/5 px-2 py-0.5 rounded text-[9px] font-bold">
                                     {sIdx + 1}. {matched ? matched.name : examId.substring(0,6)}
                                   </span>
                                 );
@@ -1874,7 +1872,7 @@ const fetchAllQuestions = () => {
                           <td className="p-4 align-middle">
                             {otp.isUsed ? (
                               <div>
-                                <div className="font-bold text-slate-300">{otp.candidateName}</div>
+                                <div className="font-bold text-slate-700 dark:text-slate-300">{otp.candidateName}</div>
                                 <div className="text-[10px] text-slate-500">{otp.candidateEmail}</div>
                               </div>
                             ) : (
@@ -1919,32 +1917,16 @@ const fetchAllQuestions = () => {
         </div>
       )}
       {activeTab === "permissions" && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
-          <div className="border-b border-white/5 pb-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6">
+          <div className="border-b border-slate-100 dark:border-white/5 pb-4">
             <h3 className="text-lg font-black tracking-tight">Yeni Sınav Sorumlusu Ata</h3>
             <p className="text-xs text-slate-400 mt-1">Sınav modülünü yönetebilecek, link oluşturup sonuçları görebilecek şirket personel yetkilerini tanımlayın.</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            <form onSubmit={handleAddPermission} className="space-y-4 bg-slate-950/40 p-6 rounded-2xl border border-white/5">
-              {isSuperAdmin && (
-                <div className="space-y-1.5">
-                  <label className="block text-[10px] font-black uppercase text-slate-500">Önce Şirket Seçin</label>
-                  <select
-                    required
-                    value={selectedTenantId}
-                    onChange={(e) => {
-                      setSelectedTenantId(e.target.value);
-                      setSelectedUserIds([]);
-                    }}
-                    className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-3.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
-                  >
-                    <option value="">Seçim Yapınız...</option>
-                    {tenants.map(t => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
+            <form onSubmit={handleAddPermission} className="space-y-4 bg-slate-50 dark:bg-slate-950/40 p-6 rounded-2xl border border-slate-200 dark:border-white/5">
+              {isSuperAdmin && !selectedTenantId && (
+                <p className="text-xs text-amber-600 dark:text-amber-400 italic">Yetki atamak için yukarıdan bir şirket seçin.</p>
               )}
               
               <div className="space-y-2">
@@ -1957,10 +1939,10 @@ const fetchAllQuestions = () => {
                   value={userSearchQuery}
                   onChange={(e) => setUserSearchQuery(e.target.value)}
                   disabled={isSuperAdmin && !selectedTenantId}
-                  className="w-full bg-slate-950 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all disabled:opacity-50"
+                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all disabled:opacity-50"
                 />
                 
-                <div className="bg-slate-950 border border-white/5 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
+                <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
                   {isSuperAdmin && !selectedTenantId ? (
                     <div className="text-center text-xs text-slate-500 py-4 font-bold">Lütfen önce şirket seçin.</div>
                   ) : (filteredUsers?.length ?? 0) === 0 ? (
@@ -1969,7 +1951,7 @@ const fetchAllQuestions = () => {
                     filteredUsers.map((u: any) => {
                       const isChecked = selectedUserIds.includes(u.userId);
                       return (
-                        <label key={u.userId} className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer transition-all">
+                        <label key={u.userId} className="flex items-center gap-3 p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg cursor-pointer transition-all">
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -1982,7 +1964,7 @@ const fetchAllQuestions = () => {
                             }}
                             className="rounded border-white/10 bg-slate-900 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-950"
                           />
-                          <span className="text-xs text-slate-300">
+                          <span className="text-xs text-slate-700 dark:text-slate-300">
                             {u.firstName} {u.lastName} <span className="text-slate-500">({"(" + (u.email || u.username) + ")"})</span>
                           </span>
                         </label>
@@ -2008,9 +1990,9 @@ const fetchAllQuestions = () => {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {permissions.map((p: any) => (
-                    <div key={p.id} className="bg-slate-950 border border-white/5 rounded-2xl p-4 flex items-center justify-between gap-4">
+                    <div key={p.id} className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-4 flex items-center justify-between gap-4">
                       <div>
-                        <div className="font-bold text-xs text-white">
+                        <div className="font-bold text-xs text-slate-900 dark:text-white">
                           {p.user.firstName} {p.user.lastName}
                         </div>
                         <div className="text-[10px] text-slate-500">{p.user.username}</div>
@@ -2033,8 +2015,8 @@ const fetchAllQuestions = () => {
 
       {/* 5. SEKME: SORU HAVUZU */}
       {activeTab === "questions" && isSuperAdmin && (
-        <div className="bg-slate-900 border border-white/5 rounded-3xl p-6 space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 pb-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 dark:border-white/5 pb-4">
             <div>
               <h3 className="text-lg font-black tracking-tight">Soru Bankası</h3>
               <p className="text-xs text-slate-400 mt-1">Sistemdeki tüm sınav sorularını, zorluk derecelerini ve doğru cevap anahtarlarını inceleyin.</p>
@@ -2043,18 +2025,18 @@ const fetchAllQuestions = () => {
               <select
                 value={selectedPrintExamType}
                 onChange={(e) => setSelectedPrintExamType(e.target.value)}
-                className="bg-slate-950 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition-all"
+                className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all"
               >
                 <option value="">Sınav Seçin (Yazdır)</option>
                 <option value="ALL">Tüm Sınavlar (Başlıklar Dahil)</option>
-                {["ENGLISH", "GERMAN", "GENERAL_KNOWLEDGE", "GENERAL_ABILITY"].map(type => {
-                  const count = allQuestions.filter(q => q.exam.type === type).length;
+                {Array.from(new Set((allQuestions || []).map(q => q.exam?.type))).filter(Boolean).map(type => {
+                  const count = allQuestions.filter(q => q.exam?.type === type).length;
                   if (count === 0) return null;
-                  const name = type === "ENGLISH" ? "İngilizce" : type === "GERMAN" ? "Almanca" : type === "GENERAL_KNOWLEDGE" ? "Genel Kültür" : "Genel Yetenek";
-                  return <option key={type} value={type}>{name} ({count} Soru)</option>;
+                  const examTitle = allQuestions.find(q => q.exam?.type === type)?.exam?.title || type;
+                  return <option key={type} value={type}>{examTitle} ({count} Soru)</option>;
                 })}
               </select>
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 bg-slate-950 border border-white/5 px-3 py-2 rounded-xl transition-colors hover:bg-slate-900">
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 px-3 py-2 rounded-xl transition-colors hover:bg-slate-50 dark:hover:bg-slate-900">
                 <input 
                   type="checkbox" 
                   checked={showCorrectAnswers} 
@@ -2098,19 +2080,11 @@ const fetchAllQuestions = () => {
             <div className="text-center py-12 text-slate-400 text-sm">Hiç soru bulunamadı.</div>
           ) : (
             <div className="space-y-8">
-              {["ENGLISH", "GERMAN", "GENERAL_KNOWLEDGE", "GENERAL_ABILITY"].map(type => {
+              {Array.from(new Set((allQuestions || []).map(q => q.exam?.type))).filter(Boolean).map(type => {
                 const typeQuestions = allQuestions.filter(q => q.exam.type === type);
                 if ((typeQuestions?.length ?? 0) === 0) return null;
 
-                const getFriendlyTypeName = (t: string) => {
-                  switch (t) {
-                    case "ENGLISH": return "İngilizce Dil Sınavı";
-                    case "GERMAN": return "Almanca Dil Sınavı";
-                    case "GENERAL_KNOWLEDGE": return "Genel Kültür Testi";
-                    case "GENERAL_ABILITY": return "Genel Yetenek Testi";
-                    default: return t;
-                  }
-                };
+                const getFriendlyTypeName = (t: string) => allQuestions.find(q => q.exam?.type === t)?.exam?.title || t;
 
                 return (
                   <div key={type} className="space-y-4">
@@ -2121,7 +2095,7 @@ const fetchAllQuestions = () => {
                     <div className="grid grid-cols-1 gap-6">
                       {typeQuestions.map((q: any) => {
                         return (
-                          <div key={q.id} className="bg-slate-950 border border-white/5 rounded-2xl p-6 space-y-4">
+                          <div key={q.id} className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-6 space-y-4">
                             <div className="flex justify-between items-start gap-4">
                               <span className="text-[10px] font-black uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-1 rounded-lg">
                                 Soru {q.orderNo}
@@ -2136,13 +2110,13 @@ const fetchAllQuestions = () => {
                             </div>
 
                             {q.paragraphText && (
-                              <div className="bg-slate-900/50 border border-white/5 rounded-xl p-4 text-xs leading-relaxed text-slate-400">
+                              <div className="bg-slate-100 dark:bg-slate-900/50 border border-slate-200 dark:border-white/5 rounded-xl p-4 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                                 <div className="text-indigo-400 font-bold mb-2">Okuma Parçası / Paragraf:</div>
                                 {q.paragraphText}
                               </div>
                             )}
 
-                            <div className="text-sm font-bold text-white leading-relaxed">{q.questionText}</div>
+                            <div className="text-sm font-bold text-slate-900 dark:text-white leading-relaxed">{q.questionText}</div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                               {["A", "B", "C", "D", "E"].map(option => {
@@ -2156,13 +2130,13 @@ const fetchAllQuestions = () => {
                                     className={"flex items-center gap-3 p-3.5 rounded-xl border transition-all text-xs " + (
                                       isCorrect 
                                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300 font-bold" 
-                                        : "bg-slate-900/40 border-white/5 text-slate-400"
+                                        : "bg-slate-100 dark:bg-slate-900/40 border-slate-200 dark:border-white/5 text-slate-600 dark:text-slate-400"
                                     )}
                                   >
                                     <span className={"w-6 h-6 rounded-lg flex items-center justify-center font-black text-[10px] " + (
                                       isCorrect 
                                         ? "bg-emerald-500 text-slate-950" 
-                                        : "bg-slate-950 text-slate-500 border border-white/5"
+                                        : "bg-slate-200 dark:bg-slate-950 text-slate-600 dark:text-slate-500 border border-slate-300 dark:border-white/5"
                                     )}>
                                       {option}
                                     </span>
@@ -2189,19 +2163,19 @@ const fetchAllQuestions = () => {
       {/* DETAY MODALI (INCELE) */}
       {selectedResult && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6 overflow-y-auto">
-          <div className="max-w-3xl w-full bg-slate-900 border border-white/5 rounded-3xl p-8 shadow-2xl relative my-8">
+          <div className="max-w-3xl w-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 rounded-3xl p-8 shadow-2xl relative my-8">
             <button
               onClick={() => {
                 setSelectedResult(null);
                 setResultDetail(null);
               }}
-              className="absolute right-6 top-6 bg-slate-950 hover:bg-slate-800 text-slate-400 p-2.5 rounded-xl transition-all border border-white/5 font-bold text-xs"
+              className="absolute right-6 top-6 bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 p-2.5 rounded-xl transition-all border border-slate-200 dark:border-white/5 font-bold text-xs"
             >
               Kapat
             </button>
 
             <div className="mb-6">
-              <h2 className="text-xl font-black tracking-tight text-white">{selectedResult.candidateName} - Detay Analiz</h2>
+              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">{selectedResult.candidateName} - Detay Analiz</h2>
               <p className="text-slate-500 text-xs mt-0.5">{selectedResult.exam.title} • {selectedResult.candidateEmail}</p>
             </div>
 
@@ -2211,23 +2185,23 @@ const fetchAllQuestions = () => {
               <div className="space-y-6">
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-slate-950 border border-white/5 rounded-2xl p-4 space-y-2">
+                  <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-4 space-y-2">
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Şirket Benchmark Kıyası</span>
                     <div className="flex justify-between items-center text-xs mt-1">
                       <span className="text-slate-400">Aday Puanı</span>
-                      <span className="font-extrabold text-white">{selectedResult.score} / 100</span>
+                      <span className="font-extrabold text-slate-900 dark:text-white">{selectedResult.score} / 100</span>
                     </div>
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-slate-400">Şirket Ortalama Puanı</span>
                       <span className="font-extrabold text-indigo-400">{resultDetail?.benchmark?.companyAverage} / 100</span>
                     </div>
-                    <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden mt-3 relative">
+                    <div className="w-full bg-slate-200 dark:bg-slate-900 h-2.5 rounded-full overflow-hidden mt-3 relative">
                       <div className="bg-indigo-600 h-full rounded-full" style={{ width: `${selectedResult.score}%` }} />
                       <div className="absolute top-0 bottom-0 w-1 bg-red-500" style={{ left: `${resultDetail?.benchmark?.companyAverage}%` }} title="Şirket Ortalaması" />
                     </div>
                   </div>
                   
-                  <div className="bg-slate-950 border border-white/5 rounded-2xl p-4 space-y-2">
+                  <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-4 space-y-2">
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Güvenlik Durumu</span>
                     <div className="flex justify-between items-center text-xs mt-1">
                       <span className="text-slate-400">Güven Skoru</span>
@@ -2237,21 +2211,21 @@ const fetchAllQuestions = () => {
                     </div>
                     <div className="flex justify-between items-center text-xs">
                       <span className="text-slate-400">İhlal Log Sayısı</span>
-                      <span className="font-bold text-white">{(resultDetail?.result?.securityLogs?.length ?? 0)}</span>
+                      <span className="font-bold text-slate-900 dark:text-white">{(resultDetail?.result?.securityLogs?.length ?? 0)}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-slate-950 border border-white/5 rounded-2xl p-5 space-y-2">
+                <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-5 space-y-2">
                   <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5" /> AI Şüpheli Davranış Analiz Raporu
                   </span>
-                  <p className="text-slate-300 text-xs leading-relaxed whitespace-pre-line bg-slate-900 p-4 rounded-xl border border-white/5">
+                  <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed whitespace-pre-line bg-slate-100 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-white/5">
                     {resultDetail?.result?.aiAnalysis || "Herhangi bir anomali bulunmamaktadır. Aday sınav kurallarına uygun davranmıştır."}
                   </p>
                 </div>
 
-                <div className="bg-slate-950 border border-white/5 rounded-2xl p-5 space-y-3">
+                <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-5 space-y-3">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                     <BarChart2 className="w-3.5 h-3.5" /> Soru Başına Harcanan Süre (Saniye)
                   </span>
@@ -2267,7 +2241,7 @@ const fetchAllQuestions = () => {
                             className={`w-full rounded-t ${isCorrect ? 'bg-indigo-500' : 'bg-slate-700'} hover:opacity-80 transition-all`}
                             style={{ height: `${percent || 2}%` }}
                           />
-                          <div className="opacity-0 group-hover:opacity-100 absolute bottom-full mb-2 bg-slate-950 border border-white/5 text-[9px] p-2 rounded-lg z-10 whitespace-nowrap">
+                          <div className="opacity-0 group-hover:opacity-100 absolute bottom-full mb-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 text-[9px] p-2 rounded-lg z-10 whitespace-nowrap">
                             Soru {idx + 1}: {ans.timeSpentSeconds} sn ({isCorrect ? 'Doğru' : 'Yanlış/Boş'})
                           </div>
                           <span className="text-[8px] text-slate-600 mt-1">{idx + 1}</span>
@@ -2278,13 +2252,13 @@ const fetchAllQuestions = () => {
                 </div>
 
                 {(resultDetail?.result?.securityLogs?.length ?? 0) > 0 && (
-                  <div className="bg-slate-950 border border-white/5 rounded-2xl p-5 space-y-3">
+                  <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-2xl p-5 space-y-3">
                     <span className="text-[10px] font-bold text-red-400 uppercase tracking-wider flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5" /> Güvenlik İhlal Günlüğü
                     </span>
                     <div className="space-y-2 max-h-[150px] overflow-y-auto">
                       {resultDetail?.result?.securityLogs?.map((log: any) => (
-                        <div key={log.id} className="text-[11px] bg-slate-900 border border-red-500/10 rounded-xl p-3 flex justify-between items-center text-slate-300">
+                        <div key={log.id} className="text-[11px] bg-slate-100 dark:bg-slate-900 border border-red-500/10 rounded-xl p-3 flex justify-between items-center text-slate-700 dark:text-slate-300">
                           <div>
                             <span className="font-extrabold text-red-400">{log.violationType}</span>: {log.details}
                           </div>

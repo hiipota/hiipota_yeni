@@ -15,6 +15,7 @@ import { clsx } from "clsx";
 import { toast } from "sonner";
 import Link from "next/link";
 import ModuleBanner from "@/components/ModuleBanner";
+import TenantSelector from "@/components/TenantSelector";
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
   Tooltip, PieChart, Pie, Cell, BarChart, Bar, Legend
@@ -67,6 +68,7 @@ export default function MeetingsPage() {
   const [checklistItems, setChecklistItems] = useState<string[]>([""]);
   // Active user details
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const canPickTenant = currentUser && ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN", "ADMIN"].includes(currentUser.role);
   useEffect(() => {
     fetch("/api/auth/session")
       .then(res => res.json())
@@ -96,7 +98,7 @@ export default function MeetingsPage() {
   
   // Tenants for dropdown
   const { data: tenants } = useSWR(
-    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ADMIN" ? "/api/meetings/tenants" : null,
+    canPickTenant ? "/api/meetings/tenants" : null,
     fetcher
   );
 
@@ -297,23 +299,21 @@ export default function MeetingsPage() {
         </div>
 
         {/* Sirket Filtreleme Dropdown (Admin / Super Admin) */}
-        {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ADMIN") && tenants && tenants.length > 0 && (
+        {canPickTenant && tenants && tenants.length > 0 && (
           <div className="flex items-center gap-3 bg-white dark:bg-slate-900 px-5 py-3 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm shrink-0">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">AKTİF ŞİRKET:</span>
-            <select
-              value={selectedTenantId}
-              onChange={(e) => {
-                setSelectedTenantId(e.target.value);
-                setFormTenantId(e.target.value);
+            <TenantSelector
+              variant="dark"
+              tenants={tenants}
+              selectedTenantId={selectedTenantId || null}
+              onSelect={(id) => {
+                const next = id || "";
+                setSelectedTenantId(next);
+                setFormTenantId(next);
               }}
-              className="bg-transparent border-none outline-none text-xs font-bold text-indigo-600 dark:text-indigo-400 cursor-pointer text-ellipsis max-w-[180px]"
-            >
-              {tenants.map((t: any) => (
-                <option key={t.id} value={t.id} className="bg-white dark:bg-slate-950 text-slate-900 dark:text-white">
-                  {t.name}
-                </option>
-              ))}
-            </select>
+              showAllOption={false}
+              fullWidth
+            />
           </div>
         )}
       </div>
@@ -674,20 +674,18 @@ export default function MeetingsPage() {
 
             <form onSubmit={handleCreateMeeting} className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
               {/* Sirket Secimi (Admin / Super Admin) */}
-              {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ADMIN") && tenants && tenants.length > 0 && (
+              {canPickTenant && tenants && tenants.length > 0 && (
                 <div className="space-y-2 p-4 bg-indigo-50/30 dark:bg-indigo-950/10 border border-indigo-100/50 dark:border-indigo-900/30 rounded-2xl">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Toplantı Yapılacak Şirket (Tenant)</label>
-                  <select 
-                    value={formTenantId}
-                    onChange={(e) => setFormTenantId(e.target.value)}
-                    className="w-full p-4 bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-850 rounded-2xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white"
-                  >
-                    {tenants.map((t: any) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                  <TenantSelector
+                    variant="light"
+                    tenants={tenants}
+                    selectedTenantId={formTenantId || null}
+                    onSelect={(id) => setFormTenantId(id || "")}
+                    showAllOption={false}
+                    placeholder="Şirket seçin..."
+                    fullWidth
+                  />
                   <p className="text-[9px] text-slate-400">Şirket değiştiğinde, aşağıdaki Katılımcı Listesi o şirkete ait personellerle otomatik olarak güncellenir.</p>
                 </div>
               )}

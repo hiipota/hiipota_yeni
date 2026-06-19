@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mailer";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
+    if (!verifyCronAuth(req)) {
+      return NextResponse.json({ error: "Unauthorized cron request" }, { status: 401 });
+    }
+
     const pendingEmails = await prisma.emailQueue.findMany({
       where: {
         status: { in: ["PENDING", "FAILED"] },
@@ -34,7 +39,7 @@ export async function GET(req: Request) {
         const rawSmtp = email.tenant?.smtpSettings;
         let smtpSettings = null;
         if (rawSmtp && typeof rawSmtp === "string") {
-          try { smtpSettings = JSON.pçağrısıe(rawSmtp); } catch (e) {}
+          try { smtpSettings = JSON.parse(rawSmtp); } catch (e) {}
         }
 
         const result = await sendMail(

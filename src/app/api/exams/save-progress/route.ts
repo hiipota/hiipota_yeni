@@ -1,24 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateExamSession } from "@/lib/exam-session-auth";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { resultId, elapsedMinutes, answer } = body;
+    const { resultId, token, elapsedMinutes, answer } = body;
 
-    if (!resultId) {
-      return NextResponse.json({ error: "Sınav oturum ID'si eksik" }, { status: 400 });
+    const sessionCheck = await validateExamSession(resultId, token);
+    if (!sessionCheck.ok) {
+      return NextResponse.json({ error: sessionCheck.error }, { status: sessionCheck.status });
     }
 
-    const result = await prisma.examResult.findUnique({
-      where: { id: resultId }
-    });
-
-    if (!result) {
-      return NextResponse.json({ error: "Sınav oturumu bulunamadıı" }, { status: 404 });
-    }
-
-    // Durum guncellemeleri (zaman takibi)
+    const result = sessionCheck.result;
     const updateData: any = {};
     if (elapsedMinutes !== undefined) {
       updateData.durationMinutes = elapsedMinutes;

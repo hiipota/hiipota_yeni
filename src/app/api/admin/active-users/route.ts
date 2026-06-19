@@ -4,14 +4,15 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import fs from "fs";
 import path from "path";
+import { isTenantAdmin } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user.role !== "SUPER_ADMIN" && session.user.role !== "COMPANY_ADMIN" && session.user.role !== "ADMIN")) {
+  if (!session || !isTenantAdmin(session)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const isSuperAdmin = session.user.role === "SUPER_ADMIN";
+  const isSuperAdminUser = session.user.role === "SUPER_ADMIN";
   const tenantId = (session.user as any).tenantId;
 
   const { searchParams } = new URL(req.url);
@@ -20,13 +21,19 @@ export async function GET(req: NextRequest) {
   const limit = searchParams.get("limit") === "all" ? 1000 : parseInt(searchParams.get("limit") || "50");
   const search = searchParams.get("search") || "";
   const status = searchParams.get("status") || "";
+  const filterTenantId = searchParams.get("tenantId");
+
+  const effectiveTenantId = !isSuperAdminUser
+    ? tenantId
+    : (filterTenantId || null);
+  const tenantClause = effectiveTenantId ? `tenantId = '${effectiveTenantId}'` : "1=1";
 
   try {
     const spectate = searchParams.get("spectate");
     if (spectate) {
       // Spectate logic - enforce tenant check
       const sessionLog = await prisma.$queryRawUnsafe(`SELECT tenantId FROM SessionLog WHERE id = '${spectate}'`) as any[];
-      if (!isSuperAdmin && sessionLog[0]?.tenantId !== tenantId) {
+      if (!isSuperAdminUser && sessionLog[0]?.tenantId !== tenantId) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
 
@@ -45,7 +52,7 @@ export async function GET(req: NextRequest) {
         SELECT sl.*, t.name as tenantName
         FROM SessionLog sl
         LEFT JOIN Tenant t ON sl.tenantId = t.id
-        WHERE ${isSuperAdmin ? '1=1' : `sl.tenantId = '${tenantId}'`}
+        WHERE ${effectiveTenantId ? `sl.tenantId = '${effectiveTenantId}'` : "1=1"}
         ORDER BY sl.status ASC, sl.lastSeenAt DESC
         LIMIT 500
       `);
@@ -59,7 +66,7 @@ export async function GET(req: NextRequest) {
     }
 
     const skip = (page - 1) * limit;
-    let whereClause = isSuperAdmin ? "1=1" : `tenantId = '${tenantId}'`;
+    let whereClause = tenantClause;
     if (search) {
       whereClause += ` AND (username LIKE '%${search}%' OR firstName LIKE '%${search}%' OR lastName LIKE '%${search}%' OR ipAddress LIKE '%${search}%')`;
     }

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
     const mapped = tenants.map(t => {
       let s = {};
-      try { s = JSON.pçağrısıe(t.settingsJson || "{}"); } catch(e){}
+      try { s = JSON.parse(t.settingsJson || "{}"); } catch(e){}
       const lastLog = latestLogs.find(l => l.tenantId === t.id);
       return {
         id: t.id,
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     if (!tenant) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     let settings = {};
-    try { settings = JSON.pçağrısıe(tenant.settingsJson || "{}"); } catch(e){}
+    try { settings = JSON.parse(tenant.settingsJson || "{}"); } catch(e){}
     settings.autoBackupEnabled = autoBackupEnabled;
 
     await prisma.tenant.update({
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         tenantId: tenantId,
         type: 'AUDIT',
         level: 'INFO',
-        data: JSON.stringify({ action: "BACKUP_MATRIX_UPDATE", description: `Süper Adımin, ${tenant.name} şŞirketinin otomatik yedekleme ayarını değixtirdi (Durum: ${autoBackupEnabled ? 'Aktif' : 'Kapalı'}).` }),
+        data: JSON.stringify({ action: "BACKUP_MATRIX_UPDATE", description: `Süper Admin, ${tenant.name} şirketinin otomatik yedekleme ayarını değiştirdi (Durum: ${autoBackupEnabled ? 'Aktif' : 'Kapalı'}).` }),
         sessionId: session.user.sessionLogId || 'unknown'
       }
     });

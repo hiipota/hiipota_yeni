@@ -18,7 +18,7 @@ export default function GameLobby() {
   const [lobbyData, setLobbyData] = useState<any>(null);
   const [statsData, setStatsData] = useState<any>(null);
   const [activeTab, setActiveTab] = useState("leaderboard"); // leaderboard, stats, history
-  const [leaderboardTab, setLeaderboardTab] = useState("zihin"); // zihin, usta, yenilümez
+  const [leaderboardTab, setLeaderboardTab] = useState("zihin"); // zihin, usta, yenilmez
   const [inviteLoading, setInviteLoading] = useState<string | null>(null);
 
   // Fetch all data
@@ -44,7 +44,7 @@ export default function GameLobby() {
       }
     } catch (error) {
       console.error("Fetch lobby error:", error);
-      toast.error("Lobi verileri yüklenirken hata oluxtu.");
+      toast.error("Lobi verileri yüklenirken hata oluştu.");
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ export default function GameLobby() {
         throw new Error(data.error || "Davet gönderilemedi.");
       }
 
-      toast.success("Oyun daveti baxarıyla gönderildi!");
+      toast.success("Oyun daveti başarıyla gönderildi!");
       fetchData();
     } catch (err: any) {
       toast.error(err.message);
@@ -87,11 +87,11 @@ export default function GameLobby() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "İşlem baxarısız.");
+        throw new Error(data.error || "İşlem başarısız.");
       }
 
       if (action === "ACCEPT") {
-        toast.success("Davet kabul edildi! Oyun baxlıyor...");
+        toast.success("Davet kabul edildi! Oyun başlıyor...");
         router.push("/panel/game/vs-player/" + gameId);
       } else {
         toast.success("Davet reddedildi.");
@@ -111,9 +111,9 @@ export default function GameLobby() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Bilgisayar oyunu baxlatılamadı.");
+        throw new Error(data.error || "Bilgisayar oyunu başlatılamadı.");
       }
-      toast.success("Bilgisayar oyunu oluxturuldu!");
+      toast.success("Bilgisayar oyunu oluşturuldu!");
       router.push("/panel/game/vs-computer");
     } catch (err: any) {
       toast.error(err.message);
@@ -147,7 +147,7 @@ export default function GameLobby() {
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-950 via-purple-950/80 to-slate-950/80 border-2 border-cyan-400 rounded-3xl p-8 relative overflow-hidden shadow-[0_0_40px_rgba(34,211,238,0.25)]">
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-1000/10 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-100/10 to-transparent pointer-events-none" />
         <div className="absolute top-0 right-0 w-64 h-64 bg-fuchsia-500/15 rounded-full blur-3xl pointer-events-none animate-pulse" />
         <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-cyan-500/15 rounded-full blur-2xl pointer-events-none" />
         
@@ -158,7 +158,7 @@ export default function GameLobby() {
               SAYI TAHMİN ARENASI
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-              İx arkadaxlarınla veya bilgisayarla karşılıklı 4 basamaklı gizli sayıyı en az tahminde bulümaya çalış, hem exlen hem de zihnini gelixtir!
+              İş arkadaşlarınla veya bilgisayarla karşılıklı 4 basamaklı gizli sayıyı en az tahminde bulmayaya çalış, hem eğlen hem de zihnini geliştir!
             </p>
           </div>
           <div className="flex flex-wrap gap-4">
@@ -231,15 +231,15 @@ export default function GameLobby() {
                 </div>
 
                 {limitStatus.hasActiveGame ? (
-                  <div className="bg-slate-1000/15 border border-slate-1000/40 text-slate-300 p-3.5 rounded-2xl text-[10px] sm:text-xs flex items-center gap-2 shadow-[0_0_15px_rgba(99,102,241,0.15)]">
+                  <div className="bg-slate-100/15 border border-slate-100/40 text-slate-300 p-3.5 rounded-2xl text-[10px] sm:text-xs flex items-center gap-2 shadow-[0_0_15px_rgba(99,102,241,0.15)]">
                     <Info className="w-4 h-4 shrink-0 text-slate-500 animate-pulse" />
                     <span>Aktif bir oyununuz bulunuyor. Sınırı axmış olsanız bile oyununuzu bitirebilirsiniz.</span>
                   </div>
                 ) : (
                   !limitStatus.canPlayNew && (
-                    <div className="bg-red-500/15 border border-red-500/40 text-red-455 p-3.5 rounded-2xl text-[10px] sm:text-xs flex items-center gap-2 animate-pulse shadow-[0_0_15px_rgba(244,63,94,0.15)]">
+                    <div className="bg-red-500/15 border border-red-500/40 text-red-400 p-3.5 rounded-2xl text-[10px] sm:text-xs flex items-center gap-2 animate-pulse shadow-[0_0_15px_rgba(244,63,94,0.15)]">
                       <Info className="w-4 h-4 shrink-0 text-red-400" />
-                      <span>Süreniz veya limitiniz bitti! Yeni oyun baxlatamazsınız.</span>
+                      <span>Süreniz veya limitiniz bitti! Yeni oyun başlatamazsınız.</span>
                     </div>
                   )
                 )}
@@ -251,7 +251,7 @@ export default function GameLobby() {
           <div className="bg-slate-950/80 border-2 border-fuchsia-400 rounded-3xl p-6 space-y-6 shadow-[0_0_20px_rgba(217,70,239,0.15)] backdrop-blur-md">
             <h2 className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-fuchsia-300 uppercase tracking-widest flex items-center gap-2" style={{ fontFamily: "'Orbitron', sans-serif" }}>
               <Search className="w-5 h-5 text-fuchsia-450 drop-shadow-[0_0_5px_rgba(217,70,239,0.8)]" />
-              İx Arkadaşını Davet Et
+              İş Arkadaşını Davet Et
             </h2>
 
             <div className="relative">
@@ -281,7 +281,7 @@ export default function GameLobby() {
                       <button
                         onClick={() => handleInvite(u.id)}
                         disabled={inviteLoading === u.id || (limitStatus && !limitStatus.canPlayNew)}
-                        className="px-4 py-2 bg-gradient-to-r from-fuchsia-500 via-purple-600 to-slate-1000 hover:from-fuchsia-400 hover:via-purple-500 hover:to-slate-500 disabled:opacity-50 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all transform active:scale-95 shadow-[0_0_10px_rgba(217,70,239,0.3)]"
+                        className="px-4 py-2 bg-gradient-to-r from-fuchsia-500 via-purple-600 to-slate-100 hover:from-fuchsia-400 hover:via-purple-500 hover:to-slate-500 disabled:opacity-50 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all transform active:scale-95 shadow-[0_0_10px_rgba(217,70,239,0.3)]"
                         style={{ fontFamily: "'Rajdhani', sans-serif" }}
                       >
                         {inviteLoading === u.id ? "..." : "Davet"}
@@ -333,7 +333,7 @@ export default function GameLobby() {
                           </button>
                           <button
                             onClick={() => handleInviteResponse(invite.id, "DECLINE")}
-                            className="p-2.5 bg-red-500/20 hover:bg-red-500/35 text-red-455 border border-red-500/40 rounded-xl transition-all shadow-md active:scale-95"
+                            className="p-2.5 bg-red-500/20 hover:bg-red-500/35 text-red-400 border border-red-500/40 rounded-xl transition-all shadow-md active:scale-95"
                             title="Reddet"
                           >
                             <X className="w-4.5 h-4.5" />
@@ -359,7 +359,7 @@ export default function GameLobby() {
                             </div>
                             <div className="flex flex-col min-w-0">
                               <span className="text-xs font-bold text-white truncate">
-                                {game.mode === "COMPUTER" ? "Yapay Zeka" : (game.player2 ? (((game.player2.firstName || "") + " " + (game.player2.lastName || "")).trim() || game.player2.username) : "İx Arkadaşı")}
+                                {game.mode === "COMPUTER" ? "Yapay Zeka" : (game.player2 ? (((game.player2.firstName || "") + " " + (game.player2.lastName || "")).trim() || game.player2.username) : "İş Arkadaşı")}
                               </span>
                               <span className="text-[10px] text-slate-400 font-medium">
                                 Durum: {game.status === "SE!TUP" ? "Sayı Bekleniyor" : "Oyun Oynanıyor"}
@@ -427,17 +427,17 @@ export default function GameLobby() {
                     Usta Tahminciler
                   </button>
                   <button
-                    onClick={() => setLeaderboardTab("yenilümez")}
+                    onClick={() => setLeaderboardTab("yenilmez")}
                     className={"px-4 py-2 text-[10px] font-black uppercase rounded-lg transition-all " + (leaderboardTab === "yenilmez" ? "bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white shadow-md shadow-fuchsia-500/30" : "text-slate-400 hover:text-white bg-slate-950")}
                     style={{ fontFamily: "'Rajdhani', sans-serif" }}
                   >
-                    Yenilümezler
+                    Yenilmezler
                   </button>
                 </div>
 
                 {leaderboardTab === "zihin" && (
                   <div className="space-y-2 animate-in fade-in duration-300">
-                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">En az tahminde ve en kısa sürede kazananların sıralaması (İsimler maskelenmixtir).</p>
+                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">En az tahminde ve en kısa sürede kazananların sıralaması (İsimler maskelenmiştir).</p>
                     <div className="bg-slate-900/60 rounded-2xl overflow-hidden border border-purple-500/20">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -483,7 +483,7 @@ export default function GameLobby() {
 
                 {leaderboardTab === "usta" && (
                   <div className="space-y-2 animate-in fade-in duration-300">
-                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">ŞŞirket içinde en çok oyun kazanan çalışanlar (İsimler maskelenmixtir).</p>
+                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">Şirket içinde en çok oyun kazanan çalışanlar (İsimler maskelenmiştir).</p>
                     <div className="bg-slate-900/60 rounded-2xl overflow-hidden border border-purple-500/20">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -522,7 +522,7 @@ export default function GameLobby() {
 
                 {leaderboardTab === "yenilmez" && (
                   <div className="space-y-2 animate-in fade-in duration-300">
-                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">En az 3 oyun oynamış çalışanların kazanma oranları (İsimler maskelenmixtir).</p>
+                    <p className="text-[10px] text-slate-400 italic mb-2 font-medium">En az 3 oyun oynamış çalışanların kazanma oranları (İsimler maskelenmiştir).</p>
                     <div className="bg-slate-900/60 rounded-2xl overflow-hidden border border-purple-500/20">
                       <table className="w-full text-left text-xs">
                         <thead>
@@ -576,7 +576,7 @@ export default function GameLobby() {
                 </div>
                 <div className="bg-slate-900/80 border-2 border-red-500/45 p-5 rounded-2xl space-y-1 shadow-inner hover:border-red-400 hover:shadow-[0_0_15px_rgba(244,63,94,0.25)] transition-all duration-300">
                   <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Maxlubiyet</span>
-                  <p className="text-3xl font-black text-red-455" style={{ fontFamily: "'Orbitron', sans-serif" }}>{statsData?.personal.losses || 0}</p>
+                  <p className="text-3xl font-black text-red-400" style={{ fontFamily: "'Orbitron', sans-serif" }}>{statsData?.personal.losses || 0}</p>
                 </div>
                 <div className="bg-slate-900/80 border-2 border-slate-700/60 p-5 rounded-2xl space-y-1 shadow-inner hover:border-slate-500 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] transition-all duration-300">
                   <span className="text-[10px] text-slate-400 uppercase font-black tracking-wider">Beraberlik</span>
@@ -608,14 +608,14 @@ export default function GameLobby() {
                 ) : (
                   lobbyData.recentGames.map((game: any) => {
                     return (
-                      <div key={game.id} className="flex items-center justify-between p-4 bg-slate-900/80 border-2 border-slate-1000/10 hover:border-cyan-500/40 rounded-2xl transition-all shadow-md">
+                      <div key={game.id} className="flex items-center justify-between p-4 bg-slate-900/80 border-2 border-slate-100/10 hover:border-cyan-500/40 rounded-2xl transition-all shadow-md">
                         <div className="flex items-center gap-3">
-                          <div className={"w-10 h-10 rounded-xl flex items-center justify-center font-extrabold shadow-inner border " + (game.winnerId === "TIE" ? "bg-slate-800 text-slate-400 border-white/5" : (game.winnerId === statsData?.personal?.userId ? "bg-green-500/20 text-green-450 border-green-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]" : "bg-red-500/20 text-red-400 border-red-500/30 shadow-[0_0_10px_rgba(244,63,94,0.2)]"))}>
+                          <div className={"w-10 h-10 rounded-xl flex items-center justify-center font-extrabold shadow-inner border " + (game.winnerId === "TIE" ? "bg-slate-800 text-slate-400 border-white/5" : (game.winnerId === statsData?.personal?.userId ? "bg-green-500/20 text-green-400 border-green-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]" : "bg-red-500/20 text-red-400 border-red-500/30 shadow-[0_0_10px_rgba(244,63,94,0.2)]"))}>
                             {game.winnerId === "TIE" ? "B" : (game.winnerId === statsData?.personal?.userId ? "G" : "M")}
                           </div>
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-white">
-                              Oyun Modu: {game.mode === "COMPUTER" ? "Yapay Zeka" : "İx Arkadaşı"}
+                              Oyun Modu: {game.mode === "COMPUTER" ? "Yapay Zeka" : "İş Arkadaşı"}
                             </span>
                             <span className="text-[9px] text-slate-400 font-medium">
                               Tarih: {new Date(game.endedAt || game.startedAt).toLocaleDateString("tr-TR")}
@@ -623,7 +623,7 @@ export default function GameLobby() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <span className={"text-xs font-black " + (game.winnerId === "TIE" ? "text-slate-400" : (game.winnerId === statsData?.personal?.userId ? "text-green-400" : "text-red-455"))}>
+                          <span className={"text-xs font-black " + (game.winnerId === "TIE" ? "text-slate-400" : (game.winnerId === statsData?.personal?.userId ? "text-green-400" : "text-red-400"))}>
                             {game.winnerId === "TIE" ? "Beraberlik" : (game.winnerId === statsData?.personal?.userId ? "Kazandınız" : "Kaybettiniz")}
                           </span>
                           <p className="text-[10px] text-slate-450 font-bold">
@@ -644,12 +644,12 @@ export default function GameLobby() {
       </div>
 
       {/* KVKK Notice footer */}
-      <div className="bg-slate-955/80 border-2 border-slate-1000/30 rounded-3xl p-6 flex items-start gap-4 shadow-lg">
+      <div className="bg-slate-955/80 border-2 border-slate-100/30 rounded-3xl p-6 flex items-start gap-4 shadow-lg">
         <ShieldCheck className="w-6 h-6 text-fuchsia-400 shrink-0 mt-0.5 animate-pulse" />
         <div className="space-y-1">
-          <h4 className="text-xs font-black text-white uppercase tracking-wider" style={{ fontFamily: "'Orbitron', sans-serif" }}>Kixisel Verilerin Korunması ve Aydınlatüma Metni</h4>
+          <h4 className="text-xs font-black text-white uppercase tracking-wider" style={{ fontFamily: "'Orbitron', sans-serif" }}>Kişisel Verilerin Korunması ve Aydınlatüma Metni</h4>
           <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
-            Bu modül, xXirket içi çalışan motivasyonunu ve etkileximi artırmak amacıyla tasarlanmıştır. Oyun oynama sıklışınız, süreleriniz ve galibiyet istatistikleriniz veritabanında saklanır. ŞŞirket adminleri tüm oyun aktivitelerini raporlayabilir. Ancak, dixer personellerin siİzin ne kadar çok oyun oynadışınıza dair dedikodu yapmalarını engellemek amacıyla, genel liderlik tablolarında isminiz maskelenerek gösterilir (rn: A*** Y***) ve detaylı oynama adetleriniz ile oyun süreleriniz dixer çalışanlar ile paylaşılümaz.
+            Bu modül, şirket içi çalışan motivasyonunu ve etkileşimi artırmak amacıyla tasarlanmıştır. Oyun oynama sıklığınız, süreleriniz ve galibiyet istatistikleriniz veritabanında saklanır. Şirket adminleri tüm oyun aktivitelerini raporlayabilir. Ancak, diğer personellerin sizin ne kadar çok oyun oynadığınıza dair dedikodu yapmalarını engellemek amacıyla, genel liderlik tablolarında isminiz maskelenerek gösterilir (örn: A*** Y***) ve detaylı oynama adetleriniz ile oyun süreleriniz diğer çalışanlar ile paylaşılmaz.
           </p>
         </div>
       </div>

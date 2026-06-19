@@ -269,7 +269,7 @@ export default function MarketplaceAdminPage() {
                       {complaints.map((c) => (
                         <tr key={c.id} className="hover:bg-slate-50/50 dark:hover:bg-white/5 transition-all">
                           <td className="py-4 px-4 font-black uppercase italic text-slate-800 dark:text-white">{c.item?.title || "Kaldırılmış İlan"}</td>
-                          <td className="py-4 px-4 font-bold text-slate-650 dark:text-slate-300">{c.reporter?.firstName} {c.reporter?.lastName}</td>
+                          <td className="py-4 px-4 font-bold text-slate-600 dark:text-slate-300">{c.reporter?.firstName} {c.reporter?.lastName}</td>
                           <td className="py-4 px-4"><span className="text-rose-500 font-semibold">{c.reason}</span></td>
                           <td className="py-4 px-4 text-slate-500 max-w-[200px] truncate">{c.note || "-"}</td>
                           <td className="py-4 px-4 text-slate-400">{format(new Date(c.createdAt), "dd.MM.yyyy HH:mm")}</td>

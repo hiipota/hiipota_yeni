@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isCompanyLevelAdmin, isSuperAdmin } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -27,10 +28,10 @@ export async function GET(req: NextRequest) {
     const botEnabled = settings.crmFollowUpBot || false;
     
     // Authorization Check
-    const isSuperAdmin = user.role === 'SUPER_ADMIN';
-    const isCompanyAdmin = user.role === 'ADMIN';
+    const isSuperAdminUser = isSuperAdmin(session);
+    const isCompanyAdminUser = isCompanyLevelAdmin(session);
     const isModuleManager = crmManagers.includes(userId);
-    const canSeeAll = isSuperAdmin || isCompanyAdmin || isModuleManager;
+    const canSeeAll = isSuperAdminUser || isCompanyAdminUser || isModuleManager;
 
     const crmLeadModel = (prisma as any).crmLead || (prisma as any).CrmLead;
     let leads: any[] = [];

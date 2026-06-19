@@ -38,7 +38,7 @@ export async function GET(req, props) {
     const params = await props.params;
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = session.user.id;
     const tenantId = session.user.tenantId;
@@ -71,7 +71,7 @@ export async function GET(req, props) {
     }
 
     if (game.player1Id !== userId && game.player2Id !== userId) {
-      return NextResponse.json({ error: "Bu oyunda yer aÖlümıyorsunuz" }, { status: 403 });
+      return NextResponse.json({ error: "Bu oyunda yer almıyorsunuz" }, { status: 403 });
     }
 
     const responseData = { ...game };
@@ -86,7 +86,7 @@ export async function GET(req, props) {
     return NextResponse.json({ success: true, game: responseData });
   } catch (error) {
     console.error("GET game error:", error);
-    return NextResponse.json({ error: "Oyun detayları yüklenirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Oyun detayları yüklenirken hata oluştu" }, { status: 500 });
   }
 }
 
@@ -95,7 +95,7 @@ export async function POST(req, props) {
     const params = await props.params;
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = session.user.id;
     const tenantId = session.user.tenantId;
@@ -113,23 +113,23 @@ export async function POST(req, props) {
     }
 
     if (game.player1Id !== userId && game.player2Id !== userId) {
-      return NextResponse.json({ error: "Bu oyunda yer aÖlümıyorsunuz" }, { status: 403 });
+      return NextResponse.json({ error: "Bu oyunda yer almıyorsunuz" }, { status: 403 });
     }
 
     const body = await req.json();
     const { secretNumber } = body;
 
     if (!secretNumber || secretNumber.length !== 4 || !/^\d{4}$/.test(secretNumber)) {
-      return NextResponse.json({ error: "Sayı 4 haneli bir rakam oÖlümalıdır" }, { status: 400 });
+      return NextResponse.json({ error: "Sayı 4 haneli bir rakam olmalıdır" }, { status: 400 });
     }
 
     if (secretNumber[0] === "0") {
-      return NextResponse.json({ error: "Sayı 0 ile baxlayamaz" }, { status: 400 });
+      return NextResponse.json({ error: "Sayı 0 ile başlayamaz" }, { status: 400 });
     }
 
     const uniqueDigits = new Set(secretNumber.split(""));
     if (uniqueDigits.size !== 4) {
-      return NextResponse.json({ error: "Sayının rakamları birbirinden farklı oÖlümalıdır" }, { status: 400 });
+      return NextResponse.json({ error: "Sayının rakamları birbirinden farklı olmalıdır" }, { status: 400 });
     }
 
     const updateData = {};
@@ -170,7 +170,7 @@ export async function POST(req, props) {
     return NextResponse.json({ success: true, game: responseData });
   } catch (error) {
     console.error("POST set number error:", error);
-    return NextResponse.json({ error: "Sayı kaydıedilirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Sayı kaydedilirken hata oluştu" }, { status: 500 });
   }
 }
 
@@ -179,7 +179,7 @@ export async function PUT(req, props) {
     const params = await props.params;
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = session.user.id;
     const tenantId = session.user.tenantId;
@@ -229,14 +229,14 @@ export async function PUT(req, props) {
     }
 
     if (!guess || guess.length !== 4 || !/^\d{4}$/.test(guess)) {
-      return NextResponse.json({ error: "Tahmin 4 haneli bir rakam oÖlümalıdır" }, { status: 400 });
+      return NextResponse.json({ error: "Tahmin 4 haneli bir rakam olmalıdır" }, { status: 400 });
     }
     if (guess[0] === "0") {
-      return NextResponse.json({ error: "Tahmin 0 ile baxlayamaz" }, { status: 400 });
+      return NextResponse.json({ error: "Tahmin 0 ile başlayamaz" }, { status: 400 });
     }
     const uniqueDigits = new Set(guess.split(""));
     if (uniqueDigits.size !== 4) {
-      return NextResponse.json({ error: "Tahminin rakamları birbirinden farklı oÖlümalıdır" }, { status: 400 });
+      return NextResponse.json({ error: "Tahminin rakamları birbirinden farklı olmalıdır" }, { status: 400 });
     }
 
     const isPlayer1 = userId === game.player1Id;
@@ -395,6 +395,6 @@ export async function PUT(req, props) {
     return NextResponse.json({ success: true, game: responseData });
   } catch (error) {
     console.error("PUT guess error:", error);
-    return NextResponse.json({ error: "Tahmin iletilirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Tahmin iletilirken hata oluştu" }, { status: 500 });
   }
 }

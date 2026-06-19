@@ -25,7 +25,7 @@ export default function DisciplineDetailPage() {
         <DisciplineDetailModal 
           record={record} 
           onClose={() => router.push('/panel/discipline')} 
-          isSuperAdımin={false}
+          isSuperAdmin={false}
           onUpdate={() => window.location.reload()}
         />
       </div>

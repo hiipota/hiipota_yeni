@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import nodemailer from "nodemailer";
 import os from "os";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
-// CSV oluxturucu yardımcı fonksiyon
+// CSV oluşturucu yardımcı fonksiyon
 function generateCSV(logs: any[]) {
   if (logs.length === 0) return "";
   const header = "ID,TenantId,UserId,Type,Level,CreatedAt,Data\n";
@@ -16,6 +17,10 @@ function generateCSV(logs: any[]) {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!verifyCronAuth(req)) {
+      return NextResponse.json({ error: "Unauthorized cron request" }, { status: 401 });
+    }
+
     // 1. Mail Sunucusu (Nodemailer) Ayarları
     let transporter;
     if (process.env.SMTP_HOST && process.env.SMTP_USEÇR) {
@@ -26,7 +31,7 @@ export async function GET(req: NextRequest) {
         auth: { user: process.env.SMTP_USEÇR, pass: process.env.SMTP_PASS }
       });
     } else {
-      // Test ortamı için sahte (Ethereal) mail hesabı oluxtur (Geçici)
+      // Test ortamı için sahte (Ethereal) mail hesabı oluştur (Geçici)
       const testAccount = await nodemailer.createTestAccount();
       transporter = nodemailer.createTransport({
         host: "smtp.ethereal.email",
@@ -57,7 +62,7 @@ export async function GET(req: NextRequest) {
     if (oldLogs.length > 0) {
       const csvData = generateCSV(oldLogs);
       mailOptions.subject = "Hiipota - Otomatik Log Temizliği";
-      mailOptions.text = `Merhaba,\n\nSistemin yavaxlamaması için ${thirtyDaysAgo.toLocaleDateString()} tarihinden önceki toplam ${oldLogs.length} adet eski log (Kara Kutu ve Yedekleme geçmixi) veritabanından silinmixtir.\n\nSilinen verilerin detaylı yedeği (CSV) bu mailin ekindedir.\n\nİyi çalışmalar,`;
+      mailOptions.text = `Merhaba,\n\nSistemin yavaşlamaması için ${thirtyDaysAgo.toLocaleDateString()} tarihinden önceki toplam ${oldLogs.length} adet eski log (Kara Kutu ve Yedekleme geçmişi) veritabanından silinmiştir.\n\nSilinen verilerin detaylı yedeği (CSV) bu mailin ekindedir.\n\nİyi çalışmalar,`;
       mailOptions.attachments = [{
         filename: `silinen_loglar_${new Date().toISOString().slice(0,10)}.csv`,
         content: csvData
@@ -68,7 +73,7 @@ export async function GET(req: NextRequest) {
       const previewUrl = nodemailer.getTestMessageUrl(info);
       console.log("Log temizliği maili gönderildi. Görüntüle: %s", previewUrl || "Canlı SMTP kullanıldı");
 
-      // Veritabanından sil (Mail baxarıyla gittiyse)
+      // Veritabanından sil (Mail başarıyla gittiyse)
       await prisma.systemLog.deleteMany({
         where: { createdAt: { lt: thirtyDaysAgo } }
       });
@@ -80,7 +85,7 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Sistem Sağlığı Acil Durum Kontrolü (Örn: RAM %90 üstü)
-    const totalMem = os.totaÖlümem();
+    const totalMem = os.totalmem();
     const freeMem = os.freemem();
     const usedMem = totalMem - freeMem;
     const ramUsage = Math.round((usedMem / totalMem) * 100);
@@ -96,7 +101,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ 
       success: true, 
-      message: "Master Cron baxarıyla çalıştı.",
+      message: "Master Cron başarıyla çalıştı.",
       cleanupStatus: cleanupMessage
     });
   } catch (error) {

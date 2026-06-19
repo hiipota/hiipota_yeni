@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,9 +10,11 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
-    const tenantId = session.user.role === "SUPER_ADMIN" ? searchParams.get("tenantId") : session.user.tenantId;
-
-    if (!tenantId) return NextResponse.json({ error: "Tenant ID gerekli" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.tenantId;
 
     const [settings, templates] = await Promise.all([
       (prisma as any).fleetSettings.findUnique({ where: { tenantId } }),
@@ -30,12 +33,13 @@ export async function PATCH(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const body = await req.json();
-    const { tenantId, settings, templates } = body;
+    const { settings, templates } = body;
 
-    // Security check
-    if (session.user.role !== "SUPER_ADMIN" && tenantId !== session.user.tenantId) {
-      return NextResponse.json({ error: "Yasak" }, { status: 403 });
+    const scope = resolveScopedTenantId(session, body.tenantId);
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
     }
+    const tenantId = scope.tenantId;
 
     if (settings) {
       await (prisma as any).fleetSettings.upsert({

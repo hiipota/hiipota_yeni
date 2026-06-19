@@ -36,7 +36,7 @@ export default function DevelopersPage() {
       });
       if(res.ok) {
         setApiKey(newKey);
-        toast.success("Yeni Gelixtirici Anahtarı Üretildi");
+        toast.success("Yeni Geliştirici Anahtarı Üretildi");
       }
     } catch(e) {}
     setLoading(false);
@@ -46,15 +46,15 @@ export default function DevelopersPage() {
     <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-          <Zap className="w-8 h-8 text-sky-600" /> Gelixtirici Araçları (API Anahtarı)
+          <Zap className="w-8 h-8 text-sky-600" /> Geliştirici Araçları (API Anahtarı)
         </h1>
-        <p className="text-slate-500 mt-2">Dış yazılımların (ERP/Muhasebe) Hiipota'ya güvenli eriximi için gereken gizli anahtar.</p>
+        <p className="text-slate-500 mt-2">Dış yazılımların (ERP/Muhasebe) Hiipota'ya güvenli erişimi için gereken gizli anahtar.</p>
       </div>
 
       <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
         <div className="bg-sky-50 border border-sky-100 p-4 rounded-xl">
           <p className="text-sm text-sky-900 leading-relaxed">
-            <strong>DIŞ YAZILIM BAĞLANTISI (API):</strong> Eğer muhasebe (Logo, Mikro vb.) veya kendi iç ERP yazılımınızı bizim sistemimize bağlamak isterseniz, axağıdaki "Yeni Anahtar Üret" butonuna basın. Çıkan şifreyi kendi yazılımcılarınıza verin, bu şifre onların bizimle güvenli veri alışverixi yapmasını sağlayacaktır.
+            <strong>DIŞ YAZILIM BAĞLANTISI (API):</strong> Eğer muhasebe (Logo, Mikro vb.) veya kendi iç ERP yazılımınızı bizim sistemimize bağlamak isterseniz, aşağıdaki "Yeni Anahtar Üret" butonuna basın. Çıkan şifreyi kendi yazılımcılarınıza verin, bu şifre onların bizimle güvenli veri alışverişi yapmasını sağlayacaktır.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export default function DevelopersPage() {
             <input 
               type="text" 
               readOnly
-              value={apiKey || "Henüz anahtar üretiÖlümemiş"}
+              value={apiKey || "Henüz anahtar üretilmemiş"}
               className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none font-mono text-sm"
             />
             <button 

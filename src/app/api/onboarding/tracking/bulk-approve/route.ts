@@ -3,11 +3,18 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = session.user as any;
+    if (!MANAGE_ROLES.includes(user.role)) {
+      return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
     }
 
     const { employeeId, documents } = await req.json(); // documents: { docId: string, isCustom: boolean }[]
@@ -18,6 +25,10 @@ export async function POST(req: Request) {
     const employee = await (prisma as any).employee.findUnique({ where: { id: employeeId } });
     if (!employee) {
       return NextResponse.json({ error: "Employee not found" }, { status: 404 });
+    }
+
+    if (user.role !== "SUPER_ADMIN" && employee.tenantId !== user.tenantId) {
+      return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
     }
 
     for (const doc of documents) {

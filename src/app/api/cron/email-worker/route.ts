@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
 // Günlük limitli ve gruplanmış e-posta gönderimi
 export async function POST(req: NextRequest) {
-  // CRON güvenlik kontrolü (örneğin Authorization header veya Vercel CRON secret)
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET || "cron_secret"}`) {
-    // Geliştirme ortamında serbest bırakılabilir veya secret eklenebilir
-    // return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
+  if (!verifyCronAuth(req)) {
+    return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
 
   const todayStart = new Date();

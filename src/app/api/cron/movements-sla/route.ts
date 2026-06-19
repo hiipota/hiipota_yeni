@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
-export async function GET() {
+export async function GET(req: Request) {
+  if (!verifyCronAuth(req)) {
+    return NextResponse.json({ error: "Unauthorized cron request" }, { status: 401 });
+  }
+
   // 3 Günden fazla bekleyen görevleri bul
   const threeDaysAgo = new Date();
   threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);

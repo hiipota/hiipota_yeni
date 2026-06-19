@@ -235,23 +235,6 @@ export default function NotificationBell() {
              <button className="text-[10px] font-black text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all tracking-[0.2em] uppercase italic flex items-center justify-center gap-2 mx-auto">
                 TÜM BİLDİRİMLERİ YÖNET <ExternalLink className="w-3 h-3" />
              </button>
-             <button 
-               onClick={async (e) => {
-                 e.stopPropagation();
-                 try {
-                   const res = await fetch("/api/notifications/simulate");
-                   if (res.ok) {
-                     toast.success("Simülasyon bildirimleri oluşturuldu!");
-                     fetchNotifications();
-                   }
-                 } catch (err) {
-                   toast.error("Simülasyon başarısız.");
-                 }
-               }}
-               className="text-[9px] font-black text-indigo-400 hover:text-indigo-600 transition-all uppercase italic"
-             >
-               [ TEST AMAÇLI BİLDİRİM SİMÜLE ET ]
-             </button>
           </div>
         </div>
       )}

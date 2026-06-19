@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { validateIBAN } from "@/lib/validations";
 import { X, Save, Loader2, Landmark, User, CreditCard, Calendar, ShieldCheck, Building2 } from "lucide-react";
+import TenantSelector from "@/components/TenantSelector";
 
 interface Employee { id: string; firstName: string; lastName: string; }
 interface Tenant { id: string; name: string; }
@@ -60,11 +61,15 @@ export function AddAccountModal({ onClose, onSuccess, isSuperAdmin }: { onClose:
           {isSuperAdmin && (
             <div>
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Şirket</label>
-              <select required value={form.tenantId} onChange={e => setForm({...form, tenantId: e.target.value})}
-                className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm focus:border-blue-500 outline-none transition-all">
-                <option value="">Şirket seçin...</option>
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={form.tenantId || null}
+                onSelect={(id) => setForm({ ...form, tenantId: id || "", employeeId: "" })}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+                fullWidth
+              />
             </div>
           )}
 
@@ -141,11 +146,15 @@ export function AddCardModal({ onClose, onSuccess, isSuperAdmin }: { onClose: ()
           {isSuperAdmin && (
             <div>
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Şirket</label>
-              <select required value={form.tenantId} onChange={e => setForm({...form, tenantId: e.target.value})}
-                className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm focus:border-slate-900 outline-none transition-all">
-                <option value="">Şirket seçin...</option>
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              <TenantSelector
+                variant="light"
+                tenants={tenants}
+                selectedTenantId={form.tenantId || null}
+                onSelect={(id) => setForm({ ...form, tenantId: id || "" })}
+                showAllOption={false}
+                placeholder="Şirket seçin..."
+                fullWidth
+              />
             </div>
           )}
 

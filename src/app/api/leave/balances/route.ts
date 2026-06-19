@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+import { isSuperAdmin as checkSuperAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -11,8 +13,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const tenantId = session.user.tenantId;
     const role = session.user.role;
-    const isSuperAdmin = role === "SUPER_ADMIN" || (role === "ADMIN" && !tenantId);
-    const targetTenantId = searchParams.get("tenantId") || undefined;
+    const isSuperAdmin = checkSuperAdmin(session);
+    const requestedTenantId = searchParams.get("tenantId");
     
     const page = parseInt(searchParams.get("page") ?? "1");
     const limit = parseInt(searchParams.get("limit") ?? "20");
@@ -20,9 +22,13 @@ export async function GET(req: NextRequest) {
 
     let where: any = { year };
     if (isSuperAdmin) {
-      if (targetTenantId) where.tenantId = targetTenantId;
+      if (requestedTenantId && requestedTenantId !== "all") where.tenantId = requestedTenantId;
     } else {
-      where.tenantId = tenantId;
+      const scope = resolveScopedTenantId(session, requestedTenantId);
+      if (!scope.ok) {
+        return NextResponse.json({ error: scope.error }, { status: scope.status });
+      }
+      where.tenantId = scope.tenantId;
     }
 
     const [balances, total] = await Promise.all([

@@ -21,7 +21,7 @@ export default async function WhistleblowingPage({ params }: { params: { company
       <div className="w-full max-w-3xl">
         <div className="mb-8 text-center">
           {tenant.logoUrl ? (
-            <img src={tenant.logoUrl} alt="ŞŞirket Logosu" className="h-16 mx-auto mb-4" />
+            <img src={tenant.logoUrl} alt="Şirket Logosu" className="h-16 mx-auto mb-4" />
           ) : (
             <div className="w-16 h-16 bg-slate-800 rounded-2xl mx-auto mb-4 flex items-center justify-center text-white font-black text-2xl">
               {tenant.name.charAt(0)}

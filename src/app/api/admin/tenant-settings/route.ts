@@ -41,7 +41,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Tenant ID bulunamadı" }, { status: 400 });
   }
 
-  if (session.user.role !== "COMPANY_ADMIN" && session.user.role !== "SUPER_ADMIN") {
+  const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
+  if (!MANAGE_ROLES.includes(session.user.role)) {
     return NextResponse.json({ error: "Sadece yöneticiler ayarları değiştirebilir" }, { status: 403 });
   }
 

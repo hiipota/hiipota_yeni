@@ -7,16 +7,16 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const role = (session.user as any).role;
     if (role !== "SUPER_ADMIN" && role !== "COMPANY_ADMIN" && role !== "HR_ADMIN") {
-      return NextResponse.json({ error: "Bu ixlem için yetkiniz yok" }, { status: 403 });
+      return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
     }
     const tenantId = (session.user as any).tenantId;
 
     if (!tenantId) {
-      return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     }
 
     const games = await prisma.game.findMany({
@@ -69,6 +69,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("GET admin report error:", error);
-    return NextResponse.json({ error: "Rapor yüklenirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "Rapor yüklenirken hata oluştu" }, { status: 500 });
   }
 }

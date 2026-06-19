@@ -24,13 +24,13 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session || !session.user) {
-      return NextResponse.json({ error: "Yetkisiz erixim" }, { status: 401 });
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
     const userId = (session.user as any).id;
     const tenantId = (session.user as any).tenantId;
 
     if (!tenantId) {
-      return NextResponse.json({ error: "ŞŞirket bilgisi bulunamadı" }, { status: 400 });
+      return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
     }
 
     const allFinishedGames = await prisma.game.findMany({
@@ -192,7 +192,7 @@ export async function GET(req: NextRequest) {
       .sort((a, b) => b.wins - a.wins)
       .slice(0, 10);
 
-    const yeniÖlümezler = allStats
+    const yenilmezler = allStats
       .filter(s => s.total >= 3)
       .map(s => {
         const u = userMap.get(s.id);
@@ -237,11 +237,11 @@ export async function GET(req: NextRequest) {
       leaderboards: {
         zihinBukuculer,
         ustaTahminciler,
-        yeniÖlümezler
+        yenilmezler
       }
     });
   } catch (error) {
     console.error("GET stats error:", error);
-    return NextResponse.json({ error: "İstatistikler yüklenirken hata oluxtu" }, { status: 500 });
+    return NextResponse.json({ error: "İstatistikler yüklenirken hata oluştu" }, { status: 500 });
   }
 }

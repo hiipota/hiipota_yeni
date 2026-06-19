@@ -5,7 +5,7 @@ import { useSession, signOut } from "next-auth/react";
 import { 
   LogOut, User as UserIcon, Search, Lock, ChevronDown, 
   Menu, PieChart, ClipboardList, ShieldCheck, 
-  Activity, Settings, Users, Building2, Shield, Bug 
+  Activity, Settings, Users, Building2, Shield, Bug, MoreHorizontal
 } from "lucide-react";
 import Link from "next/link";
 import { clsx } from "clsx";
@@ -28,8 +28,10 @@ export default function Header() {
 
   const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const reportsMenuRef = useRef<HTMLDivElement>(null);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const mobileNavRef = useRef<HTMLDivElement>(null);
   const reportsTimeoutRef = useRef<any>(null);
   const settingsTimeoutRef = useRef<any>(null);
 
@@ -62,6 +64,18 @@ export default function Header() {
       }, 150);
     }
   };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (mobileNavRef.current && !mobileNavRef.current.contains(e.target as Node)) {
+        setIsMobileNavOpen(false);
+      }
+    };
+    if (isMobileNavOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isMobileNavOpen]);
 
   useEffect(() => {
     return () => {
@@ -175,10 +189,13 @@ export default function Header() {
   const isHRAdmin = (session?.user as any)?.role === "HR_ADMIN";
 
   const userPermissions = (session?.user as any)?.permissions ? JSON.parse((session?.user as any).permissions) : [];
-  const authorizedModules = (session?.user as any)?.authorizedModules || [];
+  const authorizedModules = Array.isArray((session?.user as any)?.authorizedModules)
+    ? (session?.user as any).authorizedModules
+    : [];
   const hasPermission = (p: string, moduleId?: string) => 
     isSuperAdmin || 
     isCompanyAdmin || 
+    isHRAdmin ||
     userPermissions.includes(p) || 
     (moduleId && authorizedModules.includes(moduleId));
 
@@ -212,6 +229,55 @@ export default function Header() {
           <button onClick={toggleMobileSidebar} className="h-8 w-8 sm:h-10 sm:w-10 flex items-center justify-center rounded-lg sm:rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 md:hidden transition-colors shrink-0">
             <Menu className="w-5 h-5" />
           </button>
+
+          {(reportsItems.length > 0 || settingsItems.length > 0) && (
+            <div className="relative md:hidden shrink-0" ref={mobileNavRef}>
+              <button
+                type="button"
+                onClick={() => setIsMobileNavOpen((prev) => !prev)}
+                className="h-8 w-8 sm:h-10 sm:w-10 flex items-center justify-center rounded-lg sm:rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition-colors"
+                aria-label="Raporlar ve ayarlar"
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </button>
+              {isMobileNavOpen && (
+                <div className="absolute top-[calc(100%+0.35rem)] left-0 w-60 max-h-[70vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-xl rounded-2xl py-2 z-50">
+                  {reportsItems.length > 0 && (
+                    <>
+                      <p className="px-4 py-1.5 text-[9px] font-bold text-slate-400 uppercase tracking-wider">Raporlar</p>
+                      {reportsItems.map((item, idx) => (
+                        <Link
+                          key={`report-${idx}`}
+                          href={item.href}
+                          onClick={() => setIsMobileNavOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-indigo-600 transition-colors"
+                        >
+                          <item.icon className="w-4 h-4 shrink-0 opacity-60" />
+                          <span>{item.name}</span>
+                        </Link>
+                      ))}
+                    </>
+                  )}
+                  {settingsItems.length > 0 && (
+                    <>
+                      <p className="px-4 py-1.5 mt-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider border-t border-slate-100 dark:border-white/5">Ayarlar</p>
+                      {settingsItems.map((item, idx) => (
+                        <Link
+                          key={`settings-${idx}`}
+                          href={item.href}
+                          onClick={() => setIsMobileNavOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-indigo-600 transition-colors"
+                        >
+                          <item.icon className="w-4 h-4 shrink-0 opacity-60" />
+                          <span>{item.name}</span>
+                        </Link>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center scale-90 sm:scale-100 origin-left">
             <IdleTimer />
@@ -304,13 +370,21 @@ export default function Header() {
 
           <div className="hidden lg:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
 
-          <div className="hidden sm:flex items-center h-full gap-0">
+          <div className="flex md:hidden items-center h-full gap-0">
             <LanguageToggle />
             <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
             <ThemeToggle />
           </div>
 
-          <div className="hidden sm:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+          <div className="hidden md:flex items-center h-full gap-0">
+            <LanguageToggle />
+            <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+            <ThemeToggle />
+          </div>
+
+          <div className="md:hidden w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
+
+          <div className="hidden md:block w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" />
 
           <div className="flex items-center h-full">
             <NotificationBell />

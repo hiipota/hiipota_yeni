@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendMail, fleetReminderTemplate } from "@/lib/mailer";
+import { verifyCronAuth } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
-    // Cron güvenliği için API Key kontrolü yapılabilir (İsteğe bağlı)
-    // const authHeader = req.headers.get('authorization');
-    // if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Unauthorized', { status: 401 });
+    if (!verifyCronAuth(req)) {
+      return NextResponse.json({ error: "Unauthorized cron request" }, { status: 401 });
+    }
 
     const now = new Date();
     const thirtyDaysLater = new Date();

@@ -306,19 +306,19 @@ export default function ExpensesListView({
               {(expense.kmValue || expense.isPolicyViolation || expense.ccLastFour) && (
                 <div className="mt-3 flex flex-wrap gap-2 animate-in fade-in duration-500">
                    {expense.kmValue && (
-                     <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-600 rounded-full border border-blue-100">
+                     <div className="flex items-center gap-2 px-2.5 py-0.5 bg-blue-50 text-blue-600 rounded-md border border-blue-100">
                         <Car className="w-3 h-3" />
                         <span className="text-[9px] font-black uppercase">{expense.kmValue} KM {expense.vehiclePlate ? `(${expense.vehiclePlate})` : ''}</span>
                      </div>
                    )}
                    {expense.ccLastFour && (
-                     <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-full border border-slate-100">
+                     <div className="flex items-center gap-2 px-2.5 py-0.5 bg-slate-50 text-slate-600 rounded-md border border-slate-100">
                         <CreditCard className="w-3 h-3" />
                         <span className="text-[9px] font-black uppercase">Kart Sonu: ****{expense.ccLastFour}</span>
                      </div>
                    )}
                    {expense.isPolicyViolation && (
-                     <div className="flex items-center gap-2 px-3 py-1 bg-red-50 text-red-600 rounded-full border border-red-100 animate-pulse">
+                     <div className="flex items-center gap-2 px-2.5 py-0.5 bg-red-50 text-red-600 rounded-md border border-red-100 animate-pulse">
                         <AlertTriangle className="w-3 h-3" />
                         <span className="text-[9px] font-black uppercase">POLİTİKA İHLALİ: {expense.violationNote}</span>
                      </div>
@@ -327,16 +327,18 @@ export default function ExpensesListView({
               )}
 
               {expense.showMap && expense.latitude && (
-                <div className="mt-4 rounded-[1.5rem] overflow-hidden border-2 border-slate-50 h-[250px] animate-in zoom-in-95 duration-500">
-                  <iframe
-                    width="100%"
-                    height="100%"
-                    frameBorder="0"
-                    style={{ border: 0 }}
-                    src={`https://maps.google.com/maps?q=${expense.latitude},${expense.longitude}&t=k&z=15&ie=UTF8&iwloc=&output=embed`}
-                    allowFullScreen
-                    title={`Harcama Konumu: ${expense.title}`}
-                    ></iframe>
+                <div className="mt-4 bg-white rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-500">
+                  <div className="rounded-[1.5rem] overflow-hidden border-2 border-slate-50 h-[250px]">
+                    <iframe
+                      width="100%"
+                      height="100%"
+                      frameBorder="0"
+                      style={{ border: 0 }}
+                      src={`https://maps.google.com/maps?q=${expense.latitude},${expense.longitude}&t=k&z=15&ie=UTF8&iwloc=&output=embed`}
+                      allowFullScreen
+                      title={`Harcama Konumu: ${expense.title}`}
+                      ></iframe>
+                  </div>
                 </div>
               )}
             </div>

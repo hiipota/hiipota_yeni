@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { 
   BarChart3, FileText, TrendingUp, AlertTriangle, Wallet, Users, Calendar, 
   Loader2, RefreshCw, ChevronLeft, Download, Filter, Building2,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { clsx } from "clsx";
+import TenantSelector from "@/components/TenantSelector";
 
 const MONTHS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const RISK_COLORS: Record<string, string> = {
@@ -19,6 +21,7 @@ const RISK_COLORS: Record<string, string> = {
 
 export default function LeaveReportsPage() {
   const { data: session } = useSession();
+  const searchParams = useSearchParams();
   const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
   const isManager = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"].includes(session?.user?.role ?? "");
   const year = new Date().getFullYear();
@@ -26,16 +29,13 @@ export default function LeaveReportsPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "financial" | "trends" | "legal">("overview");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [tenants, setTenants] = useState<any[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState<string>("");
 
-  const fetchTenants = async () => {
+  useEffect(() => {
     if (isSuperAdmin) {
-      const res = await fetch("/api/admin/tenants");
-      const d = await res.json();
-      setTenants(d.tenants || []);
+      setSelectedTenantId(searchParams.get("tenantId") ?? "");
     }
-  };
+  }, [searchParams, isSuperAdmin]);
 
   const fetchReport = async (type: string, tId?: string) => {
     setLoading(true);
@@ -52,10 +52,6 @@ export default function LeaveReportsPage() {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (isSuperAdmin) fetchTenants();
-  }, [isSuperAdmin]);
 
   useEffect(() => {
     if (isManager) {
@@ -128,17 +124,13 @@ export default function LeaveReportsPage() {
 
         <div className="flex items-center gap-3">
           {isSuperAdmin && (
-            <div className="relative group">
-              <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
-              <select 
-                value={selectedTenantId}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
-                className="pl-11 pr-10 py-3.5 bg-white dark:bg-slate-800 border border-slate-100 dark:border-white/5 rounded-2xl text-[10px] font-black uppercase italic tracking-wider text-slate-700 dark:text-slate-200 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/50 transition-all appearance-none cursor-pointer shadow-sm min-w-[200px]"
-              >
-                <option value="">TÜM ŞİRKETLER</option>
-                {tenants.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
+            <TenantSelector
+              variant="dark"
+              selectedTenantId={selectedTenantId || null}
+              onSelect={(id) => setSelectedTenantId(id ?? "")}
+              syncToUrl
+              allLabel="Tüm Şirketler"
+            />
           )}
 
           <button 

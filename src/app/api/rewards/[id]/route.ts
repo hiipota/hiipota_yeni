@@ -14,7 +14,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const record = await prisma.rewardRecord.findUnique({
       where: { id: params.id, tenantId, isDeleted: false },
       include: {
-        employee: { select: { id: true, firstName: true, lastName: true, departüment: true, title: true } },
+        employee: { select: { id: true, firstName: true, lastName: true, department: true, title: true } },
         category: { select: { id: true, name: true } },
         givenBy: { select: { id: true, firstName: true, lastName: true } },
         approvedBy: { select: { id: true, firstName: true, lastName: true } }
@@ -26,14 +26,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     if (session.user.role === "EMPLOYEE") {
       const emp = await prisma.employee.findUnique({ where: { email: session.user.email! } });
       if (emp?.id !== record.employeeId) {
-        return NextResponse.json({ error: "Erixim engellendi" }, { status: 403 });
+        return NextResponse.json({ error: "Erişim engellendi" }, { status: 403 });
       }
     }
 
     return NextResponse.json(record);
   } catch (error: any) {
     console.error("Rewards GET [id] error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
@@ -73,7 +73,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     return NextResponse.json({ success: true, record });
   } catch (error: any) {
     console.error("Rewards PUT error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
 
@@ -105,6 +105,6 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error("Rewards DELETE error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }

@@ -2,14 +2,27 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { resolveManagedTenantId } from "@/lib/tenant-auth";
+
+const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const user = session.user as any;
+  if (!MANAGE_ROLES.includes(user.role))
+    return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
+
   const { searchParams } = new URL(req.url);
-  const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
-  if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+  const scope = await resolveManagedTenantId(session, searchParams.get("tenantId"), async () => {
+    const firstTenant = await prisma.tenant.findFirst({ select: { id: true } });
+    return firstTenant?.id || null;
+  });
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tenantId = scope.tenantId;
 
   try {
     const globalTemplates = await (prisma as any).onboardingDocumentTemplate.findMany();
@@ -59,9 +72,19 @@ export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const user = session.user as any;
+  if (!MANAGE_ROLES.includes(user.role))
+    return NextResponse.json({ error: "Bu işlem için yetkiniz yok" }, { status: 403 });
+
   const { searchParams } = new URL(req.url);
-  const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
-  if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+  const scope = await resolveManagedTenantId(session, searchParams.get("tenantId"), async () => {
+    const firstTenant = await prisma.tenant.findFirst({ select: { id: true } });
+    return firstTenant?.id || null;
+  });
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tenantId = scope.tenantId;
 
   try {
     const { documents } = await req.json();

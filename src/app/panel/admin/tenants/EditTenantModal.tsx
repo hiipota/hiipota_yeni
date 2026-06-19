@@ -4,7 +4,7 @@ import { X, Globe, Wand2, Save, Shield, Plus, Trash2 } from "lucide-react";
 
 export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
   let initialSettings = {};
-  try { initialSettings = JSON.pçaxrısıe(tenant.settingsJson || "{}"); } catch(e){}
+  try { initialSettings = JSON.parse(tenant.settingsJson || "{}"); } catch(e){}
 
   const [customDomain, setCustomDomain] = useState(initialSettings.customDomain || "");
   const [onboardingType, setOnboardingType] = useState(initialSettings.onboardingType || "basic");
@@ -30,7 +30,7 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
       <div className="bg-white rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95">
         <div className="p-6 border-b border-slate-100 flex justify-between items-center">
           <div>
-            <h3 className="text-xl font-bold text-slate-800">ŞŞirket özellikleri</h3>
+            <h3 className="text-xl font-bold text-slate-800">Şirket Özellikleri</h3>
             <p className="text-xs text-slate-500">{tenant.name}</p>
           </div>
           <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"><X className="w-5 h-5"/></button>
@@ -39,18 +39,18 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
         <div className="p-6 space-y-6">
           <div className="space-y-3">
             <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-slate-1000" /> özel Alan Adıı (White-Labeling)
+              <Globe className="w-4 h-4 text-slate-100" /> Özel Alan Adı (White-Labeling)
             </label>
             <input 
               type="text" 
               value={customDomain} 
               onChange={e => setCustomDomain(e.target.value)} 
-              placeholder="rn: ik.musteri.com" 
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-slate-1000 outline-none transition-all"
+              placeholder="örn: ik.musteri.com" 
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-slate-100 outline-none transition-all"
             />
             <div className="bg-slate-100/50 border border-slate-200 rounded-xl p-3">
               <p className="text-xs text-slate-800/80 leading-relaxed">
-                <strong>ZEL ALAN ADI:</strong> Exer bu kutu box bırakılırsa, xXirket sisteme vçaxrısıayılan olarak 'hiipota.com' üzerinden giriş yapar. Müşteriniz Premium ise ve yazılıma kendi web sitesi üzerinden girmek istiyorsa adresi buraya yazın.
+                <strong>ÖZEL ALAN ADI:</strong> Eğer bu kutu box bırakılırsa, şirket sisteme varsayılan olarak 'hiipota.com' üzerinden giriş yapar. Müşteriniz Premium ise ve yazılıma kendi web sitesi üzerinden girmek istiyorsa adresi buraya yazın.
               </p>
             </div>
           </div>
@@ -66,11 +66,11 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
             >
               <option value="none">Sessiz Çalış (Animasyon Yok)</option>
               <option value="basic">Sadece Baloncuklu Rehber</option>
-              <option value="full">Adıım Adıım Tam Tur</option>
+              <option value="full">Adım Adım Tam Tur</option>
             </select>
             <div className="bg-purple-50/50 border border-purple-100 rounded-xl p-3">
               <p className="text-xs text-purple-800/80 leading-relaxed">
-                <strong>EĞİTİM ANİMASYONU:</strong> Bu xXirket sisteme ilk kez giriş yaptışında karşısına çıkacak rehber tipini seçin.
+                <strong>EĞİTİM ANİMASYONU:</strong> Bu şirket sisteme ilk kez giriş yaptığında karşısına çıkacak rehber tipini seçin.
               </p>
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
           <div className="space-y-3 pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-green-500" /> özel Rol Yöneticisi (Dinamik Yetkiler)
+                <Shield className="w-4 h-4 text-green-500" /> Özel Rol Yöneticisi (Dinamik Yetkiler)
               </label>
               <button 
                 onClick={() => setCustomRoles([...customRoles, { id: "role_"+Date.now(), name: "Yeni Rol", permissions: [] }])}
@@ -90,7 +90,7 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
             </div>
             
             {customRoles.length === 0 && (
-              <p className="text-xs text-slate-400 italic">Henüz öözel bir rol tanımlanmamış. ŞŞirket standart yetkileri (Adımin, İK, Personel) kullanıyor.</p>
+              <p className="text-xs text-slate-400 italic">Henüz özel bir rol tanımlanmamış. Şirket standart yetkileri (Admin, İK, Personel) kullanıyor.</p>
             )}
 
             <div className="space-y-3 max-h-48 overflow-y-auto pr-2">
@@ -107,7 +107,7 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
                       newR[idx].name = e.target.value;
                       setCustomRoles(newR);
                     }}
-                    placeholder="Rol Adıı (rn: Finans)"
+                    placeholder="Rol Adı (örn: Finans)"
                     className="w-full text-sm font-bold bg-transparent border-b border-slate-200 focus:border-green-500 outline-none pb-1 pr-6"
                   />
                   <div className="flex flex-wrap gap-2 mt-1">
@@ -137,7 +137,7 @@ export default function EditTenantModal({ tenant, onClose, onSuccess }: any) {
             </div>
             <div className="bg-green-50/50 border border-green-100 rounded-xl p-3">
               <p className="text-xs text-green-800/80 leading-relaxed">
-                <strong>DİNAMİK ROLLER:</strong> Büyük holdingler standart yetkiler yerine departümana öözel (Sadece Masraf Gören) roller isteyebilir. Buradan oluxturduxunuz rolleri, xXirket kendi içindeki personeli eklerken yetki listesinde görecektir.
+                <strong>DİNAMİK ROLLER:</strong> Büyük holdingler standart yetkiler yerine departmana özel (Sadece Masraf Gören) roller isteyebilir. Buradan oluşturduğunuz rolleri, şirket kendi içindeki personeli eklerken yetki listesinde görecektir.
               </p>
             </div>
           </div>

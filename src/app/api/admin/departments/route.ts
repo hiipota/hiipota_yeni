@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,9 +10,11 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const tenantId = searchParams.get("tenantId") || session.user.tenantId;
-
-    if (!tenantId) return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.tenantId;
 
     let departments = await prisma.department.findMany({
       where: { tenantId, isActive: true },
@@ -40,14 +43,19 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"].includes(session.user.role)) {
+    const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
+    if (!session || !MANAGE_ROLES.includes(session.user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
-    const tenantId = body.tenantId || session.user.tenantId;
+    const scope = resolveScopedTenantId(session, body.tenantId);
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
+    }
+    const tenantId = scope.tenantId;
 
-    if (!tenantId || !body.name) {
+    if (!body.name) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -71,7 +79,8 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"].includes(session.user.role)) {
+    const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN"];
+    if (!session || !MANAGE_ROLES.includes(session.user.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

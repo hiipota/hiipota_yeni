@@ -14,7 +14,7 @@ const STEPS = [
   {
     targetId: "global-search-btn",
     title: "Global Arama (Ctrl+K)",
-    description: "Aradığınız bir personeli, dokümanı veya menüyü hızlıca buÖlümak için arama çubuğunu kullanın.",
+    description: "Aradığınız bir personeli, dokümanı veya menüyü hızlıca bulmayak için arama çubuğunu kullanın.",
     position: "bottom-left"
   },
   {
@@ -107,7 +107,7 @@ export default function ProductTour() {
       {/* Target Highlight */}
       {targetRect && (
         <div 
-          className="fixed z-[101] border-4 border-slate-1000 rounded-2xl pointer-events-none transition-all duration-500 ease-in-out shadow-[0_0_0_4px_rgba(99,102,241,0.2)]"
+          className="fixed z-[101] border-4 border-slate-100 rounded-2xl pointer-events-none transition-all duration-500 ease-in-out shadow-[0_0_0_4px_rgba(99,102,241,0.2)]"
           style={{
             top: targetRect.top - 8,
             left: targetRect.left - 8,
@@ -124,8 +124,8 @@ export default function ProductTour() {
           style={getTooltipStyle()}
         >
           <div className="flex justify-between items-start mb-2">
-            <span className="text-[10px] font-black uppercase italic tracking-widest text-slate-800 bg-slate-100 dark:bg-slate-1000/10 px-2 py-1 rounded-lg">
-              Adıım {currentStep + 1} / {STEPS.length}
+            <span className="text-[10px] font-black uppercase italic tracking-widest text-slate-800 bg-slate-100 dark:bg-slate-100/10 px-2 py-1 rounded-lg">
+              Adım {currentStep + 1} / {STEPS.length}
             </span>
             <button onClick={handleClose} className="text-slate-400 hover:text-red-500 transition-colors">
               <X className="w-4 h-4" />
@@ -148,7 +148,7 @@ export default function ProductTour() {
             
             <button 
               onClick={handleNext}
-              className="flex items-center gap-1 bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-black uppercase italic hover:bg-slate-1000 transition-colors shadow-lg shadow-slate-1000/20"
+              className="flex items-center gap-1 bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-black uppercase italic hover:bg-slate-100 transition-colors shadow-lg shadow-slate-100/20"
             >
               {currentStep === STEPS.length - 1 ? (
                 <>Bitir <Check className="w-3.5 h-3.5" /></>

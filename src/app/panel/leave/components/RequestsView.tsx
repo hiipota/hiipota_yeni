@@ -8,11 +8,12 @@ import DynamicTable from "@/components/DynamicTable";
 import LeaveCalendar from "./LeaveCalendar";
 
 interface Props {
+  tenantId?: string;
   onOpenDetail: (id: string) => void;
   onNew: () => void;
 }
 
-export default function RequestsView({ onOpenDetail, onNew }: Props) {
+export default function RequestsView({ tenantId, onOpenDetail, onNew }: Props) {
   const { data: session } = useSession();
   const [viewMode, setViewMode] = useState<"table" | "calendar">("table");
   const [requestTab, setRequestTab] = useState<"MINE" | "APPROVALS">("MINE");
@@ -76,15 +77,42 @@ export default function RequestsView({ onOpenDetail, onNew }: Props) {
          </div>
       )},
       { key: "totalDays", label: "SÜRE", width: "80px", render: (val: any) => <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded-lg uppercase italic">{val} GÜN</span> },
-      { key: "status", label: "DURUM", width: "120px", render: (val: any) => (
-        <span className={clsx("px-2.5 py-1 rounded-lg text-[9px] font-black uppercase italic inline-flex items-center gap-1", 
-          val === "APPROVED" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10" : 
-          val === "REJECTED" ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10" : 
-          val === "CANCELLED" ? "bg-slate-100 text-slate-600 dark:bg-slate-800" :
-          "bg-amber-50 text-amber-600 dark:bg-amber-500/10")}>
-          {val === "APPROVED" ? "ONAYLANDI" : val === "REJECTED" ? "REDDEDİLDİ" : val === "CANCELLED" ? "İPTAL EDİLDİ" : "BEKLİYOR"}
-        </span>
-      )}
+      { key: "status", label: "DURUM", width: "160px", render: (val: any, row: any) => {
+        if (val === "PENDING" && row.approvals && row.approvals.length > 0) {
+          const pendingApproval = row.approvals.find((a: any) => a.status === "PENDING");
+          if (pendingApproval) {
+            let roleName = "Yönetici";
+            if (pendingApproval.approverOrder === 2) roleName = "İK";
+            if (pendingApproval.approverOrder === 3) roleName = "Şirket Sahibi";
+            
+            return (
+              <div className="flex flex-col gap-1.5 w-full">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-md text-[9px] font-black uppercase italic bg-amber-50 text-amber-600 dark:bg-amber-500/10">
+                    BEKLİYOR
+                  </span>
+                  <span className="text-[9px] text-slate-500 font-medium">Sıra: <b className="text-amber-600">{roleName}</b></span>
+                </div>
+                <div className="flex gap-1 w-full">
+                  {row.approvals.map((a: any, idx: number) => (
+                    <div key={a.id} className={clsx("h-1.5 flex-1 rounded-full", a.status === "APPROVED" ? "bg-emerald-500" : a.status === "PENDING" ? "bg-amber-400 animate-pulse" : a.status === "REJECTED" ? "bg-rose-500" : "bg-slate-200 dark:bg-slate-700")} title={`Adım ${idx + 1}: ${a.status}`} />
+                  ))}
+                </div>
+              </div>
+            )
+          }
+        }
+        
+        return (
+          <span className={clsx("px-2.5 py-1 rounded-lg text-[9px] font-black uppercase italic inline-flex items-center gap-1", 
+            val === "APPROVED" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10" : 
+            val === "REJECTED" ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10" : 
+            val === "CANCELLED" ? "bg-slate-100 text-slate-600 dark:bg-slate-800" :
+            "bg-amber-50 text-amber-600 dark:bg-amber-500/10")}>
+            {val === "APPROVED" ? "ONAYLANDI" : val === "REJECTED" ? "REDDEDİLDİ" : val === "CANCELLED" ? "İPTAL EDİLDİ" : "BEKLİYOR"}
+          </span>
+        )
+      }}
     ];
 
     if (requestTab === "APPROVALS" && !isEmployee) {
@@ -167,7 +195,7 @@ export default function RequestsView({ onOpenDetail, onNew }: Props) {
             apiEndpoint="/api/leave/requests"
             tableName="leave_requests"
             refreshKey={refreshKey}
-            extraParams={{ search, type: requestTab }}
+            extraParams={{ search, type: requestTab, tenantId }}
             columns={getColumns()}
             onEdit={(row) => onOpenDetail(row.id)}
           />

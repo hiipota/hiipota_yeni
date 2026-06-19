@@ -65,9 +65,7 @@ export async function POST(req: NextRequest) {
     const tenantId = (session.user as any).tenantId;
     const userId = (session.user as any).id;
 
-    const isModulePermission = await prisma.modulePermission.findFirst({
-      where: { tenantId, userId, module: "EXAMS" }
-    });
+    const isModulePermission = (tenantId ? await prisma.modulePermission.findFirst({ where: { tenantId, userId, module: "EXAMS" } }) : null);
 
     const isAuthorized = userRole === "SUPER_ADMIN" || userRole === "COMPANY_ADMIN" || isModulePermission;
     if (!isAuthorized) {
@@ -95,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     const qr = await prisma.examQrCode.create({
       data: {
-        tenantId: targetTenantId,
+        tenantId: targetTenantId || undefined,
         token,
         expiresAt
       }

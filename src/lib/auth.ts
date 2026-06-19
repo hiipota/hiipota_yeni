@@ -5,7 +5,54 @@ import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { logActivity } from "./activity";
 
+import { resolveAuthorizedModules } from "./session-auth";
+
 const sessionStatusCache = new Map<string, { status: string, expires: number }>();
+
+async function loadUserAuthContext(userId: string) {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      photoUrl: true,
+      isAlsoEmployee: true,
+      permissions: true,
+      employee: { select: { id: true } },
+      tenant: {
+        select: {
+          activeModules: true,
+          idleTimeoutMinutes: true,
+          twoFactorMode: true,
+          moduleManagers: true,
+        },
+      },
+    },
+  });
+
+  if (!dbUser) return null;
+
+  const authorizedModules = resolveAuthorizedModules(
+    dbUser.tenant?.moduleManagers,
+    userId,
+    dbUser.employee?.id
+  );
+
+  const examsPermission = await prisma.modulePermission.findFirst({
+    where: { userId, module: "EXAMS" },
+  });
+
+  return {
+    photoUrl:
+      dbUser.photoUrl && dbUser.photoUrl.length < 1000 ? dbUser.photoUrl : null,
+    isAlsoEmployee: dbUser.isAlsoEmployee,
+    employeeId: dbUser.employee?.id || null,
+    activeModules: dbUser.tenant?.activeModules || "[]",
+    idleTimeoutMinutes: dbUser.tenant?.idleTimeoutMinutes || 15,
+    twoFactorMode: dbUser.tenant?.twoFactorMode || "NONE",
+    permissions: dbUser.permissions || "[]",
+    authorizedModules: JSON.stringify(authorizedModules),
+    hasExamsPermission: !!examsPermission,
+  };
+}
 
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
@@ -73,27 +120,17 @@ export const authOptions: NextAuthOptions = {
 
         // FETCH ADDITIONAL DATA ONCE ON LOGIN
         try {
-            const dbUser = await prisma.user.findUnique({
-                where: { id: u.id as string },
-                select: { 
-                  photoUrl: true, 
-                  isAlsoEmployee: true,
-                  employee: { select: { id: true } },
-                  tenant: { select: { activeModules: true, idleTimeoutMinutes: true, twoFactorMode: true } }
-                }
-            });
-            if (dbUser) {
-                // Prevent large photo strings (like base64 data) from bloating the JWT cookie
-                token.photoUrl = (dbUser.photoUrl && dbUser.photoUrl.length < 1000) ? dbUser.photoUrl : null;
-                token.isAlsoEmployee = dbUser.isAlsoEmployee;
-                token.employeeId = dbUser.employee?.id || null;
-                token.activeModules = dbUser.tenant?.activeModules || "[]";
-                token.idleTimeoutMinutes = dbUser.tenant?.idleTimeoutMinutes || 15;
-                token.twoFactorMode = dbUser.tenant?.twoFactorMode || "NONE";
-                const examsPermission = await prisma.modulePermission.findFirst({
-                  where: { userId: u.id as string, module: "EXAMS" }
-                });
-                token.hasExamsPermission = !!examsPermission;
+            const authContext = await loadUserAuthContext(u.id as string);
+            if (authContext) {
+                token.photoUrl = authContext.photoUrl;
+                token.isAlsoEmployee = authContext.isAlsoEmployee;
+                token.employeeId = authContext.employeeId;
+                token.activeModules = authContext.activeModules;
+                token.idleTimeoutMinutes = authContext.idleTimeoutMinutes;
+                token.twoFactorMode = authContext.twoFactorMode;
+                token.permissions = authContext.permissions;
+                token.authorizedModules = authContext.authorizedModules;
+                token.hasExamsPermission = authContext.hasExamsPermission;
             }
         } catch (e) {
             console.error("JWT user fetch error:", e);
@@ -121,6 +158,19 @@ export const authOptions: NextAuthOptions = {
           }
         }
       }
+      if (trigger === "update" && token.id) {
+        try {
+          const authContext = await loadUserAuthContext(token.id as string);
+          if (authContext) {
+            token.permissions = authContext.permissions;
+            token.authorizedModules = authContext.authorizedModules;
+            token.hasExamsPermission = authContext.hasExamsPermission;
+            token.activeModules = authContext.activeModules;
+          }
+        } catch (e) {
+          console.error("JWT session refresh error:", e);
+        }
+      }
       return token;
     },
     async session({ session, token }) {
@@ -141,6 +191,14 @@ export const authOptions: NextAuthOptions = {
       sUser.idleTimeoutMinutes = token.idleTimeoutMinutes || 15;
       sUser.twoFactorMode = token.twoFactorMode || "NONE";
       sUser.hasExamsPermission = token.hasExamsPermission;
+      sUser.permissions = token.permissions || "[]";
+      try {
+        sUser.authorizedModules = token.authorizedModules
+          ? JSON.parse(token.authorizedModules as string)
+          : [];
+      } catch {
+        sUser.authorizedModules = [];
+      }
 
       // KICK CHECK (With In-Memory Cache)
       if (token.sessionLogId) {

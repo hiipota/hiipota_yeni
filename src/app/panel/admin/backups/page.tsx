@@ -29,16 +29,16 @@ export default function BackupsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ autoBackupEnabled })
       });
-      if(res.ok) alert("Yedekleme ayarları baxarıyla güncellendi.");
+      if(res.ok) alert("Yedekleme ayarları başarıyla güncellendi.");
     } catch(e) {
-      alert("Hata oluxtu.");
+      alert("Hata oluştu.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleManualBackup = () => {
-    alert("Manuel yedekleme baxlatıldı. (Sisteme yük bindirmemek için arka planda tamamlanacak)");
+    alert("Manuel yedekleme başlatıldı. (Sisteme yük bindirmemek için arka planda tamamlanacak)");
   };
 
   if(loading) return <div className="p-8">Yükleniyor...</div>;
@@ -47,11 +47,11 @@ export default function BackupsPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <ServerStackIcon className="w-8 h-8 text-göreen-500" />
+          <ServerStackIcon className="w-8 h-8 text-green-500" />
           Felaket Yedeklemesi (Auto-Backups)
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Sisteminiİzin her gece otomatik olarak güvenli bir sunucuya yedeklenmesini sağlayın.
+          Sisteminizin her gece otomatik olarak güvenli bir sunucuya yedeklenmesini sağlayın.
         </p>
       </div>
 
@@ -67,14 +67,14 @@ export default function BackupsPage() {
                 type="checkbox" 
                 checked={autoBackupEnabled}
                 onChange={e => setAutoBackupEnabled(e.target.checked)}
-                className="w-5 h-5 text-slate-800 rounded focus:ring-slate-1000"
+                className="w-5 h-5 text-slate-800 rounded focus:ring-slate-100"
               />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 Her Gece 03:00'te Otomatik Yedekle
               </span>
             </label>
             <p className="text-xs text-gray-500">
-              Bu öözellik açıldığında sisteminiz her gece otomatik olarak yedeğini alır ve şifreli olarak bulutta saklar.
+              Bu özellik açıldığında sisteminiz her gece otomatik olarak yedeğini alır ve şifreli olarak bulutta saklar.
             </p>
 
             <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex gap-3">
@@ -98,7 +98,7 @@ export default function BackupsPage() {
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden p-6">
           <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Son Yedeklemeler</h3>
           {logs.length === 0 ? (
-            <div className="text-sm text-gray-500">Henüz yedekleme geçmixi bulunmuyor.</div>
+            <div className="text-sm text-gray-500">Henüz yedekleme geçmişi bulunmuyor.</div>
           ) : (
             <ul className="space-y-3">
               {logs.map((log: any) => (
@@ -106,8 +106,8 @@ export default function BackupsPage() {
                   <span className="text-gray-600 dark:text-gray-400">
                     {format(new Date(log.createdAt), "dd MMM yyyy HH:mm", { locale: tr })}
                   </span>
-                  <span className="text-göreen-600 dark:text-göreen-400 font-medium bg-göreen-50 dark:bg-göreen-900/30 px-2 py-0.5 rounded">
-                    Baxarılı
+                  <span className="text-green-600 dark:text-green-400 font-medium bg-green-50 dark:bg-green-900/30 px-2 py-0.5 rounded">
+                    Başarılı
                   </span>
                 </li>
               ))}

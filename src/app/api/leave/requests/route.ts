@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { sendLeaveMail } from "@/lib/leave-mail";
+import { calculateRequiredDays } from "@/lib/leave-calculator";
 
 const ALLOWED_MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
@@ -78,7 +79,7 @@ export async function GET(req: NextRequest) {
 
     const tenantId = session.user.tenantId;
     const role = session.user.role;
-    const isSuperAdmin = role === "SUPER_ADMIN" || (role === "ADMIN" && !tenantId);
+    const isSuperAdmin = role === "SUPER_ADMIN";
     
     // Log for debugging
     
@@ -294,7 +295,7 @@ export async function POST(req: NextRequest) {
     if (!config) config = await prisma.leaveConfig.create({ data: { tenantId } });
 
     // İş günü hesaplama
-    const workingDays = calculateWorkingDays(start, end, config.workOnSaturday, holidaySet);
+    const workingDays = await calculateRequiredDays(start, end, tenantId, leaveType.id, employee.id);
     if (workingDays <= 0) {
       return NextResponse.json({ error: "Seçilen tarihler arasında iş günü bulunmamaktadır." }, { status: 422 });
     }
@@ -357,28 +358,35 @@ export async function POST(req: NextRequest) {
     // Akıllı öneri
     const smartSuggestion = generateSmartSuggestion(start, end);
 
-    // Onaylayıcılar
+        // Onaylayıcılar (3 Seviyeli Hiyerarşi)
     const approvers = [];
+    let currentOrder = 1;
+
+    // 1. Yönetici
     if (body.selectedApproverId) {
       const selectedManager = await prisma.employee.findFirst({ where: { id: body.selectedApproverId, tenantId } });
-      if (selectedManager) approvers.push({ id: selectedManager.id, order: 1 });
+      if (selectedManager) approvers.push({ id: selectedManager.id, order: currentOrder++ });
     } else if (employee.leaveApprover1Id) {
       const approver1 = await prisma.employee.findFirst({ where: { id: employee.leaveApprover1Id, tenantId } });
-      if (approver1) approvers.push({ id: approver1.id, order: 1 });
+      if (approver1) approvers.push({ id: approver1.id, order: currentOrder++ });
     }
 
-    // HR Onaylayıcısı (Sipariş 2)
-    const hrAdmin = await prisma.user.findFirst({
-      where: { tenantId, role: "HR_ADMIN" }
-    });
-    // If no HR_ADMIN, maybe COMPANY_ADMIN
-    const hrApprover = hrAdmin || await prisma.user.findFirst({ where: { tenantId, role: "COMPANY_ADMIN" } });
-    
-    // We need to find the Employee record for the HR user to use as approverId (since it's a relation to Employee)
-    const hrEmployee = hrApprover ? await prisma.employee.findFirst({ where: { email: hrApprover.email ?? "", tenantId } }) : null;
-    
-    if (hrEmployee) {
-      approvers.push({ id: hrEmployee.id, order: 2 });
+    // 2. İK (HR_ADMIN)
+    const hrAdmin = await prisma.user.findFirst({ where: { tenantId, role: "HR_ADMIN" } });
+    if (hrAdmin) {
+      const hrEmployee = await prisma.employee.findFirst({ where: { email: hrAdmin.email ?? "", tenantId } });
+      if (hrEmployee && !approvers.find(a => a.id === hrEmployee.id)) {
+        approvers.push({ id: hrEmployee.id, order: currentOrder++ });
+      }
+    }
+
+    // 3. Şirket Sahibi / Genel Müdür (COMPANY_ADMIN)
+    const companyAdmin = await prisma.user.findFirst({ where: { tenantId, role: "COMPANY_ADMIN" } });
+    if (companyAdmin) {
+      const companyAdminEmployee = await prisma.employee.findFirst({ where: { email: companyAdmin.email ?? "", tenantId } });
+      if (companyAdminEmployee && !approvers.find(a => a.id === companyAdminEmployee.id)) {
+        approvers.push({ id: companyAdminEmployee.id, order: currentOrder++ });
+      }
     }
 
     // Talep oluştur

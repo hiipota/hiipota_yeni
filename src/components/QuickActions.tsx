@@ -51,7 +51,7 @@ export default function QuickActions() {
         onClick={() => setIsOpen(!isOpen)}
         className={clsx(
           "w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 border-4 border-white dark:border-slate-800",
-          isOpen ? "bg-slate-800 text-white rotate-45" : "bg-slate-800 text-white hover:bg-slate-1000 shadow-slate-1000/30"
+          isOpen ? "bg-slate-800 text-white rotate-45" : "bg-slate-800 text-white hover:bg-slate-100 shadow-slate-100/30"
         )}
       >
         <Plus className="w-6 h-6" strokeWidth={3} />

@@ -11,6 +11,7 @@ import BulkImportModal from "./BulkImportModal";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import ModuleBanner from "@/components/ModuleBanner";
+import TenantSelector from "@/components/TenantSelector";
 import DashboardStats from "@/components/DashboardStats";
 import DynamicTable from "@/components/DynamicTable";
 import EmployeeCV from "@/components/EmployeeCV";
@@ -38,7 +39,6 @@ export default function EmployeesPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const [tenants, setTenants] = useState<any[]>([]);
-  const [showTenantPicker, setShowTenantPicker] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showTableSettings, setShowTableSettings] = useState(false);
   
@@ -136,24 +136,14 @@ export default function EmployeesPage() {
           onSearch={setSearch}
           rightContent={(
             <div className="flex gap-2">
-               {isSuperAdmin && (
-                   <div className="relative">
-                      <button onClick={() => setShowTenantPicker(!showTenantPicker)} className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-black uppercase text-[10px] italic border border-white/10 flex items-center gap-2">
-                      <Building2 className="w-4 h-4" /> ŞİRKET SEÇ
-                    </button>
-                    {showTenantPicker && (
-                      <div className="absolute top-full mt-2 left-0 w-64 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl z-[100] p-4 border border-slate-100 dark:border-white/10 animate-in zoom-in-95 duration-200">
-                         <div className="space-y-1 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                            {tenants.map(t => (
-                              <button key={t.id} onClick={() => { router.push(`/panel/employees?tenantId=${t.id}`); setShowTenantPicker(false); }}
-                                className={clsx("w-full text-left p-3 hover:bg-indigo-50 dark:hover:bg-white/5 rounded-xl text-[10px] font-black uppercase italic", activeTenantId === t.id ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-400")}>
-                                {t.name}
-                              </button>
-                            ))}
-                         </div>
-                      </div>
-                    )}
-                 </div>
+               {isSuperAdmin && tenants.length > 0 && (
+                 <TenantSelector
+                   variant="banner"
+                   tenants={tenants}
+                   selectedTenantId={activeTenantId || null}
+                   syncToUrl
+                   showAllOption={false}
+                 />
                )}
                {canEdit && (
     <button onClick={() => router.push('/panel/employees/settings/fields')} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-full font-bold text-sm transition-all flex items-center gap-2">

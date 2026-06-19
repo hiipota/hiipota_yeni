@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import PremiumLoader from "@/components/PremiumLoader";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import TenantSelector from "@/components/TenantSelectorNavigation";
+import TenantSelector from "@/components/TenantSelector";
 
 export default function CompanySettingsPage() {
   const { data: session } = useSession();
@@ -102,7 +102,12 @@ export default function CompanySettingsPage() {
         
         {isSuperAdmin && (
           <div className="bg-slate-900 p-2 rounded-[2rem] shadow-xl">
-            <TenantSelector tenants={tenants} currentTenantId={targetTenantId} />
+            <TenantSelector
+              variant="banner"
+              tenants={tenants}
+              selectedTenantId={targetTenantId}
+              syncToUrl
+            />
           </div>
         )}
       </div>

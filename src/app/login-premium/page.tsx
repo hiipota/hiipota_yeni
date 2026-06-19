@@ -47,8 +47,8 @@ export default function PremiumLoginPage() {
         router.push("/panel");
       }
     } catch (err) {
-      setError("Giriş sırasında beklenmeyen bir teknik hata oluxtu.");
-      setMascotMessage("Beklenmedik bir sorun oluxtu, lütfen daha sonra tekrar deneyin.");
+      setError("Giriş sırasında beklenmeyen bir teknik hata oluştu.");
+      setMascotMessage("Beklenmedik bir sorun oluştu, lütfen daha sonra tekrar deneyin.");
     } finally {
       setLoading(false);
     }

@@ -257,7 +257,7 @@ export default function PerformanceReportPage({ params }: { params: { id: string
                                   handleCalibrateScore(parseFloat(newScore));
                                 }
                               }}
-                              className="absolute -top-2 -right-2 w-8 h-8 bg-slate-900 text-white rounded-full flex items-center justify-center opacity-0 group-hover/score:opacity-100 transition-all shadow-xl"
+                              className="absolute -top-2 -right-2 w-8 h-8 bg-indigo-600 dark:bg-slate-800 text-white rounded-full flex items-center justify-center opacity-0 group-hover/score:opacity-100 transition-all shadow-xl"
                             >
                               <Scale className="w-4 h-4" />
                             </button>
@@ -432,14 +432,14 @@ export default function PerformanceReportPage({ params }: { params: { id: string
 
       {/* Manual AI Modal */}
       {showAiModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 backdrop-blur-xl bg-slate-900/60 animate-in fade-in duration-300">
-           <div className="bg-white w-full max-w-2xl rounded-[4rem] shadow-2xl overflow-hidden p-10 space-y-8 animate-in zoom-in-95 duration-500">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 backdrop-blur-xl bg-slate-900/20 dark:bg-slate-900/60 animate-in fade-in duration-300">
+           <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[4rem] shadow-2xl overflow-hidden p-10 space-y-8 animate-in zoom-in-95 duration-500 border border-slate-100 dark:border-white/5">
               <div className="flex items-center justify-between">
                  <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
                        <FileText className="w-6 h-6" />
                     </div>
-                    <h3 className="text-2xl font-black text-slate-900 tracking-tight">AI Veri Girişi</h3>
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">AI Veri Girişi</h3>
                  </div>
                  <button onClick={() => setShowAiModal(false)} className="p-3 hover:bg-slate-100 rounded-full transition-all">
                     <X className="w-6 h-6 text-slate-400" />
@@ -452,14 +452,14 @@ export default function PerformanceReportPage({ params }: { params: { id: string
                     value={aiInput}
                     onChange={(e) => setAiInput(e.target.value)}
                     placeholder='{"gucluYanlar": ["Liderlik", ...], "oneri": "..."}'
-                    className="w-full h-64 p-8 bg-slate-50 rounded-[3rem] border-2 border-transparent focus:border-indigo-600 transition-all outline-none font-mono text-xs text-slate-600"
+                    className="w-full h-64 p-8 bg-slate-50 dark:bg-slate-800/50 rounded-[3rem] border-2 border-transparent focus:border-indigo-600 transition-all outline-none font-mono text-xs text-slate-600 dark:text-slate-300"
                  />
               </div>
 
               <button 
                 onClick={() => handleAiProcess(false)}
                 disabled={isProcessing || !aiInput}
-                className="w-full py-6 bg-slate-900 hover:bg-indigo-600 text-white rounded-[2.5rem] font-black transition-all shadow-2xl flex items-center justify-center gap-3 disabled:opacity-50"
+                className="w-full py-6 bg-indigo-600 hover:bg-indigo-700 dark:bg-slate-800 dark:hover:bg-indigo-600 text-white rounded-[2.5rem] font-black transition-all shadow-2xl flex items-center justify-center gap-3 disabled:opacity-50"
               >
                 {isProcessing ? <Loader2 className="w-6 h-6 animate-spin" /> : <Check className="w-6 h-6" />}
                 VERİLERİ ANALİZE İŞLE

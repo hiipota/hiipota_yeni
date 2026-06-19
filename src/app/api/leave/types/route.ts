@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveTenantId, canManageLeave } from "@/lib/leave-auth";
 
 const DEFAULT_TYPES = [
-  { code: 'ANNUAL_PAID', name: 'Yıllık İzin', isPaid: true, deductsFromBalance: true, isLegalLocked: true },
-  { code: 'EXCUSE', name: 'Mazeret İzni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
-  { code: 'SICK', name: 'Hastalık İzni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
-  { code: 'BEREAVEMENT', name: 'Ölüm İzni', isPaid: true, deductsFromBalance: false, isLegalLocked: true },
-  { code: 'MATERNITY', name: 'Doğum İzni (Anne)', isPaid: true, deductsFromBalance: false, isLegalLocked: true, gender: 'FEMALE' },
-  { code: 'MARRIAGE', name: 'Evlilik İzni', isPaid: true, deductsFromBalance: false, isLegalLocked: true }
+  { code: 'ANNUAL_PAID', name: 'YÄ±llÄ±k Ä°zin', isPaid: true, deductsFromBalance: true, isLegalLocked: true },
+  { code: 'EXCUSE', name: 'Mazeret Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
+  { code: 'SICK', name: 'HastalÄ±k Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
+  { code: 'BEREAVEMENT', name: 'Ã–lÃ¼m Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: true },
+  { code: 'MATERNITY', name: 'DoÄŸum Ä°zni (Anne)', isPaid: true, deductsFromBalance: false, isLegalLocked: true, gender: 'FEMALE' },
+  { code: 'MARRIAGE', name: 'Evlilik Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: true }
 ];
 
 export async function GET(req: NextRequest) {
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest) {
     if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (existing.isLegalLocked && data.code && data.code !== existing.code) {
-      return NextResponse.json({ error: "Yasal kilitli türde kod değiştirilemez." }, { status: 400 });
+      return NextResponse.json({ error: "Yasal kilitli tÃ¼rde kod deÄŸiÅŸtirilemez." }, { status: 400 });
     }
 
     const type = await prisma.leaveType.update({
@@ -133,17 +133,17 @@ export async function DELETE(req: NextRequest) {
     if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (existing.isLegalLocked) {
-      return NextResponse.json({ error: "Yasal kilitli tür silinemez." }, { status: 400 });
+      return NextResponse.json({ error: "Yasal kilitli tÃ¼r silinemez." }, { status: 400 });
     }
 
     const usageCount = await prisma.leaveRequest.count({ where: { leaveTypeId: id } });
     if (usageCount > 0) {
-      // Pasifleştir
+      // PasifleÅŸtir
       const type = await prisma.leaveType.update({
         where: { id },
         data: { isActive: false, status: "DEACTIVATED" }
       });
-      return NextResponse.json({ message: "Kullanımda olduğu için pasifleştirildi", type });
+      return NextResponse.json({ message: "KullanÄ±mda olduÄŸu iÃ§in pasifleÅŸtirildi", type });
     } else {
       // Tamamen sil
       await prisma.leaveType.delete({ where: { id } });

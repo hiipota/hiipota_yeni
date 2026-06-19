@@ -23,7 +23,7 @@ export default function ExportPage() {
         toast.success("Veriler Excel (CSV) formatında indirildi.");
       }
     } catch(e) {
-      toast.error("İndirme baxarısız");
+      toast.error("İndirme başarısız");
     }
     setLoading(false);
   };
@@ -34,13 +34,13 @@ export default function ExportPage() {
         <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
           <ShieldCheck className="w-8 h-8 text-red-600" /> Yasal Veri İndirme (KVKK)
         </h1>
-        <p className="text-slate-500 mt-2">ŞŞirketinize ait tüm verileri kanuni zorunluluklar gereği anında dışa aktarın.</p>
+        <p className="text-slate-500 mt-2">Şirketinize ait tüm verileri kanuni zorunluluklar gereği anında dışa aktarın.</p>
       </div>
 
       <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
         <div className="bg-red-50 border border-red-100 p-4 rounded-xl">
           <p className="text-sm text-red-900 leading-relaxed">
-            <strong>YASAL VERİ İNDİRME (KVKK):</strong> ŞŞirketinize ait tüm personel listesini, iİzinleri ve ixlem kayıtlarını saniyeler içinde Excel (CSV) formatında bilgisayarınıza indirmek için axağıdaki butona tıklayın.
+            <strong>YASAL VERİ İNDİRME (KVKK):</strong> Şirketinize ait tüm personel listesini, izinleri ve işlem kayıtlarını saniyeler içinde Excel (CSV) formatında bilgisayarınıza indirmek için aşağıdaki butona tıklayın.
           </p>
         </div>
 

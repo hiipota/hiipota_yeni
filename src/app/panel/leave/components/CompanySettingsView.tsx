@@ -6,11 +6,12 @@ import { clsx } from "clsx";
 import MailSettingsView from "./MailSettingsView";
 
 interface Props {
+  tenantId?: string;
   settings: any;
   onEditMail: (type: any) => void;
 }
 
-export default function CompanySettingsView({ settings, onEditMail }: Props) {
+export default function CompanySettingsView({ tenantId, settings, onEditMail }: Props) {
   const [activeSubTab, setActiveSubTab] = useState<"mails" | "rules" | "holidays" | "general">("general");
   const [holidays, setHolidays] = useState<any[]>([]);
   const [rules, setRules] = useState<any[]>([]);

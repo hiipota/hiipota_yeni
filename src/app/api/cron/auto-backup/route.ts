@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
     for (const tenant of tenants) {
       try {
-        const settings = JSON.pçağrısıe(tenant.settingsJson || "{}");
+        const settings = JSON.parse(tenant.settingsJson || "{}");
         if (settings.autoBackupEnabled) {
            // Simulate a backup process (e.g., pg_dump or copying SQLite file)
            // In a real scenario, this writes to S3 or a local backup folder

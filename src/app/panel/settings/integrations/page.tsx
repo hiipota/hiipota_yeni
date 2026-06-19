@@ -32,7 +32,7 @@ export default function IntegrationsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: d.id, settingsJson: JSON.stringify(s) }),
       });
-      if(res.ok) toast.success("Entegrasyon ayarları kaydıedildi");
+      if(res.ok) toast.success("Entegrasyon ayarları kaydedildi");
     } catch(e) {}
     setLoading(false);
   };
@@ -49,7 +49,7 @@ export default function IntegrationsPage() {
       <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
         <div className="bg-purple-50 border border-purple-100 p-4 rounded-xl">
           <p className="text-sm text-purple-900 leading-relaxed">
-            <strong>BİLDİRİM MERKEZİ:</strong> Sistemdeki onay bekleyen iİzin ve masraf taleplerinin direkt olarak şŞirketiniİzin Slack veya Teams kanalına düşmesi için ilgili Webhook (Bağlantı) adresini buraya yapıştırın.
+            <strong>BİLDİRİM MERKEZİ:</strong> Sistemdeki onay bekleyen izin ve masraf taleplerinin direkt olarak şirketinizin Slack veya Teams kanalına düşmesi için ilgili Webhook (Bağlantı) adresini buraya yapıştırın.
           </p>
         </div>
 

@@ -2,15 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { isSuperAdmin, isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ surveys: [] });
 
-  const tid = new URL(req.url).searchParams.get("tenantId") || (session.user as any).tenantId;
+  const requestedTenantId = new URL(req.url).searchParams.get("tenantId");
+  const scope = resolveScopedTenantId(session, requestedTenantId);
+  if (!scope.ok) {
+    return NextResponse.json({ error: scope.error }, { status: scope.status });
+  }
+  const tid = scope.tenantId;
   const role = (session.user as any).role;
   const authorizedModules = (session.user as any).authorizedModules || [];
-  const isAdmin = role === "SUPER_ADMIN" || role === "COMPANY_ADMIN" || role === "ADMIN" || authorizedModules.includes("surveys");
+  const isAdmin = isTenantAdmin(session) || authorizedModules.includes("surveys");
 
   const where: any = {};
   if (tid) where.tenantId = tid;
@@ -110,19 +116,25 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const role = (session.user as any).role;
   const authorizedModules = (session.user as any).authorizedModules || [];
-  const isAdmin = role === "SUPER_ADMIN" || role === "COMPANY_ADMIN" || role === "ADMIN";
+  const isAdmin = isTenantAdmin(session);
   const hasModuleAccess = authorizedModules.includes("surveys");
 
   if (!isAdmin && !hasModuleAccess) {
-    return NextResponse.json({ error: `Yetki Hatası: Role sahip değilsiniz (Mevcut Rol: ${role || 'Tanımsız'}).` }, { status: 403 });
+    return NextResponse.json({ error: "Yetki Hatası: Bu işlem için yetkiniz yok." }, { status: 403 });
   }
 
   const { tenantId, tenantIds, title, description, isAnonymous, startDate, endDate, questions, status } = await req.json();
   const finalTenantIds = (tenantIds && Array.isArray(tenantIds) && tenantIds.length > 0) ? tenantIds : [tenantId];
-  
+
   if (!finalTenantIds[0] || !title) return NextResponse.json({ error: "Eksik alan: Şirket veya Başlık" }, { status: 400 });
+
+  const userTenantId = (session.user as any).tenantId;
+  for (const tid of finalTenantIds) {
+    if (!isSuperAdmin(session) && tid !== userTenantId) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
+    }
+  }
 
   const results = await Promise.all(finalTenantIds.map(async (tid: string) => {
     return prisma.survey.create({

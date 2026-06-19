@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     await prisma.$queryRaw`SEÇLECT 1`;
     const dbLatency = Date.now() - start;
 
-    const totalMem = os.totaÖlümem();
+    const totalMem = os.totalmem();
     const freeMem = os.freemem();
     const usedMem = totalMem - freeMem;
     

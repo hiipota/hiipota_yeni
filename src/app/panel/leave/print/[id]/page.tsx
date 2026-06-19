@@ -8,26 +8,29 @@ export default function LeavePrintPage({ params }: { params: { id: string } }) {
   const [data, setData] = useState<any>(null);
 
   useEffect(() => {
-    // In a real app, fetch the leave request by ID
-    // For now, using mock data as requested to show the "WOW" design even in print
-    setData({
-      employeeName: "Melis Ünal",
-      department: "Yazılım Geliştirme",
-      leaveType: "Yıllık Ücretli İzin",
-      startDate: "12.06.2026",
-      endDate: "15.06.2026",
-      duration: "3 İş Günü",
-      emergencyContact: "Ahmet Ünal - 0532 000 00 00",
-      reason: "Yıllık dinlenme izni kullanımı.",
-      companyName: "Hiipota Teknoloji A.Ş.",
-      requestDate: new Date().toLocaleDateString('tr-TR')
-    });
-
-    // Auto trigger print
-    setTimeout(() => {
-      window.print();
-    }, 1000);
-  }, []);
+    fetch(`/api/leave/requests/${params.id}`)
+      .then(res => res.json())
+      .then(d => {
+        if (!d.error) {
+          setData({
+            employeeName: d.employee?.firstName + ' ' + d.employee?.lastName,
+            department: d.employee?.department || 'Personel',
+            leaveType: d.leaveType?.name,
+            startDate: new Date(d.startDate).toLocaleDateString('tr-TR'),
+            endDate: new Date(d.endDate).toLocaleDateString('tr-TR'),
+            duration: d.workingDays + ' İş Günü',
+            emergencyContact: d.employee?.emergencyName ? (d.employee.emergencyName + ' - ' + (d.employee.emergencyPhone || '')) : '-',
+            reason: d.reason || '-',
+            companyName: d.employee?.tenant?.name || 'Şirket Adı',
+            requestDate: new Date(d.createdAt).toLocaleDateString('tr-TR')
+          });
+          const searchParams = new URLSearchParams(window.location.search);
+          if (searchParams.get('preview') !== 'true') {
+            setTimeout(() => window.print(), 1000);
+          }
+        }
+      });
+  }, [params.id]);
 
   if (!data) return <div className="p-10 italic">Yükleniyor...</div>;
 

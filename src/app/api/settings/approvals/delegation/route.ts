@@ -27,6 +27,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const tenantId = (session.user as any).tenantId;
   const body = await req.json();
@@ -47,6 +52,11 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   const session = await getServerSession(authOptions);
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");

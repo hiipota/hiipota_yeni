@@ -46,6 +46,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await getServerSession(authOptions);
+  const MANAGE_ROLES = ["SUPER_ADMIN","COMPANY_ADMIN","HR_ADMIN","MANAGER"];
+  if (!session || !MANAGE_ROLES.includes(session.user.role)) {
+    return NextResponse.json({ error: "Yetki yetersiz" }, { status: 403 });
+  }
+
     if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();

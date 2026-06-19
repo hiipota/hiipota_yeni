@@ -129,7 +129,7 @@ export default function ExamStartPage(props: { params: Promise<{ token: string }
         <div className="max-w-md w-full bg-slate-900 border border-red-500/20 rounded-3xl p-8 text-center shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-red-500" />
           <div className="w-16 h-16 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-red-500/20">
-            <AlertTuruiangle className="w-8 h-8 text-red-500" />
+            <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
           <h2 className="text-xl font-black mb-4 tracking-tight">Güvenlik Engeli / Hata</h2>
           <p className="text-slate-400 text-sm leading-relaxed mb-6 whitespace-pre-line">{error}</p>

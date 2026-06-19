@@ -3,7 +3,8 @@ import {
   Megaphone, Wallet, CreditCard, ShieldCheck, Clock, CalendarDays, 
   Car, Users2, ClipboardList, Settings, Kanban, PieChart, Database, 
   Shield, BarChart, Activity, Building2, BrainCircuit, Package, Brain,
-  FileText, FileCheck, Palmtree, Radar, ArrowLeftRight, Timer, UserCheck, Handshake, ShoppingBasket
+  FileText, FileCheck, Palmtree, Radar, ArrowLeftRight, Timer, UserCheck, Handshake, ShoppingBasket, ShieldAlert, AlertTriangle, BookOpen, Video, GraduationCap
+, Gamepad2, GitBranch, ListTodo, Receipt
 } from "lucide-react";
 
 export const MENU_DEFINITIONS: Record<string, any> = {
@@ -31,6 +32,15 @@ export const MENU_DEFINITIONS: Record<string, any> = {
   marketplace: { name: "Pazar Yeri Sepeti", href: "/panel/marketplace", icon: ShoppingBasket, isCore: false },
   crm: { name: "Müşteri İlişkileri Yönetimi CRM", href: "/panel/crm", icon: Handshake, isCore: false },
   exams: { name: "Sınav Modülü", href: "/panel/exams", icon: ClipboardCheck, isCore: false },
+  security: { name: "Kara Kutu (Güvenlik)", href: "/panel/security", icon: ShieldAlert, isCore: true },
+  discipline: { name: "Disiplin & İhbar", href: "/panel/discipline", icon: AlertTriangle, isCore: true },
+  procedures: { name: "Prosedürler", href: "/panel/procedures", icon: BookOpen, isCore: false },
+  meetings: { name: "Toplantılar", href: "/panel/meetings", icon: Video, isCore: false },
+  "training-needs": { name: "Eğitim İhtiyaç Analizi", href: "/panel/training-needs", icon: GraduationCap, isCore: false },
+  game: { name: "Oyunlaştırma", href: "/panel/game", icon: Gamepad2, isCore: false },
+  workflows: { name: "İş Akışları", href: "/panel/workflows", icon: GitBranch, isCore: false },
+  cma: { name: "CMA Anketleri", href: "/panel/cma", icon: ListTodo, isCore: false },
+  billing: { name: "Abonelik ve Ödeme", href: "/panel/billing", icon: Receipt, isCore: false },
 };
 
 export const TOGGLEABLE_MODULES = Object.entries(MENU_DEFINITIONS)

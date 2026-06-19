@@ -2,6 +2,7 @@
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(request: Request) {
   try {
@@ -11,11 +12,11 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const tenantId = session.user.role === "SUPER_ADMIN" ? (searchParams.get("tenantId") || session.user.tenantId) : session.user.tenantId;
-
-    if (!tenantId) {
-      return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, searchParams.get("tenantId"));
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
     }
+    const tenantId = scope.tenantId;
 
     // List meetings of tenant where isDeleted is false
     const meetings = await prisma.meeting.findMany({
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
     });
 
     // RBAC Filter: If meeting is private, user must be a participant or an admin
-    const isUserAdmin = session.user.role === "SUPER_ADMIN" || session.user.role === "ADMIN";
+    const isUserAdmin = isTenantAdmin(session);
     const filteredMeetings = meetings.filter(m => {
       if (m.privacyLevel === "PUBLIC" || isUserAdmin) return true;
       return m.participants.some(p => p.userId === session.user.id);
@@ -100,10 +101,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Toplantı amacı girmek zorunludur." }, { status: 400 });
     }
 
-    const tenantId = (session.user.role === "SUPER_ADMIN" || session.user.role === "ADMIN") && body.tenantId ? body.tenantId : session.user.tenantId;
-    if (!tenantId) {
-      return NextResponse.json({ error: "Tenant ID required" }, { status: 400 });
+    const scope = resolveScopedTenantId(session, body.tenantId);
+    if (!scope.ok) {
+      return NextResponse.json({ error: scope.error }, { status: scope.status });
     }
+    const tenantId = scope.tenantId;
 
     // Check if there is an agenda warning (Mandatory business rule 3)
     const hasAgenda = agendaItems.length > 0 || (body.agendaText && body.agendaText.trim() !== "");

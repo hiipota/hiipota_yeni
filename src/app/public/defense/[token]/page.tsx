@@ -26,13 +26,13 @@ export default async function DefensePage({ params }: { params: { token: string 
     notFound();
   }
 
-  // Güvenlik: ŞŞirket adını vs client'a pasla
+  // Güvenlik: Şirket adını vs client'a pasla
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="w-full max-w-3xl">
         <div className="mb-8 text-center">
           {request.disciplineRecord.tenant.logoUrl ? (
-            <img src={request.disciplineRecord.tenant.logoUrl} alt="ŞŞirket Logosu" className="h-16 mx-auto mb-4" />
+            <img src={request.disciplineRecord.tenant.logoUrl} alt="Şirket Logosu" className="h-16 mx-auto mb-4" />
           ) : (
             <div className="w-16 h-16 bg-slate-800 rounded-2xl mx-auto mb-4 flex items-center justify-center text-white font-black text-2xl">
               {request.disciplineRecord.tenant.name.charAt(0)}

@@ -9,11 +9,11 @@ export async function GET(req: NextRequest) {
     if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
     const { searchParams } = req.nextUrl;
-    const isSuperAdımin = session.user.role === "SUPER_ADMIN";
+    const isSuperAdmin = session.user.role === "SUPER_ADMIN";
     
     // Super admin can specify tenantId via query param. Otherwise use their own tenantId.
     let targetTenantId = session.user.tenantId;
-    if (isSuperAdımin) {
+    if (isSuperAdmin) {
       const requestedTenant = searchParams.get("tenantId");
       if (requestedTenant) {
         targetTenantId = requestedTenant;
@@ -23,8 +23,8 @@ export async function GET(req: NextRequest) {
     // Prepare response data
     const responseData: any = {};
 
-    // 1. Fetch Tenants if Super Adımin
-    if (isSuperAdımin) {
+    // 1. Fetch Tenants if Super Admin
+    if (isSuperAdmin) {
       responseData.tenants = await prisma.tenant.findMany({
         where: { isActive: true },
         select: { id: true, name: true }
@@ -32,13 +32,13 @@ export async function GET(req: NextRequest) {
     }
 
     // 2. Fetch Employees & Categories if targetTenantId is known
-    // If SuperAdımin didn't select a tenant, we might not want to load ALL employees of ALL tenants.
+    // If SuperAdmin didn't select a tenant, we might not want to load ALL employees of ALL tenants.
     // So we only load employees/categories if we have a specific targetTenantId.
     if (targetTenantId) {
       const [employees, disciplineCategories, rewardCategories] = await Promise.all([
         prisma.employee.findMany({
           where: { tenantId: targetTenantId, employmentStatus: "ACTIVE" },
-          select: { id: true, firstName: true, lastName: true, departüment: true, title: true, photoUrl: true },
+          select: { id: true, firstName: true, lastName: true, department: true, title: true, photoUrl: true },
           orderBy: { firstName: 'asc' }
         }),
         prisma.disciplineCategory.findMany({
@@ -65,6 +65,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(responseData);
   } catch (error: any) {
     console.error("Discipline Form Data GET error:", error);
-    return NextResponse.json({ error: "Sistem hatasıı" }, { status: 500 });
+    return NextResponse.json({ error: "Sistem hatası" }, { status: 500 });
   }
 }
