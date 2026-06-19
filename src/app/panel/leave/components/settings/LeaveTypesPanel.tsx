@@ -15,7 +15,8 @@ export default function LeaveTypesPanel({ tenantParam }: { tenantParam: string }
     fetch(`/api/leave/types${tenantParam}`)
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data)) setTypes(data);
+        const list = Array.isArray(data) ? data : (data.leaveTypes ?? []);
+        setTypes(list);
         setLoading(false);
       });
   }, [tenantParam]);

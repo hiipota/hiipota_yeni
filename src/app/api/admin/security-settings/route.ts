@@ -65,6 +65,11 @@ export async function PUT(req: NextRequest) {
   const targetTenantId = isSuperAdmin ? tenantId : session.user.tenantId;
   if (!targetTenantId) return NextResponse.json({ error: "Şirket ID gerekli" }, { status: 400 });
 
+  const before = await prisma.tenant.findUnique({
+    where: { id: targetTenantId },
+    select: { lockoutDurationMinutes: true, passwordExpiryDays: true, maxFailedAttempts: true },
+  });
+
   const updated = await prisma.tenant.update({
     where: { id: targetTenantId },
     data: {
@@ -80,6 +85,7 @@ export async function PUT(req: NextRequest) {
     area: "SECURITY",
     summary: "Güvenlik ayarları güncellendi",
     changes: { lockoutDurationMinutes, passwordExpiryDays, maxFailedAttempts },
+    previousChanges: before ?? undefined,
   });
 
   return NextResponse.json({ success: true, tenant: updated });

@@ -1,85 +1,177 @@
 import { prisma } from "@/lib/prisma";
+import {
+  DEFAULT_LEAVE_TYPE_CODE,
+  LEAVE_TYPE_CATALOG,
+  LEGACY_LEAVE_CODE_ALIASES,
+} from "@/lib/leave-type-catalog";
 
 /**
- * Ensures standard leave types exist for all companies and populates balances for all employees.
+ * Tüm şirketler için standart izin türlerini oluşturur/günceller ve
+ * yıllık izin bakiyelerini (yeni personel için) açar.
  */
-export async function seedLeaveTypesAndBalances() {
-  const tenants = await prisma.tenant.findMany();
-  
-  const standardTypes = [
-    { name: "Yıllık Ücretli İzin", code: "ANNUAL_PAID", maxDays: 14, color: "#4f46e5", isLegalLocked: true },
-    { name: "Hastalık İzni", code: "SICK", maxDays: 0, color: "#ef4444", isLegalLocked: true },
-    { name: "Mazeret İzni", code: "EXCUSE", maxDays: 5, color: "#f59e0b", isLegalLocked: false },
-    { name: "Evlilik İzni", code: "MARRIAGE", maxDays: 3, color: "#ec4899", isLegalLocked: true },
-    { name: "Vefat İzni", code: "BEREAVEMENT", maxDays: 3, color: "#64748b", isLegalLocked: true },
-    { name: "Doğum İzni", code: "MATERNITY", maxDays: 112, color: "#8b5cf6", isLegalLocked: true },
-  ];
-
-  const currentYear = new Date().getFullYear();
+export async function seedLeaveTypesAndBalances(options?: { year?: number }) {
+  const tenants = await prisma.tenant.findMany({ select: { id: true, name: true } });
+  const currentYear = options?.year ?? new Date().getFullYear();
 
   for (const tenant of tenants) {
-    for (const type of standardTypes) {
-      // 1. Ensure LeaveType exists for this tenant
-      const leaveType = await prisma.leaveType.upsert({
-        where: { 
-          tenantId_code: { tenantId: tenant.id, code: type.code } 
+    if (tenant.id === "SYSTEM") continue;
+
+    for (const entry of LEAVE_TYPE_CATALOG) {
+      await prisma.leaveType.upsert({
+        where: {
+          tenantId_code: { tenantId: tenant.id, code: entry.code },
         },
-        update: { 
-          name: type.name, 
-          color: type.color, 
-          isLegalLocked: type.isLegalLocked,
+        update: {
+          name: entry.name,
+          description: entry.description,
+          color: entry.color,
+          maxDaysPerYear: entry.maxDaysPerYear,
+          minNoticeDays: entry.minNoticeDays,
+          isPaid: entry.isPaid,
+          requiresApproval: entry.requiresApproval,
+          allowHalfDay: entry.allowHalfDay,
+          deductsFromBalance: entry.deductsFromBalance,
+          countsWeekends: entry.countsWeekends,
+          isLegalLocked: entry.isLegalLocked,
+          isCustom: entry.isCustom,
+          gender: entry.gender,
           isActive: true,
-          status: "ACTIVE"
+          status: "ACTIVE",
         },
         create: {
           tenantId: tenant.id,
-          name: type.name,
-          code: type.code,
-          maxDaysPerYear: type.maxDays,
-          color: type.color,
-          isLegalLocked: type.isLegalLocked,
+          name: entry.name,
+          code: entry.code,
+          description: entry.description,
+          color: entry.color,
+          maxDaysPerYear: entry.maxDaysPerYear,
+          minNoticeDays: entry.minNoticeDays,
+          isPaid: entry.isPaid,
+          requiresApproval: entry.requiresApproval,
+          allowHalfDay: entry.allowHalfDay,
+          deductsFromBalance: entry.deductsFromBalance,
+          countsWeekends: entry.countsWeekends,
+          isLegalLocked: entry.isLegalLocked,
+          isCustom: entry.isCustom,
+          gender: entry.gender,
           isActive: true,
-          status: "ACTIVE"
-        }
+          status: "ACTIVE",
+        },
       });
-
-      // 2. Populate Balances for all employees in this tenant for this type
-      const employees = await prisma.employee.findMany({
-        where: { tenantId: tenant.id, employmentStatus: "ACTIVE" }
-      });
-
-      for (const employee of employees) {
-        await prisma.leaveBalance.upsert({
-          where: {
-            tenantId_employeeId_leaveTypeCode_year: {
-              tenantId: tenant.id,
-              employeeId: employee.id,
-              leaveTypeCode: type.code,
-              year: currentYear
-            }
-          },
-          update: {}, // Don't overwrite existing balances
-          create: {
-            tenantId: tenant.id,
-            employeeId: employee.id,
-            leaveTypeCode: type.code,
-            year: currentYear,
-            entitledDays: type.maxDays,
-            usedDays: 0,
-            remainingDays: type.maxDays
-          }
-        });
-      }
     }
 
-    // 3. Remove/Archive the redundant "Yıllık İzin" if it exists and is different from "ANNUAL_PAID"
+    // Eski kod adlarıyla oluşturulmuş türleri arşivle
+    for (const [legacy, canonical] of Object.entries(LEGACY_LEAVE_CODE_ALIASES)) {
+      if (legacy === canonical) continue;
+      await prisma.leaveType.updateMany({
+        where: { tenantId: tenant.id, code: legacy },
+        data: { isActive: false, status: "ARCHIVED" },
+      });
+    }
+
     await prisma.leaveType.updateMany({
       where: {
         tenantId: tenant.id,
-        name: "Yıllık İzin",
-        code: { not: "ANNUAL_PAID" }
+        name: { in: ["Yıllık İzin", "Yıllık izin"] },
+        code: { not: DEFAULT_LEAVE_TYPE_CODE },
       },
-      data: { status: "ARCHIVED", isActive: false }
+      data: { status: "ARCHIVED", isActive: false },
+    });
+
+    const employees = await prisma.employee.findMany({
+      where: { tenantId: tenant.id, employmentStatus: "ACTIVE" },
+      select: { id: true, hireDate: true },
+    });
+
+    const annualEntry = LEAVE_TYPE_CATALOG.find((e) => e.code === DEFAULT_LEAVE_TYPE_CODE);
+    const defaultEntitlement = annualEntry?.maxDaysPerYear ?? 14;
+
+    for (const employee of employees) {
+      const yearsOfService = employee.hireDate
+        ? Math.floor(
+            (Date.now() - new Date(employee.hireDate).getTime()) / (365.25 * 24 * 3600 * 1000)
+          )
+        : 0;
+      const entitled =
+        yearsOfService >= 5 ? Math.max(defaultEntitlement, 20) : defaultEntitlement;
+
+      await prisma.leaveBalance.upsert({
+        where: {
+          tenantId_employeeId_leaveTypeCode_year: {
+            tenantId: tenant.id,
+            employeeId: employee.id,
+            leaveTypeCode: DEFAULT_LEAVE_TYPE_CODE,
+            year: currentYear,
+          },
+        },
+        update: {},
+        create: {
+          tenantId: tenant.id,
+          employeeId: employee.id,
+          leaveTypeCode: DEFAULT_LEAVE_TYPE_CODE,
+          year: currentYear,
+          entitledDays: entitled,
+          usedDays: 0,
+          pendingDays: 0,
+          carriedOverDays: yearsOfService >= 3 ? 3 : 0,
+        },
+      });
+    }
+  }
+
+  return { tenantCount: tenants.length, typeCount: LEAVE_TYPE_CATALOG.length };
+}
+
+/** Tek tenant için katalogdaki tüm izin türlerini oluşturur/günceller */
+export async function ensureTenantLeaveTypes(tenantId: string) {
+  if (tenantId === "SYSTEM") return;
+
+  for (const entry of LEAVE_TYPE_CATALOG) {
+    await prisma.leaveType.upsert({
+      where: { tenantId_code: { tenantId, code: entry.code } },
+      update: {
+        name: entry.name,
+        description: entry.description,
+        color: entry.color,
+        maxDaysPerYear: entry.maxDaysPerYear,
+        minNoticeDays: entry.minNoticeDays,
+        isPaid: entry.isPaid,
+        requiresApproval: entry.requiresApproval,
+        allowHalfDay: entry.allowHalfDay,
+        deductsFromBalance: entry.deductsFromBalance,
+        countsWeekends: entry.countsWeekends,
+        isLegalLocked: entry.isLegalLocked,
+        isCustom: entry.isCustom,
+        gender: entry.gender,
+        isActive: true,
+        status: "ACTIVE",
+      },
+      create: {
+        tenantId,
+        name: entry.name,
+        code: entry.code,
+        description: entry.description,
+        color: entry.color,
+        maxDaysPerYear: entry.maxDaysPerYear,
+        minNoticeDays: entry.minNoticeDays,
+        isPaid: entry.isPaid,
+        requiresApproval: entry.requiresApproval,
+        allowHalfDay: entry.allowHalfDay,
+        deductsFromBalance: entry.deductsFromBalance,
+        countsWeekends: entry.countsWeekends,
+        isLegalLocked: entry.isLegalLocked,
+        isCustom: entry.isCustom,
+        gender: entry.gender,
+        isActive: true,
+        status: "ACTIVE",
+      },
+    });
+  }
+
+  for (const [legacy] of Object.entries(LEGACY_LEAVE_CODE_ALIASES)) {
+    await prisma.leaveType.updateMany({
+      where: { tenantId, code: legacy },
+      data: { isActive: false, status: "ARCHIVED" },
     });
   }
 }

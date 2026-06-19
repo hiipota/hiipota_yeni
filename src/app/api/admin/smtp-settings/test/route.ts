@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { verifySmtpSettings, SmtpSettings } from "@/lib/mailer";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** POST /api/admin/smtp-settings/test */
 export async function POST(req: NextRequest) {
@@ -48,11 +49,36 @@ export async function POST(req: NextRequest) {
 
   const result = await verifySmtpSettings(smtpSettings);
   if (!result.success) {
+    await logSettingsChange({
+      tenantId,
+      userId: session.user.id,
+      area: "INTEGRATION_TEST",
+      summary: "SMTP bağlantı testi başarısız",
+      changes: {
+        integration: "SMTP",
+        testResult: result.error || "Bağlantı hatası",
+        host: smtpSettings?.host,
+      },
+    });
     return NextResponse.json(
       { success: false, error: result.error || "SMTP bağlantısı başarısız" },
       { status: 400 }
     );
   }
+
+  await logSettingsChange({
+    tenantId,
+    userId: session.user.id,
+    area: "INTEGRATION_TEST",
+    summary: result.simulated
+      ? "SMTP bağlantı testi simüle edildi"
+      : "SMTP bağlantı testi başarılı",
+    changes: {
+      integration: "SMTP",
+      testResult: "Başarılı",
+      host: smtpSettings?.host,
+    },
+  });
 
   return NextResponse.json({
     success: true,

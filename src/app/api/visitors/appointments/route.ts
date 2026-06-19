@@ -10,15 +10,38 @@ export async function GET(req: Request) {
   }
 
   const tenantId = session.user.tenantId;
+  const { searchParams } = new URL(req.url);
+  const phone = searchParams.get("phone")?.replace(/\D/g, "");
+  const kioskLookup = searchParams.get("kiosk") === "true";
+
+  if (kioskLookup && phone) {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+
+    const appointments = await prisma.visitorAppointment.findMany({
+      where: {
+        tenantId,
+        phone: { contains: phone.slice(-10) },
+        plannedDate: { gte: start, lte: end },
+        status: { in: ["PENDING", "CONFIRMED", "CHECKED_IN"] },
+      },
+      orderBy: { plannedDate: "asc" },
+      take: 5,
+    });
+
+    return NextResponse.json({ appointments });
+  }
 
   try {
     const appointments = await prisma.visitorAppointment.findMany({
       where: { tenantId },
-      orderBy: { plannedDate: "asc" }
+      orderBy: { plannedDate: "asc" },
     });
 
     return NextResponse.json(appointments);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
   }
 }
@@ -43,12 +66,12 @@ export async function POST(req: Request) {
         hostId: body.hostId,
         plannedDate: new Date(body.plannedDate),
         purpose: body.purpose,
-        status: "PENDING"
-      }
+        status: "PENDING",
+      },
     });
 
     return NextResponse.json(appointment);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
   }
 }

@@ -93,29 +93,42 @@ export default function ApprovalsHub() {
     try {
       const [res, aiRes] = await Promise.all([
         fetch("/api/approvals"),
-        fetch("/api/admin/tenant-settings")
+        fetch("/api/admin/tenant-settings"),
       ]);
-      
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `Onay API hatası (${res.status})`);
+      }
+
       const data = await res.json();
-      const aiData = await aiRes.json();
-      
-      setTasks(data.pending || []);
-      setFilteredTasks(data.pending || []);
-      setHistoryTasks(data.history || []);
-      setStandardReasons(data.standardReasons || []);
-      setWorkloadStats(data.workloadStats || null);
-      setAiSettings(aiData);
-      
-      const c = {
-        leave: data.pending.filter((t: any) => t.type === 'LEAVE').length,
+      const pending = Array.isArray(data.pending) ? data.pending : [];
+      const history = Array.isArray(data.history) ? data.history : [];
+
+      setTasks(pending);
+      setFilteredTasks(pending);
+      setHistoryTasks(history);
+      setStandardReasons(Array.isArray(data.standardReasons) ? data.standardReasons : []);
+      setWorkloadStats(data.workloadStats ?? null);
+
+      if (aiRes.ok) {
+        setAiSettings(await aiRes.json());
+      } else {
+        setAiSettings(null);
+      }
+
+      setCounts({
+        leave: pending.filter((t: ApprovalTask) => t.type === "LEAVE").length,
         performance: 0,
-        expense: data.pending.filter((t: any) => t.type === 'EXPENSE').length,
-        workflow: data.pending.filter((t: any) => t.type === 'WORKFLOW').length
-      };
-      setCounts(c);
+        expense: pending.filter((t: ApprovalTask) => t.type === "EXPENSE").length,
+        workflow: pending.filter((t: ApprovalTask) => t.type === "WORKFLOW").length,
+      });
     } catch (e) {
-      console.error("Data could not be loaded");
+      console.error("Data could not be loaded", e);
       toast.error("Onay listesi yüklenirken hata oluştu.");
+      setTasks([]);
+      setFilteredTasks([]);
+      setHistoryTasks([]);
     }
     setIsLoading(false);
   };

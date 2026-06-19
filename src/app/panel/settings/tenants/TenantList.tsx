@@ -228,7 +228,7 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
     setTenants(prev => prev.map(t => t.id === tenantId ? { ...t, activeModules: JSON.stringify(modules) } : t));
   };
 
-  const applyPackage = (tenantId: string, packageId: ModulePackageId) => {
+  const applyPackage = async (tenantId: string, packageId: ModulePackageId) => {
     const pkg = MODULE_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) return;
     if (
@@ -244,6 +244,10 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
         t.id === tenantId ? { ...t, activeModules: JSON.stringify(modules) } : t
       )
     );
+    await handleUpdate(tenantId, {
+      activeModules: JSON.stringify(modules),
+      modulePackageId: packageId,
+    });
   };
 
   const getCompanyIcon = (name: string) => {

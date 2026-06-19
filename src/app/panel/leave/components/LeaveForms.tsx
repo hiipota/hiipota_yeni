@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { AlertCircle, FileText, CheckCircle2, Printer, Eye, Search, Plus, XCircle, ShieldCheck, Loader2 } from "lucide-react";
 import { clsx } from "clsx";
+import { resolveDefaultLeaveTypeId } from "@/lib/leave-defaults";
 
 // --- CreateLeaveTypeForm ---
 export function CreateLeaveTypeForm({ onClose, onRefresh, initialData }: any) {
@@ -341,6 +342,14 @@ export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
   });
   const [requiredDays, setRequiredDays] = useState<number | null>(null);
   const [calculating, setCalculating] = useState(false);
+
+  useEffect(() => {
+    if (!types?.length || formData.leaveTypeId) return;
+    const defaultId = resolveDefaultLeaveTypeId(types);
+    if (defaultId) {
+      setFormData((prev) => ({ ...prev, leaveTypeId: defaultId }));
+    }
+  }, [types, formData.leaveTypeId]);
 
   useEffect(() => {
     if (formData.startDate && formData.endDate && formData.leaveTypeId) {

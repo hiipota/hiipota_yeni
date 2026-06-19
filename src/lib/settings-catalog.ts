@@ -43,6 +43,18 @@ export const SETTINGS_CATALOG: SettingsCatalogEntry[] = [
     showInNav: true,
   },
   {
+    href: "/panel/settings/compare",
+    title: "Ayar Karşılaştırma",
+    navLabel: "Karşılaştır",
+    desc: "İki şirketin yükleyici ve modül ayarlarını yan yana görün",
+    iconKey: "activity",
+    color: "amber",
+    roles: ["SUPER_ADMIN"],
+    group: "admin",
+    superAdminOnly: true,
+    showInNav: true,
+  },
+  {
     href: "/panel/settings/module-managers",
     title: "Modül Sorumluları",
     navLabel: "Modül Sorumluları",

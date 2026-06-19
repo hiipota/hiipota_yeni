@@ -10,6 +10,7 @@ import {
 import ModuleBanner from "@/components/ModuleBanner";
 import LoaderTenantTargeting, { LoaderApplyMode } from "./LoaderTenantTargeting";
 import { SYSTEM_LOADER_TENANT_ID } from "@/lib/loader-settings";
+import { LOADER_PRESETS } from "@/lib/loader-presets";
 import {
   getLoaderIcon,
   barStylesMap,
@@ -59,6 +60,7 @@ export default function LoaderConfigPage() {
   const [selectedTenantIds, setSelectedTenantIds] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [initialLoading, setInitialLoading] = useState<boolean>(true);
+  const [showSaveConfirm, setShowSaveConfirm] = useState(false);
 
   // Preview progress simulation
   const [previewProgress, setPreviewProgress] = useState(0);
@@ -179,7 +181,37 @@ export default function LoaderConfigPage() {
     playLoaderChime(loaderSoundType, loaderSoundVolume);
   };
 
-  const handleSave = async () => {
+  const getSaveSummary = () => {
+    if (!isSuperAdmin) return "Yükleyici ayarları şirketinize kaydedilecek.";
+    if (applyMode === "all") {
+      return `Bu ayarlar tüm şirketlere + süper admin oturumuna uygulanacak (${tenants.length + 1} hedef).`;
+    }
+    if (applyMode === "selected") {
+      return `Bu ayarlar ${selectedTenantIds.length} seçili şirkete uygulanacak.`;
+    }
+    const name = tenants.find((t) => t.id === selectedTenantId)?.name;
+    return name
+      ? `"${name}" şirketine kaydedilecek.`
+      : "Seçili şirkete kaydedilecek.";
+  };
+
+  const applyPreset = (presetId: string) => {
+    const preset = LOADER_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    const s = preset.settings;
+    setLoaderIcon(s.loaderIcon);
+    setAllowProfilePhoto(s.loaderAllowProfilePhoto);
+    setLoaderBarStyle(s.loaderBarStyle);
+    setLoaderBarTrail(s.loaderBarTrail);
+    setLoaderSoundEnabled(s.loaderSoundEnabled);
+    setLoaderSoundType(s.loaderSoundType);
+    setLoaderSoundVolume(s.loaderSoundVolume);
+    setLoaderSpeed(s.loaderSpeed);
+    setLoaderPerformanceMode(s.loaderPerformanceMode);
+    toast.success(`"${preset.name}" şablonu yüklendi — kaydetmeyi unutmayın.`);
+  };
+
+  const executeSave = async () => {
     if (isSuperAdmin && applyMode === "selected" && selectedTenantIds.length === 0) {
       toast.error("En az bir şirket seçin.");
       return;
@@ -227,6 +259,7 @@ export default function LoaderConfigPage() {
       if (res.ok) {
         toast.success(data.message || "Yükleyici ayarları kaydedildi!");
         window.dispatchEvent(new CustomEvent("loaderSettingsUpdated"));
+        setShowSaveConfirm(false);
       } else {
         toast.error(data.error || "Kaydetme hatası oluştu.");
       }
@@ -235,6 +268,14 @@ export default function LoaderConfigPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const requestSave = () => {
+    if (isSuperAdmin && applyMode === "selected" && selectedTenantIds.length === 0) {
+      toast.error("En az bir şirket seçin.");
+      return;
+    }
+    setShowSaveConfirm(true);
   };
 
   if (initialLoading) {
@@ -1028,6 +1069,26 @@ export default function LoaderConfigPage() {
             </span>
           </div>
 
+          {/* Hazır Şablonlar */}
+          <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 border border-slate-100 dark:border-white/5 shadow-sm space-y-3">
+            <h4 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-wide">
+              Hazır Şablonlar
+            </h4>
+            <div className="grid grid-cols-1 gap-2">
+              {LOADER_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset.id)}
+                  className="text-left p-3 rounded-xl border border-slate-100 dark:border-white/5 hover:border-indigo-300 hover:bg-indigo-50/40 transition-all"
+                >
+                  <p className="text-xs font-black text-slate-800 dark:text-white">{preset.name}</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">{preset.description}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Kaydet Paneli */}
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 border border-slate-100 dark:border-white/5 shadow-sm space-y-4">
             {isSuperAdmin && (
@@ -1044,7 +1105,7 @@ export default function LoaderConfigPage() {
             )}
 
             <button
-              onClick={handleSave} 
+              onClick={requestSave}
               disabled={loading}
               className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-700 hover:shadow-md hover:shadow-indigo-500/15 disabled:bg-indigo-400 transition-all flex items-center justify-center gap-2"
             >
@@ -1061,6 +1122,36 @@ export default function LoaderConfigPage() {
         </div>
 
       </div>
+
+      {showSaveConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-white/10 shadow-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-lg font-black text-slate-800 dark:text-white">Kaydetmeyi onaylayın</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{getSaveSummary()}</p>
+            <p className="text-xs text-slate-400">
+              Sağdaki önizleme bu ayarların canlı görünümüdür. Onayladığınızda değişiklikler uygulanır.
+            </p>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSaveConfirm(false)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600"
+              >
+                İptal
+              </button>
+              <button
+                type="button"
+                onClick={executeSave}
+                disabled={loading}
+                className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-black uppercase disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                Kaydet
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style dangerouslySetInnerHTML={{ __html: loaderKeyframes }} />
     </div>

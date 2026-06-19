@@ -8,6 +8,7 @@ import {
   CheckCircle2, Info, Lightbulb, Users, Send, Loader2, X
 } from "lucide-react";
 import { clsx } from "clsx";
+import { resolveDefaultLeaveTypeId } from "@/lib/leave-defaults";
 
 interface LeaveType {
   id: string;
@@ -127,11 +128,10 @@ export default function LeaveRequestPage() {
       fetch("/api/leave/config").then((r) => r.json()),
       fetch("/api/employees?limit=200").then((r) => r.json()),
     ]).then(([typesData, holidaysData, configData, empsData]) => {
-      const types = typesData.leaveTypes ?? [];
+      const types = Array.isArray(typesData) ? typesData : (typesData.leaveTypes ?? []);
       setLeaveTypes(types);
-      // Default: Yıllık İzin
-      const annual = types.find((t: LeaveType) => t.code === "ANNUAL");
-      if (annual) setSelectedTypeId(annual.id);
+      const defaultId = resolveDefaultLeaveTypeId(types);
+      if (defaultId) setSelectedTypeId(defaultId);
 
       if (holidaysData.holidays) {
         const set = new Set<string>(holidaysData.holidays.map((h: any) => h.date.split("T")[0]));
@@ -292,7 +292,7 @@ export default function LeaveRequestPage() {
             </div>
 
             {/* Dinamik Bakiye Paneli */}
-            {balanceInfo && selectedType?.code === "ANNUAL" && (
+            {balanceInfo && selectedTypeId && leaveTypes.find(t => t.id === selectedTypeId)?.code === "ANNUAL_PAID" && (
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 block">İzin Bakiyesi</label>
                 <div className="space-y-2.5">

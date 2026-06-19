@@ -142,12 +142,32 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Güncellenecek şirket bulunamadı" }, { status: 400 });
     }
 
+    const referenceTenant = await prisma.tenant.findUnique({
+      where: { id: targetIds[0] },
+      select: { settingsJson: true },
+    });
+    const beforeSettings = parseSettings(referenceTenant?.settingsJson);
+    const previousChanges: Record<string, unknown> = {};
+    for (const key of Object.keys(newSettings)) {
+      if (beforeSettings[key] !== undefined) {
+        previousChanges[key] = beforeSettings[key];
+      }
+    }
+
     for (const id of targetIds) {
       await updateTenantSettings(id, newSettings, capacityWarningLimit);
     }
 
     const loaderKeys = Object.keys(newSettings).filter((k) => k.startsWith("loader"));
     if (loaderKeys.length > 0) {
+      const loaderChanges = Object.fromEntries(
+        loaderKeys.map((k) => [k, newSettings[k]])
+      );
+      const loaderPrevious = Object.fromEntries(
+        loaderKeys
+          .filter((k) => previousChanges[k] !== undefined)
+          .map((k) => [k, previousChanges[k]])
+      );
       await logSettingsChange({
         tenantId: targetIds[0],
         userId: session.user.id,
@@ -156,7 +176,8 @@ export async function PATCH(req: NextRequest) {
           targetIds.length > 1
             ? `Yükleyici ayarları ${targetIds.length} hedefe uygulandı (süper admin dahil)`
             : "Yükleyici ayarları güncellendi",
-        changes: newSettings,
+        changes: loaderChanges,
+        previousChanges: loaderPrevious,
       });
     }
 

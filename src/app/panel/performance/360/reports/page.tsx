@@ -26,6 +26,7 @@ export default function PerformanceReportPage({ params }: { params: { id: string
   const [data, setData] = useState<any>(null);
   const [trendData, setTrendData] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [aiInput, setAiInput] = useState("");
   const [showAiModal, setShowAiModal] = useState(false);
@@ -39,23 +40,34 @@ export default function PerformanceReportPage({ params }: { params: { id: string
 
   const fetchData = async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      // 1. Get current user's employee record first if no evaluateeId in params
       const empRes = await fetch("/api/user/profile");
       const empData = await empRes.json();
       const evaluateeId = searchParams.get("evaluateeId") || empData.employee?.id;
 
       if (!evaluateeId) {
-        toast.error("Personel bilgisi bulunamadı.");
+        setLoadError("Personel bilgisi bulunamadı.");
+        setData(null);
+        return;
+      }
+
+      if (!periodId) {
+        setLoadError("Değerlendirme dönemi seçilmedi.");
+        setData(null);
         return;
       }
 
       const [res, trendRes] = await Promise.all([
         fetch(`/api/performance/360/reports?periodId=${periodId}&evaluateeId=${evaluateeId}`),
-        fetch(`/api/performance/360/reports/trends?evaluateeId=${evaluateeId}`)
+        fetch(`/api/performance/360/reports/trends?evaluateeId=${evaluateeId}`),
       ]);
 
-      if (!res.ok) throw new Error("Rapor verisi henüz hazır değil.");
+      if (!res.ok) {
+        setLoadError("Rapor verisi henüz hazır değil. Değerlendirme tamamlanmamış olabilir.");
+        setData(null);
+        return;
+      }
       const d = await res.json();
       setData(d);
 
@@ -63,9 +75,10 @@ export default function PerformanceReportPage({ params }: { params: { id: string
         const td = await trendRes.json();
         setTrendData(td);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error(err.message);
+      setLoadError("Rapor yüklenirken bir hata oluştu.");
+      setData(null);
     } finally {
       setIsLoading(false);
     }
@@ -152,6 +165,42 @@ export default function PerformanceReportPage({ params }: { params: { id: string
   };
 
   if (isLoading) return <PremiumLoader />;
+
+  if (!data || loadError) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[420px] text-center px-6 space-y-6">
+        <div className="w-20 h-20 rounded-3xl bg-slate-100 flex items-center justify-center">
+          <FileText className="w-10 h-10 text-slate-400" />
+        </div>
+        <div className="space-y-2 max-w-md">
+          <h2 className="text-2xl font-black text-slate-800">Rapor henüz hazır değil</h2>
+          <p className="text-sm text-slate-500 leading-relaxed">
+            {loadError ||
+              "360° değerlendirme süreci tamamlanmadan veya yeterli geri bildirim gelmeden rapor oluşturulamaz."}
+          </p>
+        </div>
+        <ul className="text-left text-xs text-slate-500 space-y-2 max-w-sm">
+          <li className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+            Tüm değerlendiriciler formu doldurdu mu kontrol edin.
+          </li>
+          <li className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+            Dönem kapandıktan sonra rapor otomatik hesaplanır.
+          </li>
+        </ul>
+        <div className="flex flex-wrap gap-3 justify-center no-print">
+          <button
+            type="button"
+            onClick={fetchData}
+            className="px-6 py-3 bg-indigo-600 text-white rounded-2xl text-xs font-black uppercase tracking-wider"
+          >
+            Yeniden dene
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10 animate-in fade-in duration-700 pb-20 print:p-0 print:m-0">

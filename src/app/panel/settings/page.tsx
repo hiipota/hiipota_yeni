@@ -27,6 +27,7 @@ import {
 } from "@/lib/settings-catalog";
 import { SETTINGS_ICON_MAP } from "./settings-icons";
 import SettingsAuditPanel from "@/components/settings/SettingsAuditPanel";
+import SettingsSearchBar from "@/components/settings/SettingsSearchBar";
 
 const colorMap: Record<string, string> = {
   blue: "bg-blue-50 text-blue-600",
@@ -190,6 +191,7 @@ export default function SettingsPage() {
                     ? "bg-amber-500"
                     : "bg-rose-500",
               detailType: "table",
+              detailPageUrl: "/panel/settings/security",
               hoverSummary: securityHover.length ? securityHover : undefined,
             },
             {
@@ -202,6 +204,7 @@ export default function SettingsPage() {
               icon: <Zap className="w-5 h-5" />,
               colorClass: "bg-amber-500",
               detailType: "table",
+              detailPageUrl: "/panel/settings/smtp",
               hoverSummary: integrationHover,
             },
             {
@@ -212,6 +215,7 @@ export default function SettingsPage() {
               icon: <Lock className="w-5 h-5" />,
               colorClass: "bg-indigo-600",
               detailType: "table",
+              detailPageUrl: isSuperAdmin ? "/panel/settings/tenants" : "/panel/settings/company",
               hoverSummary: licenseHover,
             },
             {
@@ -224,11 +228,20 @@ export default function SettingsPage() {
               icon: <Activity className="w-5 h-5" />,
               colorClass: "bg-blue-500",
               detailType: "table",
+              detailPageUrl: isSuperAdmin ? "/panel/settings/tenants" : "/panel/settings/module-managers",
               hoverSummary: moduleHover.length ? moduleHover : undefined,
             },
           ]}
         />
       </div>
+
+      {isAdmin && (
+        <SettingsSearchBar
+          role={role}
+          activeModules={activeModules}
+          isSuperAdmin={isSuperAdmin}
+        />
+      )}
 
       {isAdmin && <SettingsAuditPanel />}
 

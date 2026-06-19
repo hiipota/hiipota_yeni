@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logSettingsChange } from "@/lib/settings-audit";
 
 /** POST /api/admin/sms-settings/test */
 export async function POST(req: NextRequest) {
@@ -34,6 +35,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (!sms?.provider) {
+    await logSettingsChange({
+      tenantId,
+      userId: session.user.id,
+      area: "INTEGRATION_TEST",
+      summary: "SMS bağlantı testi başarısız",
+      changes: { integration: "SMS", testResult: "Sağlayıcı seçilmemiş" },
+    });
     return NextResponse.json(
       { success: false, error: "SMS sağlayıcı seçilmemiş" },
       { status: 400 }
@@ -61,6 +69,20 @@ export async function POST(req: NextRequest) {
   const devMode =
     process.env.DEV_SIMULATION === "true" ||
     process.env.NODE_ENV === "development";
+
+  await logSettingsChange({
+    tenantId,
+    userId: session.user.id,
+    area: "INTEGRATION_TEST",
+    summary: devMode
+      ? "SMS bağlantı testi simüle edildi"
+      : "SMS ayar doğrulama testi başarılı",
+    changes: {
+      integration: "SMS",
+      testResult: "Başarılı",
+      provider: sms.provider,
+    },
+  });
 
   return NextResponse.json({
     success: true,

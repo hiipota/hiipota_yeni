@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logSettingsChange } from "@/lib/settings-audit";
+import { packageLabel } from "@/lib/module-packages";
 
 export async function PATCH(
   request: Request,
@@ -15,9 +16,16 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const allowedFields = ["maxEmployees", "activeModules", "isActive", "licenseEnd", "logoUrl"];
-    
-    const updateData: any = {};
+    const packageId = body.modulePackageId as string | undefined;
+    const allowedFields = [
+      "maxEmployees",
+      "activeModules",
+      "isActive",
+      "licenseEnd",
+      "logoUrl",
+    ];
+
+    const updateData: Record<string, unknown> = {};
     for (const key of allowedFields) {
       if (body[key] !== undefined) {
         updateData[key] = body[key];
@@ -28,18 +36,54 @@ export async function PATCH(
       return NextResponse.json({ error: "Güncellenecek alan bulunamadı" }, { status: 400 });
     }
 
+    const existing = await prisma.tenant.findUnique({
+      where: { id: params.id },
+      select: {
+        activeModules: true,
+        maxEmployees: true,
+        isActive: true,
+        licenseEnd: true,
+        logoUrl: true,
+      },
+    });
+
+    const previousChanges: Record<string, unknown> = {};
+    if (existing) {
+      for (const key of Object.keys(updateData)) {
+        const val = existing[key as keyof typeof existing];
+        if (val !== undefined) previousChanges[key] = val;
+      }
+    }
+
     const tenant = await prisma.tenant.update({
       where: { id: params.id },
       data: updateData,
     });
 
-    if (updateData.activeModules !== undefined) {
+    if (packageId && updateData.activeModules !== undefined) {
+      await logSettingsChange({
+        tenantId: params.id,
+        userId: session.user.id,
+        area: "MODULE_PACKAGE",
+        summary: `"${packageLabel(packageId)}" modül paketi uygulandı`,
+        changes: {
+          modulePackageId: packageId,
+          activeModules: updateData.activeModules,
+        },
+        previousChanges: existing?.activeModules
+          ? { activeModules: existing.activeModules }
+          : undefined,
+      });
+    } else if (updateData.activeModules !== undefined) {
       await logSettingsChange({
         tenantId: params.id,
         userId: session.user.id,
         area: "TENANT_MODULES",
         summary: "Şirket modül listesi güncellendi",
         changes: { activeModules: updateData.activeModules },
+        previousChanges: existing?.activeModules
+          ? { activeModules: existing.activeModules }
+          : undefined,
       });
     } else {
       await logSettingsChange({
@@ -48,6 +92,8 @@ export async function PATCH(
         area: "TENANT",
         summary: "Şirket ayarları güncellendi",
         changes: updateData,
+        previousChanges:
+          Object.keys(previousChanges).length > 0 ? previousChanges : undefined,
       });
     }
 

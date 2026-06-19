@@ -14,17 +14,21 @@ import { useRouter } from "next/navigation";
 
 export default function VisitorKioskPage() {
   const router = useRouter();
-  const [step, setStep] = useState<"WELCOME" | "KVKK" | "FORM" | "SUCCESS">("WELCOME");
+  const [step, setStep] = useState<"WELCOME" | "KVKK" | "FORM" | "APPOINTMENT" | "SUCCESS">("WELCOME");
   const [config, setConfig] = useState<any>(null);
   const [formData, setFormData] = useState<any>({
     fullName: "",
     company: "",
     purpose: "",
     phone: "",
-    kvkkConsent: false
+    kvkkConsent: false,
+    appointmentId: null as string | null,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearchingHistory, setIsSearchingHistory] = useState(false);
+  const [appointmentPhone, setAppointmentPhone] = useState("");
+  const [appointmentResults, setAppointmentResults] = useState<any[]>([]);
+  const [appointmentLoading, setAppointmentLoading] = useState(false);
 
   useEffect(() => {
     fetchConfig();
@@ -60,6 +64,44 @@ export default function VisitorKioskPage() {
     }
   };
 
+  const lookupAppointments = async () => {
+    const digits = appointmentPhone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      toast.error("Geçerli bir telefon numarası girin.");
+      return;
+    }
+    setAppointmentLoading(true);
+    try {
+      const res = await fetch(
+        `/api/visitors/appointments?kiosk=true&phone=${encodeURIComponent(digits)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setAppointmentResults(data.appointments || []);
+        if (!(data.appointments || []).length) {
+          toast.error("Bugün için bu numarayla randevu bulunamadı.");
+        }
+      }
+    } catch {
+      toast.error("Randevu sorgulanamadı.");
+    } finally {
+      setAppointmentLoading(false);
+    }
+  };
+
+  const selectAppointment = (apt: any) => {
+    setFormData({
+      fullName: apt.fullName || "",
+      company: apt.company || "",
+      purpose: apt.purpose || "Randevu",
+      phone: apt.phone || appointmentPhone,
+      kvkkConsent: false,
+      appointmentId: apt.id,
+    });
+    setStep("KVKK");
+    toast.success("Randevu bulundu — KVKK adımına geçin.");
+  };
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
@@ -72,8 +114,17 @@ export default function VisitorKioskPage() {
         setStep("SUCCESS");
         setTimeout(() => {
           setStep("WELCOME");
-          setFormData({ fullName: "", company: "", purpose: "", phone: "", kvkkConsent: false });
-        }, 10000); // 10 saniye sonra başa dön
+          setFormData({
+            fullName: "",
+            company: "",
+            purpose: "",
+            phone: "",
+            kvkkConsent: false,
+            appointmentId: null,
+          });
+          setAppointmentPhone("");
+          setAppointmentResults([]);
+        }, 10000);
       } else {
         toast.error("Kayıt sırasında bir hata oluştu.");
       }
@@ -126,16 +177,73 @@ export default function VisitorKioskPage() {
                    color="indigo"
                 />
                 <KioskButton 
-                   onClick={() => toast("Randevu özelliği yakında aktif edilecek.")}
+                   onClick={() => setStep("APPOINTMENT")}
                    icon={Scan} 
                    label="RANDEVUM VAR" 
-                   sublabel="QR kod ile giriş yap"
+                   sublabel="Telefon ile randevu bul"
                    color="emerald"
                 />
              </div>
              <button onClick={() => router.push("/panel/visitors")} className="mt-12 text-white/20 hover:text-white transition-all flex items-center gap-2 mx-auto font-black italic text-xs uppercase tracking-widest">
                 <ArrowLeft className="w-4 h-4" /> PANEL'E DÖN
              </button>
+          </div>
+        )}
+
+        {step === "APPOINTMENT" && (
+          <div className="max-w-3xl w-full bg-white rounded-[4rem] p-16 space-y-8 animate-in slide-in-from-bottom-20 duration-500 shadow-2xl">
+            <h3 className="text-4xl font-black text-slate-900 italic tracking-tight uppercase">
+              RANDEVU <span className="text-emerald-600">SORGULA</span>
+            </h3>
+            <p className="text-slate-500 font-bold">
+              Kayıtlı telefon numaranızı girin; bugünkü randevunuz listelenecektir.
+            </p>
+            <div className="flex gap-4">
+              <input
+                type="tel"
+                value={appointmentPhone}
+                onChange={(e) => setAppointmentPhone(e.target.value)}
+                placeholder="05XX XXX XX XX"
+                className="flex-1 text-2xl font-black px-6 py-5 rounded-3xl border-2 border-slate-100 focus:border-emerald-500 outline-none"
+              />
+              <button
+                type="button"
+                onClick={lookupAppointments}
+                disabled={appointmentLoading}
+                className="px-10 py-5 bg-emerald-600 text-white rounded-3xl font-black uppercase disabled:opacity-50 flex items-center gap-2"
+              >
+                {appointmentLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Ara"}
+              </button>
+            </div>
+            {appointmentResults.length > 0 && (
+              <ul className="space-y-3">
+                {appointmentResults.map((apt) => (
+                  <li key={apt.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectAppointment(apt)}
+                      className="w-full text-left p-6 rounded-3xl border-2 border-slate-100 hover:border-emerald-400 hover:bg-emerald-50 transition-all"
+                    >
+                      <p className="text-xl font-black text-slate-900">{apt.fullName}</p>
+                      <p className="text-sm text-slate-500 mt-1">
+                        {new Date(apt.plannedDate).toLocaleTimeString("tr-TR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        {apt.company ? ` · ${apt.company}` : ""}
+                      </p>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button
+              type="button"
+              onClick={() => setStep("WELCOME")}
+              className="text-slate-400 font-black text-sm uppercase tracking-widest hover:text-slate-600"
+            >
+              ← Geri
+            </button>
           </div>
         )}
 

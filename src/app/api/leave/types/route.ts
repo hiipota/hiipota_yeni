@@ -3,15 +3,21 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveTenantId, canManageLeave } from "@/lib/leave-auth";
+import { LEAVE_TYPE_CATALOG } from "@/lib/leave-type-catalog";
+import { ensureTenantLeaveTypes } from "@/lib/seed-leave";
 
-const DEFAULT_TYPES = [
-  { code: 'ANNUAL_PAID', name: 'YÄ±llÄ±k Ä°zin', isPaid: true, deductsFromBalance: true, isLegalLocked: true },
-  { code: 'EXCUSE', name: 'Mazeret Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
-  { code: 'SICK', name: 'HastalÄ±k Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: false },
-  { code: 'BEREAVEMENT', name: 'Ã–lÃ¼m Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: true },
-  { code: 'MATERNITY', name: 'DoÄŸum Ä°zni (Anne)', isPaid: true, deductsFromBalance: false, isLegalLocked: true, gender: 'FEMALE' },
-  { code: 'MARRIAGE', name: 'Evlilik Ä°zni', isPaid: true, deductsFromBalance: false, isLegalLocked: true }
-];
+const SORT_ORDER = Object.fromEntries(
+  LEAVE_TYPE_CATALOG.map((e) => [e.code, e.sortOrder])
+);
+
+function sortLeaveTypes<T extends { code: string; name: string }>(types: T[]): T[] {
+  return [...types].sort((a, b) => {
+    const ao = SORT_ORDER[a.code] ?? 999;
+    const bo = SORT_ORDER[b.code] ?? 999;
+    if (ao !== bo) return ao - bo;
+    return a.name.localeCompare(b.name, "tr");
+  });
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,31 +25,24 @@ export async function GET(req: NextRequest) {
     const tenantId = resolveTenantId(session, req);
     if (!tenantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    let types = await prisma.leaveType.findMany({
-      where: { tenantId, status: { not: "DELETED" } },
-      orderBy: { createdAt: "asc" }
-    });
+    const activeOnly = req.nextUrl.searchParams.get("active") === "true";
 
-    if (types.length === 0) {
-      // Auto-seed
-      await Promise.all(DEFAULT_TYPES.map(t => 
-        prisma.leaveType.create({
-          data: {
-            tenantId,
-            ...t,
-            color: "#4f46e5",
-            status: "ACTIVE",
-            requiresApproval: true
-          }
-        })
-      ));
-      types = await prisma.leaveType.findMany({
-        where: { tenantId, status: { not: "DELETED" } },
-        orderBy: { createdAt: "asc" }
-      });
+    await ensureTenantLeaveTypes(tenantId);
+
+    const where: Record<string, unknown> = {
+      tenantId,
+      status: { not: "DELETED" },
+    };
+    if (activeOnly) {
+      where.isActive = true;
+      where.status = "ACTIVE";
     }
-    
-    return NextResponse.json(types);
+
+    const types = sortLeaveTypes(
+      await prisma.leaveType.findMany({ where, orderBy: { name: "asc" } })
+    );
+
+    return NextResponse.json({ leaveTypes: types });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -93,7 +92,7 @@ export async function PATCH(req: NextRequest) {
     if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (existing.isLegalLocked && data.code && data.code !== existing.code) {
-      return NextResponse.json({ error: "Yasal kilitli tÃ¼rde kod deÄŸiÅŸtirilemez." }, { status: 400 });
+      return NextResponse.json({ error: "Yasal kilitli türde kod değiştirilemez." }, { status: 400 });
     }
 
     const type = await prisma.leaveType.update({
@@ -133,19 +132,17 @@ export async function DELETE(req: NextRequest) {
     if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (existing.isLegalLocked) {
-      return NextResponse.json({ error: "Yasal kilitli tÃ¼r silinemez." }, { status: 400 });
+      return NextResponse.json({ error: "Yasal kilitli tür silinemez." }, { status: 400 });
     }
 
     const usageCount = await prisma.leaveRequest.count({ where: { leaveTypeId: id } });
     if (usageCount > 0) {
-      // PasifleÅŸtir
       const type = await prisma.leaveType.update({
         where: { id },
         data: { isActive: false, status: "DEACTIVATED" }
       });
-      return NextResponse.json({ message: "KullanÄ±mda olduÄŸu iÃ§in pasifleÅŸtirildi", type });
+      return NextResponse.json({ message: "Kullanımda olduğu için pasifleştirildi", type });
     } else {
-      // Tamamen sil
       await prisma.leaveType.delete({ where: { id } });
       return NextResponse.json({ message: "Silindi" });
     }

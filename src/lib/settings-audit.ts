@@ -1,26 +1,25 @@
 import { headers } from "next/headers";
 import { logSystemEvent } from "./audit-logger";
+import { buildAuditDetailsText } from "./settings-audit-labels";
 
 const SENSITIVE_KEY = /password|secret|token|apikey|apiKey|authToken|iban/i;
 
-function scrubValue(key: string, value: unknown): unknown {
-  if (SENSITIVE_KEY.test(key)) return "***";
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = scrubValue(k, v);
-    }
-    return out;
-  }
-  return value;
-}
-
-export function sanitizeSettingsPayload(data: Record<string, unknown>): string {
+function scrubChanges(data: Record<string, unknown>): Record<string, unknown> {
   const scrubbed: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) {
-    scrubbed[k] = scrubValue(k, v);
+    if (SENSITIVE_KEY.test(k)) {
+      scrubbed[k] = "***";
+    } else if (v && typeof v === "object" && !Array.isArray(v)) {
+      const nested: Record<string, unknown> = {};
+      for (const [nk, nv] of Object.entries(v as Record<string, unknown>)) {
+        nested[nk] = SENSITIVE_KEY.test(nk) ? "***" : nv;
+      }
+      scrubbed[k] = nested;
+    } else {
+      scrubbed[k] = v;
+    }
   }
-  return JSON.stringify(scrubbed).slice(0, 1800);
+  return scrubbed;
 }
 
 export async function logSettingsChange(params: {
@@ -29,13 +28,21 @@ export async function logSettingsChange(params: {
   area: string;
   summary: string;
   changes?: Record<string, unknown>;
+  previousChanges?: Record<string, unknown>;
 }) {
   try {
     const headersList = await headers();
     const ip = headersList.get("x-forwarded-for") || undefined;
-    const details = params.changes
-      ? `${params.summary} | ${sanitizeSettingsPayload(params.changes)}`
-      : params.summary;
+    const changes = params.changes ? scrubChanges(params.changes) : undefined;
+    const previousChanges = params.previousChanges
+      ? scrubChanges(params.previousChanges)
+      : undefined;
+    const details = buildAuditDetailsText(
+      params.summary,
+      params.area,
+      changes,
+      previousChanges
+    );
 
     await logSystemEvent(
       params.tenantId,
