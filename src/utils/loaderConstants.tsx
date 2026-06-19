@@ -99,7 +99,7 @@ export const barStylesMap: Record<string, { style: React.CSSProperties; classNam
       boxShadow: "0 0 12px rgba(6, 182, 212, 0.8), 0 0 4px rgba(217, 70, 239, 0.4)",
     },
     className: "",
-  }
+  },
 };
 
 export const loaderKeyframes = `
@@ -160,6 +160,44 @@ export const loaderKeyframes = `
     animation: flap-reverse 0.3s ease-in-out infinite alternate !important;
   }
 `;
+
+/** Eski slow/normal/fast veya 1–100 arası hız değerini normalize eder */
+export function normalizeLoaderSpeed(speed: string | number | undefined): number {
+  if (speed === "slow") return 25;
+  if (speed === "fast") return 85;
+  if (speed === "normal") return 50;
+  const n = Number(speed);
+  if (!Number.isFinite(n)) return 50;
+  return Math.min(100, Math.max(1, Math.round(n)));
+}
+
+/** Yükleme çubuğu tick aralığı (ms) — düşük = daha hızlı */
+export function loaderSpeedToTickMs(speed: string | number | undefined): number {
+  const n = normalizeLoaderSpeed(speed);
+  return Math.round(220 - ((n - 1) * (185 / 99)));
+}
+
+/** Önizleme simülasyonu için tam döngü süresi (ms) */
+export function loaderSpeedToPreviewDurationMs(speed: string | number | undefined): number {
+  const n = normalizeLoaderSpeed(speed);
+  return Math.round(8000 - ((n - 1) * (7500 / 99)));
+}
+
+export const LOADER_SETTINGS_KEYS = [
+  "loaderIcon",
+  "loaderAllowProfilePhoto",
+  "loaderBarStyle",
+  "loaderBarTrail",
+  "loaderSoundEnabled",
+  "loaderSoundType",
+  "loaderSoundVolume",
+  "loaderSpeed",
+  "loaderPerformanceMode",
+] as const;
+
+export type LoaderSettingsPayload = Partial<
+  Record<(typeof LOADER_SETTINGS_KEYS)[number], string | number | boolean>
+>;
 
 export const getLoaderIcon = (
   id: string, 

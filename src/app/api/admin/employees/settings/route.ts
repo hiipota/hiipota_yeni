@@ -3,12 +3,6 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_EMPLOYEE_FIELDS } from "@/lib/employee-fields";
-
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { DEFAULT_EMPLOYEE_FIELDS } from "@/lib/employee-fields";
 import { isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
 
 export async function GET(req: Request) {

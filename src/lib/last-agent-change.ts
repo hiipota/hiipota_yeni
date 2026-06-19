@@ -1,5 +1,5 @@
 /** Agent tarafından yapılan son kod değişikliği (Europe/Istanbul). Her güncellemede düzenlenir. */
-export const LAST_AGENT_CHANGE_AT = "2026-06-18T09:15:00+03:00";
+export const LAST_AGENT_CHANGE_AT = "2026-06-18T10:30:00+03:00";
 
 export function formatLastAgentChange(iso: string): string {
   const parts = new Intl.DateTimeFormat("tr-TR", {

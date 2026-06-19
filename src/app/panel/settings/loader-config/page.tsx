@@ -8,8 +8,15 @@ import {
   Volume2, Palette, Sliders, CheckCircle2
 } from "lucide-react";
 import ModuleBanner from "@/components/ModuleBanner";
-import TenantSelector from "@/components/TenantSelector";
-import { getLoaderIcon, barStylesMap, playLoaderChime, loaderKeyframes } from "@/utils/loaderConstants";
+import LoaderTenantTargeting, { LoaderApplyMode } from "./LoaderTenantTargeting";
+import {
+  getLoaderIcon,
+  barStylesMap,
+  playLoaderChime,
+  loaderKeyframes,
+  loaderSpeedToPreviewDurationMs,
+  normalizeLoaderSpeed,
+} from "@/utils/loaderConstants";
 
 
 const TurkishFlagIcon = ({ className = "w-7 h-7" }: { className?: string }) => {
@@ -45,9 +52,10 @@ export default function LoaderConfigPage() {
   const [loaderSoundEnabled, setLoaderSoundEnabled] = useState<boolean>(false);
   const [loaderSoundType, setLoaderSoundType] = useState<string>("chime");
   const [loaderSoundVolume, setLoaderSoundVolume] = useState<number>(50);
-  const [loaderSpeed, setLoaderSpeed] = useState<string>("normal");
+  const [loaderSpeed, setLoaderSpeed] = useState<string>("50");
   const [loaderPerformanceMode, setLoaderPerformanceMode] = useState<boolean>(false);
-  const [applyAll, setApplyAll] = useState<boolean>(false);
+  const [applyMode, setApplyMode] = useState<LoaderApplyMode>("single");
+  const [selectedTenantIds, setSelectedTenantIds] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [initialLoading, setInitialLoading] = useState<boolean>(true);
 
@@ -57,18 +65,29 @@ export default function LoaderConfigPage() {
   const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
   const isCompanyAdmin = session?.user?.role === "COMPANY_ADMIN";
 
-  // Fetch tenants (for Super Admin)
+  // Fetch tenants (Super Admin) veya kendi şirketi (Company Admin)
   useEffect(() => {
+    if (!session) return;
+
+    if (!isSuperAdmin) {
+      const tid = session.user?.tenantId;
+      if (tid) setSelectedTenantId(tid);
+      setInitialLoading(false);
+      return;
+    }
+
     const fetchTenants = async () => {
       try {
         const res = await fetch("/api/admin/tenants?t=" + Date.now(), { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          setTenants(data.tenants || []);
-          if (data.tenants && data.tenants.length > 0) {
-            const userTenantId = (session?.user as any)?.tenantId;
-            const defaultId = userTenantId || data.tenants[0].id;
+          const list = data.tenants || [];
+          setTenants(list);
+          if (list.length > 0) {
+            const userTenantId = session.user?.tenantId;
+            const defaultId = userTenantId || list[0].id;
             setSelectedTenantId(defaultId);
+            setSelectedTenantIds([defaultId]);
           }
         }
       } catch (err) {
@@ -77,18 +96,20 @@ export default function LoaderConfigPage() {
         setInitialLoading(false);
       }
     };
-    if (session) fetchTenants();
-  }, [session]);
+    fetchTenants();
+  }, [session, isSuperAdmin]);
 
-  // Fetch settings for selected tenant
+  // Tek şirket modunda seçili tenant ayarlarını yükle
   useEffect(() => {
     const fetchSettings = async () => {
-      if (!selectedTenantId) return;
+      if (applyMode !== "single" || !selectedTenantId) return;
       try {
         const url = isSuperAdmin
           ? "/api/admin/tenant-settings?tenantId=" + selectedTenantId
           : "/api/admin/tenant-settings";
-        const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), {
+          cache: "no-store",
+        });
         if (res.ok) {
           const settings = await res.json();
           setLoaderIcon(settings.loaderIcon || "logo");
@@ -98,15 +119,15 @@ export default function LoaderConfigPage() {
           setLoaderSoundEnabled(settings.loaderSoundEnabled || false);
           setLoaderSoundType(settings.loaderSoundType || "chime");
           setLoaderSoundVolume(settings.loaderSoundVolume ?? 50);
-          setLoaderSpeed(settings.loaderSpeed || "normal");
+          setLoaderSpeed(String(settings.loaderSpeed ?? 50));
           setLoaderPerformanceMode(settings.loaderPerformanceMode || false);
         }
       } catch (err) {
         console.error("Ayarlar yüklenemedi:", err);
       }
     };
-    if (selectedTenantId) fetchSettings();
-  }, [selectedTenantId, isSuperAdmin]);
+    fetchSettings();
+  }, [selectedTenantId, isSuperAdmin, applyMode]);
 
   // Fetch logo for live preview
   useEffect(() => {
@@ -133,9 +154,9 @@ export default function LoaderConfigPage() {
 
   // Dynamic preview loop logic to simulate progress bar and play sound at 100%
   useEffect(() => {
-    let speedVal = Number(loaderSpeed); if (isNaN(speedVal)) speedVal = 50; const duration = 8000 - ((speedVal - 1) * (7500 / 99));
+    const duration = loaderSpeedToPreviewDurationMs(loaderSpeed);
     const intervalTime = 50;
-    const step = (100 / (duration / intervalTime));
+    const step = 100 / (duration / intervalTime);
 
     const interval = setInterval(() => {
       setPreviewProgress((prev) => {
@@ -158,32 +179,55 @@ export default function LoaderConfigPage() {
   };
 
   const handleSave = async () => {
+    if (isSuperAdmin && applyMode === "selected" && selectedTenantIds.length === 0) {
+      toast.error("En az bir şirket seçin.");
+      return;
+    }
+
     setLoading(true);
     try {
-      let url = isSuperAdmin
-        ? "/api/admin/tenant-settings?tenantId=" + selectedTenantId
-        : "/api/admin/tenant-settings";
-      if (isSuperAdmin && applyAll) url += "&applyAll=true";
+      let url = "/api/admin/tenant-settings";
+      const params = new URLSearchParams();
+
+      if (isSuperAdmin) {
+        if (applyMode === "all") {
+          params.set("applyMode", "all");
+        } else if (applyMode === "single" && selectedTenantId) {
+          params.set("tenantId", selectedTenantId);
+        }
+      }
+
+      const qs = params.toString();
+      if (qs) url += "?" + qs;
+
+      const payload: Record<string, unknown> = {
+        loaderIcon,
+        loaderAllowProfilePhoto: allowProfilePhoto,
+        loaderBarStyle,
+        loaderBarTrail,
+        loaderSoundEnabled,
+        loaderSoundType,
+        loaderSoundVolume,
+        loaderSpeed: String(normalizeLoaderSpeed(loaderSpeed)),
+        loaderPerformanceMode,
+      };
+
+      if (isSuperAdmin && applyMode === "selected") {
+        payload.tenantIds = selectedTenantIds;
+      }
 
       const res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          loaderIcon, 
-          loaderAllowProfilePhoto: allowProfilePhoto,
-          loaderBarStyle,
-          loaderBarTrail,
-          loaderSoundEnabled,
-          loaderSoundType,
-          loaderSoundVolume,
-          loaderSpeed
-        }),
+        body: JSON.stringify(payload),
       });
+      const data = await res.json().catch(() => ({}));
+
       if (res.ok) {
-        toast.success("Yükleyici ayarları başarıyla kaydedildi!");
+        toast.success(data.message || "Yükleyici ayarları kaydedildi!");
         window.dispatchEvent(new CustomEvent("loaderSettingsUpdated"));
       } else {
-        toast.error("Kaydetme hatasııı oluştu.");
+        toast.error(data.error || "Kaydetme hatası oluştu.");
       }
     } catch {
       toast.error("Sistem hatası.");
@@ -620,148 +664,12 @@ export default function LoaderConfigPage() {
     }
   ];
 
-    const renderPreviewIcon = (isTrail = false) => {
-    switch (loaderIcon) {
-      case "swan":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            <svg viewBox="0 0 64 64" className={"w-6 h-6 text-white drop-shadow-md " + (!isTrail ? "animate-bounce" : "")} style={{ animationDuration: '3s' }}>
-              <path d="M 20 40 C 10 40 10 50 20 50 C 30 50 35 45 40 40 C 45 35 45 20 50 15 C 55 10 60 15 55 20 C 50 25 45 40 30 50 C 15 60 5 50 10 40 Z" fill="#f8fafc" />
-              <circle cx="51" cy="17" r="1.5" fill="#0f172a" />
-              <path d="M 54 18 Q 58 20 56 22 L 53 19 Z" fill="#fb923c" />
-            </svg>
-            {!isTrail && (
-              <>
-                <div className="absolute -bottom-1 left-2 w-4 h-0.5 border-b border-blue-400/50 rounded-[50%] animate-ping opacity-60" style={{ animationDuration: '2s' }} />
-                <div className="absolute -bottom-1.5 left-1 w-6 h-1 border-b border-blue-300/40 rounded-[50%] animate-ping opacity-40" style={{ animationDuration: '2s', animationDelay: '0.5s' }} />
-              </>
-            )}
-          </div>
-        );
-      case "shooting_star":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            <svg viewBox="0 0 64 64" className={"w-6 h-6 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.8)] " + (!isTrail ? "animate-pulse" : "")}>
-              <path d="M 32 10 L 38 25 L 54 25 L 41 35 L 46 50 L 32 40 L 18 50 L 23 35 L 10 25 L 26 25 Z" fill="currentColor" />
-            </svg>
-            {!isTrail && (
-              <>
-                <div className="absolute top-1/2 -left-4 w-6 h-0.5 bg-gradient-to-r from-transparent to-yellow-400 rounded-full" />
-                <Sparkles className="absolute -top-2 -left-2 w-3 h-3 text-yellow-200 animate-spin" style={{ animationDuration: '3s' }} />
-                <Sparkles className="absolute -bottom-2 -left-3 w-2 h-2 text-yellow-100 animate-spin" style={{ animationDuration: '2s' }} />
-              </>
-            )}
-          </div>
-        );
-      case "butterfly":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            <svg viewBox="0 0 64 64" className="w-6 h-6 drop-shadow-md">
-              <g className={!isTrail ? "animate-flap" : ""}>
-                <path d="M 32 32 Q 10 10 5 30 Q 15 40 32 32 Z" fill="#d946ef" opacity="0.8" />
-                <path d="M 32 32 Q 10 50 15 60 Q 25 50 32 32 Z" fill="#c026d3" opacity="0.8" />
-              </g>
-              <g className={!isTrail ? "animate-flap-reverse" : ""}>
-                <path d="M 32 32 Q 54 10 59 30 Q 49 40 32 32 Z" fill="#d946ef" opacity="0.8" />
-                <path d="M 32 32 Q 54 50 49 60 Q 39 50 32 32 Z" fill="#c026d3" opacity="0.8" />
-              </g>
-              <rect x="31" y="25" width="2" height="15" rx="1" fill="#4a044e" />
-            </svg>
-          </div>
-        );      case "arrow":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            <svg viewBox="0 0 100 100" className={"w-6 h-6 text-slate-700 drop-shadow-md " + (!isTrail ? "animate-pulse" : "")}>
-              <line x1="10" y1="50" x2="80" y2="50" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
-              <polygon points="80,35 100,50 80,65" fill="currentColor" />
-              <line x1="15" y1="50" x2="0" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-              <line x1="25" y1="50" x2="10" y2="35" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-              <line x1="15" y1="50" x2="0" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-              <line x1="25" y1="50" x2="10" y2="65" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            </svg>
-          </div>
-        );      case "magic_carpet":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            <svg viewBox="0 0 64 32" className={"w-6 h-6 drop-shadow-md " + (!isTrail ? "animate-bounce" : "")} style={{ animationDuration: '2s' }}>
-              <path d="M4 20 Q 20 8, 32 20 T 60 20 L 58 24 Q 42 12, 30 24 T 2 24 Z" fill="#8b5cf6" />
-              <path d="M8 21 Q 20 11, 32 21 T 56 21" stroke="#fbbf24" strokeWidth="1.5" fill="none" />
-              <line x1="4" y1="20" x2="1" y2="22" stroke="#fbbf24" strokeWidth="1" />
-              <line x1="2" y1="24" x2="0" y2="26" stroke="#fbbf24" strokeWidth="1" />
-              <line x1="60" y1="20" x2="63" y2="22" stroke="#fbbf24" strokeWidth="1" />
-              <line x1="58" y1="24" x2="61" y2="26" stroke="#fbbf24" strokeWidth="1" />
-            </svg>
-            {!isTrail && <Sparkles className="absolute -top-1 right-0 w-2 h-2 text-yellow-400 animate-pulse" />}
-          </div>
-        );
-      case "steam_train":
-        return (
-          <div className="w-7 h-7 flex items-center justify-center drop-shadow relative">
-            {!isTrail && (
-              <>
-                <div className="absolute -top-1 right-2 w-1 h-1 bg-stone-400 rounded-full animate-ping opacity-70" style={{ animationDuration: '1s' }} />
-                <div className="absolute -top-3 right-3 w-1.5 h-1.5 bg-stone-400 rounded-full animate-ping opacity-50" style={{ animationDuration: '1s', animationDelay: '0.3s' }} />
-                <div className="absolute -top-5 right-4 w-2 h-2 bg-stone-400 rounded-full animate-ping opacity-30" style={{ animationDuration: '1s', animationDelay: '0.6s' }} />
-              </>
-            )}
-            <span className={"text-xl inline-block transform -scale-x-100 " + (!isTrail ? "animate-bounce" : "")}>🚂</span>
-          </div>
-        );
-      case "train":
-        return <div className={"w-7 h-7 text-stone-600 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Train className="w-4 h-4" /></div>;
-      case "flag_tr":
-        return <TurkishFlagIcon className={isTrail ? "w-5 h-5" : "w-7 h-7"} />;
-      case "cat":
-        return <div className={`w-7 h-7 text-amber-600 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Cat className="w-4.5 h-4.5" /></div>;
-      case "dog":
-        return <div className={`w-7 h-7 text-indigo-500 flex items-center justify-center drop-shadow ${!isTrail ? "animate-pulse" : ""}`}><Dog className="w-4.5 h-4.5" /></div>;
-      case "turtle":
-        return <div className={`w-7 h-7 text-emerald-500 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Turtle className="w-4.5 h-4.5" /></div>;
-      case "rabbit":
-        return <div className={`w-7 h-7 text-pink-400 flex items-center justify-center drop-shadow ${!isTrail ? "animate-bounce" : ""}`}><Rabbit className="w-4.5 h-4.5" /></div>;
-      case "ball":
-        return <div className={"w-7 h-7 bg-amber-500 rounded-full flex items-center justify-center shadow text-white " + (!isTrail ? "animate-spin" : "")}><Trophy className="w-3.5 h-3.5" /></div>;
-      case "car":
-        return <div className={"w-7 h-7 text-rose-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Car className="w-4 h-4" /></div>;
-      case "logo":
-        if (isSuperAdmin) {
-          return <TurkishFlagIcon className={isTrail ? "w-5 h-5" : "w-6.5 h-6.5"} />;
-        }
-        if (logoUrl) {
-          return (
-            <div className={"w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-100 flex items-center justify-center shadow " + (!isTrail ? "animate-pulse" : "")}>
-              <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-0.5" />
-            </div>
-          );
-        }
-        return (
-          <div className={"w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-100 flex items-center justify-center shadow " + (!isTrail ? "animate-pulse" : "")}>
-            <ImageIcon className="w-3.5 h-3.5 text-indigo-600" />
-          </div>
-        );
-      case "profilePhoto":
-        return (
-          <div className={"w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow text-white border border-white " + (!isTrail ? "animate-pulse" : "")}>
-            <UserIcon className="w-3.5 h-3.5" />
-          </div>
-        );
-      case "rocket":
-        return <div className={"w-7 h-7 text-orange-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Rocket className="w-3.5 h-3.5 rotate-45" /></div>;
-      case "flame":
-        return <div className={"w-7 h-7 bg-gradient-to-t from-red-600 to-orange-400 rounded-full flex items-center justify-center shadow text-white " + (!isTrail ? "animate-pulse" : "")}><Flame className="w-3.5 h-3.5" /></div>;
-      case "heart":
-        return <div className={"w-7 h-7 text-pink-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-ping" : "")}><Heart className="w-3.5 h-3.5 fill-pink-500" /></div>;
-      case "star":
-        return <div className={"w-7 h-7 text-yellow-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-spin" : "")}><Star className="w-3.5 h-3.5 fill-yellow-400" /></div>;
-      case "plane":
-        return <div className={"w-7 h-7 text-sky-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Plane className="w-3.5 h-3.5 -rotate-12" /></div>;
-      case "ghost":
-        return <div className={"w-7 h-7 text-violet-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-bounce" : "")}><Ghost className="w-3.5 h-3.5" /></div>;
-      case "orbit":
-        return <div className={"w-7 h-7 text-cyan-500 flex items-center justify-center drop-shadow " + (!isTrail ? "animate-spin" : "")}><Orbit className="w-3.5 h-3.5" /></div>;
-      default:
-        return <div className={"w-3 h-3 bg-indigo-600 rounded-full shadow-[0_0_6px_rgba(99,102,241,0.8)] " + (!isTrail ? "animate-pulse" : "")} />;
-    }
+  const effectivePreviewIcon =
+    loaderIcon === "profilePhoto" && allowProfilePhoto ? "profilePhoto" : loaderIcon;
+  const previewIconOpts = {
+    isSuperAdmin,
+    logoUrl,
+    performanceMode: loaderPerformanceMode,
   };
 
   const selectedBarStyleObj = barStylesMap[loaderBarStyle] || barStylesMap["default"];
@@ -776,22 +684,23 @@ export default function LoaderConfigPage() {
         />
       </div>
 
-      {/* Şirket Seçici (Yalnızca Süper Admin) */}
+      {/* Hedef şirketler (Süper Admin) */}
       {isSuperAdmin && (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-100 dark:border-white/5 shadow-sm space-y-2 max-w-lg">
-          <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
-            Düzenlenecek Şirket
-          </label>
-          <TenantSelector
-            variant="dark"
-            tenants={tenants}
-            selectedTenantId={selectedTenantId || null}
-            onSelect={(id) => setSelectedTenantId(id || "")}
-            showAllOption={false}
-            placeholder="Şirket seçin..."
-            fullWidth
-          />
-        </div>
+        <LoaderTenantTargeting
+          tenants={tenants}
+          applyMode={applyMode}
+          onApplyModeChange={setApplyMode}
+          selectedTenantId={selectedTenantId}
+          onSelectedTenantIdChange={setSelectedTenantId}
+          selectedTenantIds={selectedTenantIds}
+          onToggleTenant={(id) =>
+            setSelectedTenantIds((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+            )
+          }
+          onSelectAll={() => setSelectedTenantIds(tenants.map((t) => t.id))}
+          onClearSelection={() => setSelectedTenantIds([])}
+        />
       )}
 
       {/* Ana Grid Layout: Sol Panel (Tablar) ve Sağ Panel (Canlı Önizleme & Kaydet) */}
@@ -979,6 +888,24 @@ export default function LoaderConfigPage() {
                 </div>
 
                 <div className="space-y-4">
+                  <div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      id="loaderPerformanceMode"
+                      checked={loaderPerformanceMode}
+                      onChange={(e) => setLoaderPerformanceMode(e.target.checked)}
+                      className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer mt-0.5"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <label htmlFor="loaderPerformanceMode" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none block">
+                        Performans Modu (Düşük Donanım)
+                      </label>
+                      <p className="text-[10px] text-slate-400 mt-0.5 leading-relaxed">
+                        Animasyon ve gölge efektlerini azaltır; eski cihazlarda daha akıcı çalışır.
+                      </p>
+                    </div>
+                  </div>
+
                   {/* İz Efekti */}
                   <div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 flex items-start gap-3">
                     <input
@@ -1029,7 +956,7 @@ export default function LoaderConfigPage() {
                     {loaderSoundEnabled && (<div className="ml-7 flex flex-col gap-5 mt-4"><div className="grid grid-cols-2 gap-3">{[{id: "chime", label: "Çınlama"}, {id: "flight_attendant", label: "Uçak Sesi"}, {id: "train", label: "Tren"}, {id: "arrow", label: "Ok"}, {id: "wind_chime", label: "Rüzgar Çanı"}, {id: "magic", label: "Sihir"}, {id: "zen", label: "Zen"}].map((s) => (<button key={s.id} type="button" onClick={() => setLoaderSoundType(s.id)} className={"w-full py-4 px-2 text-[10px] md:text-xs font-black uppercase tracking-wider rounded-xl border text-center transition-all select-none flex items-center justify-center min-h-[50px] " + (loaderSoundType === s.id ? "bg-indigo-600 border-indigo-600 text-white shadow-md transform scale-[1.02]" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:border-white/5 dark:text-slate-300 dark:hover:bg-slate-700 hover:scale-[1.02]")}>{s.label}</button>))}</div><div className="bg-slate-50/50 dark:bg-white/[0.02] p-4 rounded-xl border border-slate-100 dark:border-white/5"><div className="flex items-center justify-between mb-2"><label className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Ses Seviyesi</label><span className="text-xs font-black text-indigo-600 dark:text-indigo-400">%{loaderSoundVolume}</span></div><input type="range" min="0" max="100" value={loaderSoundVolume} onChange={(e) => setLoaderSoundVolume(Number(e.target.value))} onMouseUp={playPreviewChime} onTouchEnd={playPreviewChime} className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-600" /></div></div>)}
                   </div>
 
-                  {/* Hız Ayarı */}<div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 space-y-4"><div><h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 select-none uppercase tracking-wider">Yükleme Simülasyon Hızı</h5><p className="text-[10px] text-slate-400 mt-1 leading-relaxed">Sayfa geçişleri sırasında çubuğun dolma hızını belirleyin. (1: En Yavaş, 100: En Hızlı)</p></div><div className="pt-2"><div className="flex items-center justify-between mb-2"><span className="text-[10px] font-bold text-slate-400">Yavaş</span><span className="text-sm font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-md">{Number(loaderSpeed) || 50}</span><span className="text-[10px] font-bold text-slate-400">Hızlı</span></div><input type="range" min="1" max="100" value={Number(loaderSpeed) || 50} onChange={(e) => setLoaderSpeed(String(e.target.value))} className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-600" /></div></div>
+                  {/* Hız Ayarı */}<div className="p-4 bg-slate-50/50 dark:bg-white/[0.02] rounded-2xl border border-slate-100 dark:border-white/5 space-y-4"><div><h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 select-none uppercase tracking-wider">Yükleme Simülasyon Hızı</h5><p className="text-[10px] text-slate-400 mt-1 leading-relaxed">Sayfa geçişleri sırasında çubuğun dolma hızını belirleyin. (1: En Yavaş, 100: En Hızlı)</p></div><div className="pt-2"><div className="flex items-center justify-between mb-2"><span className="text-[10px] font-bold text-slate-400">Yavaş</span><span className="text-sm font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-md">{normalizeLoaderSpeed(loaderSpeed)}</span><span className="text-[10px] font-bold text-slate-400">Hızlı</span></div><input type="range" min="1" max="100" value={normalizeLoaderSpeed(loaderSpeed)} onChange={(e) => setLoaderSpeed(String(e.target.value))} className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-indigo-600" /></div></div>
                 </div>
               </div>
             )}
@@ -1080,13 +1007,13 @@ export default function LoaderConfigPage() {
                           pointerEvents: 'none'
                         }}
                       >
-                        {renderPreviewIcon(true)}
+                        {getLoaderIcon(effectivePreviewIcon, { ...previewIconOpts, isTrail: true })}
                       </div>
                     ))}
 
                     {/* Ana İkon */}
                     <div className="absolute right-0 top-1/2 -translate-y-[20%] translate-x-1/2 flex items-center justify-center z-20">
-                      {renderPreviewIcon(false)}
+                      {getLoaderIcon(effectivePreviewIcon, { ...previewIconOpts, isTrail: false })}
                     </div>
                   </div>
                 </div>
@@ -1101,26 +1028,18 @@ export default function LoaderConfigPage() {
           {/* Kaydet Paneli */}
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 border border-slate-100 dark:border-white/5 shadow-sm space-y-4">
             {isSuperAdmin && (
-              <div className="flex items-start gap-2.5 p-3 bg-amber-50/40 dark:bg-amber-950/10 rounded-2xl border border-amber-100/10">
-                <input 
-                  type="checkbox" 
-                  id="applyAll" 
-                  checked={applyAll} 
-                  onChange={(e) => setApplyAll(e.target.checked)}
-                  className="w-3.5 h-3.5 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer mt-0.5" 
-                />
-                <div>
-                  <label htmlFor="applyAll" className="text-[10px] font-bold text-amber-800 dark:text-amber-400 cursor-pointer select-none block">
-                    Tüm Şirketlere Uygula (Toplu)
-                  </label>
-                  <p className="text-[8px] text-amber-600 dark:text-amber-500/80 leading-normal mt-0.5">
-                    Bu ayarlar tüm kayıtlı şirketlerin yükleyicilerine uygulanacaktır.
-                  </p>
-                </div>
-              </div>
+              <p className="text-[10px] text-slate-500 bg-slate-50 dark:bg-white/[0.02] rounded-xl p-3 border border-slate-100 dark:border-white/5 leading-relaxed">
+                {applyMode === "all" && `Kayıt ${tenants.length} şirketin tamamına uygulanacak.`}
+                {applyMode === "selected" &&
+                  `${selectedTenantIds.length} seçili şirkete uygulanacak.`}
+                {applyMode === "single" &&
+                  (tenants.find((t) => t.id === selectedTenantId)?.name
+                    ? `"${tenants.find((t) => t.id === selectedTenantId)?.name}" şirketine kaydedilecek.`
+                    : "Seçili şirkete kaydedilecek.")}
+              </p>
             )}
 
-            <button 
+            <button
               onClick={handleSave} 
               disabled={loading}
               className="w-full py-3.5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-700 hover:shadow-md hover:shadow-indigo-500/15 disabled:bg-indigo-400 transition-all flex items-center justify-center gap-2"
