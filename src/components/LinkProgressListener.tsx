@@ -10,6 +10,7 @@ import {
   loaderKeyframes,
   loaderSpeedToTickMs,
 } from "@/utils/loaderConstants";
+import { resolveLoaderTenantId } from "@/lib/loader-settings";
 
 export default function LinkProgressListener() {
   const pathname = usePathname();
@@ -60,7 +61,7 @@ export default function LinkProgressListener() {
         }
       }
 
-      const tenantId = session.user?.tenantId;
+      const tenantId = resolveLoaderTenantId(session.user?.role, session.user?.tenantId);
       if (tenantId) {
         const resTenant = await fetch(`/api/admin/tenants?id=${tenantId}&t=${Date.now()}`, {
           cache: "no-store",

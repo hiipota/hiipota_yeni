@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import ModuleBanner from "@/components/ModuleBanner";
 import LoaderTenantTargeting, { LoaderApplyMode } from "./LoaderTenantTargeting";
+import { SYSTEM_LOADER_TENANT_ID } from "@/lib/loader-settings";
 import {
   getLoaderIcon,
   barStylesMap,
@@ -354,11 +355,9 @@ export default function LoaderConfigPage() {
     {
       id: "logo",
       name: "Şirket Logosu",
-      desc: "Şirketinizin yüklediği logo. (Süper Admin için Türk Bayrağı)",
+      desc: "Seçili şirketin yüklediği logo.",
       category: "Klasik",
-      icon: isSuperAdmin ? (
-        <TurkishFlagIcon className="w-7 h-7" />
-      ) : logoUrl ? (
+      icon: logoUrl ? (
         <div className="w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center shadow animate-pulse">
           <img src={logoUrl} alt="Logo" className="w-full h-full object-contain p-0.5" />
         </div>
@@ -698,7 +697,11 @@ export default function LoaderConfigPage() {
               prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
             )
           }
-          onSelectAll={() => setSelectedTenantIds(tenants.map((t) => t.id))}
+          onSelectAll={() =>
+            setSelectedTenantIds([
+              ...new Set([...tenants.map((t) => t.id), SYSTEM_LOADER_TENANT_ID]),
+            ])
+          }
           onClearSelection={() => setSelectedTenantIds([])}
         />
       )}
@@ -1029,7 +1032,8 @@ export default function LoaderConfigPage() {
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 border border-slate-100 dark:border-white/5 shadow-sm space-y-4">
             {isSuperAdmin && (
               <p className="text-[10px] text-slate-500 bg-slate-50 dark:bg-white/[0.02] rounded-xl p-3 border border-slate-100 dark:border-white/5 leading-relaxed">
-                {applyMode === "all" && `Kayıt ${tenants.length} şirketin tamamına uygulanacak.`}
+                {applyMode === "all" &&
+                  `Kayıt tüm şirketlere + süper admin oturumuna (SYSTEM) uygulanacak.`}
                 {applyMode === "selected" &&
                   `${selectedTenantIds.length} seçili şirkete uygulanacak.`}
                 {applyMode === "single" &&

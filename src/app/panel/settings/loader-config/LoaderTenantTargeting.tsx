@@ -139,8 +139,8 @@ export default function LoaderTenantTargeting({
 
       {applyMode === "all" && (
         <p className="text-[11px] text-slate-500 bg-slate-50 dark:bg-white/[0.02] rounded-xl p-3 border border-slate-100 dark:border-white/5">
-          Kaydettiğiniz yükleyici ayarları <strong>{tenants.length}</strong> şirketin tamamına
-          uygulanacaktır.
+          Kaydettiğiniz yükleyici ayarları veritabanındaki <strong>tüm şirketlere</strong>,{" "}
+          <strong>sistem varsayılanlarına (SYSTEM)</strong> ve süper admin oturumuna uygulanır.
         </p>
       )}
     </div>

@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logSettingsChange } from "@/lib/settings-audit";
+import { SYSTEM_LOADER_TENANT_ID } from "@/lib/loader-settings";
 
 function parseSettings(raw: string | null | undefined) {
   try {
@@ -11,6 +12,31 @@ function parseSettings(raw: string | null | undefined) {
   } catch {
     return {};
   }
+}
+
+async function ensureSystemLoaderTenant() {
+  await prisma.tenant.upsert({
+    where: { id: SYSTEM_LOADER_TENANT_ID },
+    create: {
+      id: SYSTEM_LOADER_TENANT_ID,
+      slug: "system",
+      name: "Sistem Varsayılanları",
+      isActive: true,
+    },
+    update: {},
+  });
+}
+
+function resolveSettingsTenantId(
+  role: string,
+  sessionTenantId: string | null | undefined,
+  queryTenantId: string | null
+): string | null {
+  if (queryTenantId) return queryTenantId;
+  if (role === "SUPER_ADMIN") {
+    return sessionTenantId || SYSTEM_LOADER_TENANT_ID;
+  }
+  return sessionTenantId ?? null;
 }
 
 async function updateTenantSettings(
@@ -38,10 +64,11 @@ export async function GET(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
-  const targetTenantId =
-    session.user.role === "SUPER_ADMIN" && searchParams.get("tenantId")
-      ? searchParams.get("tenantId")
-      : session.user.tenantId;
+  const targetTenantId = resolveSettingsTenantId(
+    session.user.role,
+    session.user.tenantId,
+    searchParams.get("tenantId")
+  );
 
   if (!targetTenantId) {
     return NextResponse.json({ error: "Tenant ID bulunamadı" }, { status: 400 });
@@ -52,13 +79,21 @@ export async function GET(req: NextRequest) {
     select: { settingsJson: true, capacityWarningLimit: true },
   });
 
-  const settings = parseSettings(tenant?.settingsJson);
-  settings.capacityWarningLimit = tenant?.capacityWarningLimit ?? 85;
+  if (!tenant && targetTenantId === SYSTEM_LOADER_TENANT_ID) {
+    return NextResponse.json({ capacityWarningLimit: 85 });
+  }
+
+  if (!tenant) {
+    return NextResponse.json({ error: "Şirket bulunamadı" }, { status: 404 });
+  }
+
+  const settings = parseSettings(tenant.settingsJson);
+  settings.capacityWarningLimit = tenant.capacityWarningLimit ?? 85;
 
   return NextResponse.json(settings);
 }
 
-/** PATCH /api/admin/tenant-settings — tek, çoklu veya tüm şirketler */
+/** PATCH /api/admin/tenant-settings — tek, çoklu veya tüm şirketler (+ süper admin / sistem) */
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
@@ -74,10 +109,11 @@ export async function PATCH(req: NextRequest) {
     isSuperAdmin &&
     (searchParams.get("applyAll") === "true" || searchParams.get("applyMode") === "all");
 
-  let targetTenantId =
-    isSuperAdmin && searchParams.get("tenantId")
-      ? searchParams.get("tenantId")
-      : session.user.tenantId;
+  const targetTenantId = resolveSettingsTenantId(
+    session.user.role,
+    session.user.tenantId,
+    isSuperAdmin ? searchParams.get("tenantId") : null
+  );
 
   try {
     const body = await req.json();
@@ -89,10 +125,15 @@ export async function PATCH(req: NextRequest) {
     let targetIds: string[] = [];
 
     if (applyAll) {
+      await ensureSystemLoaderTenant();
       const all = await prisma.tenant.findMany({ select: { id: true } });
       targetIds = all.map((t) => t.id);
+      const extras = [SYSTEM_LOADER_TENANT_ID, session.user.tenantId].filter(
+        (id): id is string => typeof id === "string" && id.length > 0
+      );
+      targetIds = [...new Set([...targetIds, ...extras])];
     } else if (tenantIds.length > 0 && isSuperAdmin) {
-      targetIds = tenantIds;
+      targetIds = [...new Set(tenantIds)];
     } else if (targetTenantId) {
       targetIds = [targetTenantId];
     }
@@ -113,7 +154,7 @@ export async function PATCH(req: NextRequest) {
         area: "LOADER",
         summary:
           targetIds.length > 1
-            ? `Yükleyici ayarları ${targetIds.length} şirkete uygulandı`
+            ? `Yükleyici ayarları ${targetIds.length} hedefe uygulandı (süper admin dahil)`
             : "Yükleyici ayarları güncellendi",
         changes: newSettings,
       });
@@ -124,7 +165,7 @@ export async function PATCH(req: NextRequest) {
       updatedCount: targetIds.length,
       message:
         targetIds.length > 1
-          ? `${targetIds.length} şirket başarıyla güncellendi`
+          ? `${targetIds.length} hedef (tüm şirketler + süper admin) güncellendi`
           : "Ayarlar kaydedildi",
     });
   } catch (error) {

@@ -305,9 +305,6 @@ export const getLoaderIcon = (
         </div>
       );
     case "logo":
-      if (isSuperAdmin) {
-        return <TurkishFlagIcon className={isTrail ? "w-4.5 h-4.5" : "w-7 h-7"} />;
-      }
       if (logoUrl) {
         return (
           <div className={`${containerSize} rounded-lg overflow-hidden bg-white border border-slate-200 flex items-center justify-center shadow ${!isTrail && !performanceMode ? "animate-pulse" : ""}`}>
