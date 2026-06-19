@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { AlertCircle, FileText, CheckCircle2, Printer, Eye, Search, Plus, XCircle, ShieldCheck, Loader2 } from "lucide-react";
 import { clsx } from "clsx";
-import { resolveDefaultLeaveTypeId } from "@/lib/leave-defaults";
+import { resolveDefaultLeaveTypeId, filterLeaveTypesByGender } from "@/lib/leave-defaults";
 
 // --- CreateLeaveTypeForm ---
 export function CreateLeaveTypeForm({ onClose, onRefresh, initialData }: any) {
@@ -332,6 +332,8 @@ export function LeaveRequestDetail({ onClose, onPreviewDoc, requestId, onRefresh
 
 // --- NewLeaveRequestForm ---
 export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
+  const { data: session } = useSession();
+  const [employeeGender, setEmployeeGender] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     leaveTypeId: "",
     startDate: "",
@@ -343,13 +345,33 @@ export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
   const [requiredDays, setRequiredDays] = useState<number | null>(null);
   const [calculating, setCalculating] = useState(false);
 
+  const visibleTypes = filterLeaveTypesByGender(types ?? [], employeeGender);
+
   useEffect(() => {
-    if (!types?.length || formData.leaveTypeId) return;
-    const defaultId = resolveDefaultLeaveTypeId(types);
+    if (!session?.user?.email) return;
+    fetch("/api/employees?limit=200")
+      .then((r) => r.json())
+      .then((d) => {
+        const me = (d.employees ?? []).find((e: any) => e.email === session.user?.email);
+        if (me?.gender) setEmployeeGender(me.gender);
+      })
+      .catch(() => {});
+  }, [session?.user?.email]);
+
+  useEffect(() => {
+    if (!visibleTypes.length || formData.leaveTypeId) return;
+    const defaultId = resolveDefaultLeaveTypeId(visibleTypes);
     if (defaultId) {
       setFormData((prev) => ({ ...prev, leaveTypeId: defaultId }));
     }
-  }, [types, formData.leaveTypeId]);
+  }, [visibleTypes, formData.leaveTypeId]);
+
+  useEffect(() => {
+    if (!formData.leaveTypeId) return;
+    if (!visibleTypes.some((t: any) => t.id === formData.leaveTypeId)) {
+      setFormData((prev) => ({ ...prev, leaveTypeId: resolveDefaultLeaveTypeId(visibleTypes) }));
+    }
+  }, [visibleTypes, formData.leaveTypeId]);
 
   useEffect(() => {
     if (formData.startDate && formData.endDate && formData.leaveTypeId) {
@@ -413,7 +435,7 @@ export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
                className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold italic"
              >
                 <option value="">Seçiniz...</option>
-                {types.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                {visibleTypes.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
              </select>
           </div>
           <div>

@@ -40,3 +40,28 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# Geçici kök scriptler (Faz D)
+/fix_*.js
+/fix*.js
+/patch_*.js
+/patch*.js
+/test_*.js
+/test_*.ts
+/bypass_auth.js
+/check_*.js
+/seed_mail*.js
+/inject_log.js
+/make_bands.js
+/add_expires_at.js
+/update_link_ui.js
+/remove_fake_questions.js
+/reset_link.js
+/restore_questions.js
+/clean_submit.js
+/*.log
+/step*.png
+/error_screenshot.png
+/test.txt
+/test_map.html
+/test_yandex*.html

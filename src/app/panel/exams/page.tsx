@@ -1152,7 +1152,7 @@ const fetchAllQuestions = () => {
                     <div className="text-xs font-black uppercase text-slate-400 pb-2 border-b border-slate-100 dark:border-white/5">
                       Kolonları Göster/Gizle
                     </div>
-                    <div className="max-h-60 overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-slate-800">
+                    <div className="max-h-60 overflow-y-auto space-y-2 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800">
                       {columnDefs.map((col, index) => {
                         const isChecked = visibleColumns.includes(col.id);
                         return (
@@ -1208,7 +1208,7 @@ const fetchAllQuestions = () => {
           ) : (filteredReport?.length ?? 0) === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">Gösterilecek veri bulunamadı.</div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800">
               <table className="w-full border-collapse text-left text-xs text-slate-700 dark:text-slate-300 table-fixed">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-100 dark:border-white/5">
@@ -1629,7 +1629,7 @@ const fetchAllQuestions = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">Kiosk QR Kodu</h3>
-                  <p className="text-xs text-slate-400">Ortak salon cihazları için güvenli QR giriş tokenı oluşturun.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Ortak salon cihazları için güvenli QR giriş tokenı oluşturun.</p>
                 </div>
               </div>
 
@@ -1690,7 +1690,7 @@ const fetchAllQuestions = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">Geçici OTP Oluştur</h3>
-                  <p className="text-xs text-slate-400">Adayın sırayla çözmesi gereken sınav serisini belirleyip tek kullanımlık şifre üretin.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Adayın sırayla çözmesi gereken sınav serisini belirleyip tek kullanımlık şifre üretin.</p>
                 </div>
               </div>
 
@@ -1703,7 +1703,7 @@ const fetchAllQuestions = () => {
                     ) : (availableExams?.length ?? 0) === 0 ? (
                       <p className="text-xs text-slate-500 italic">Aktif sınav bulunamadı.</p>
                     ) : (
-                      <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-50 dark:bg-slate-950/60 p-3 rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+                      <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-50 dark:bg-slate-950/60 p-3 rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800">
                         {availableExams.map(ex => {
                           const idx = otpSelectedExams.indexOf(ex.id);
                           const isSelected = idx !== -1;
@@ -1794,7 +1794,7 @@ const fetchAllQuestions = () => {
                 </div>
                 <div>
                   <h3 className="text-lg font-black tracking-tight text-slate-900 dark:text-white">OTP Şifreleri ve Durum Takibi</h3>
-                  <p className="text-xs text-slate-400">Üretilen tek kullanımlık aktif ve pasif şifrelerin durumunu izleyin ve yönetin.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Üretilen tek kullanımlık aktif ve pasif şifrelerin durumunu izleyin ve yönetin.</p>
                 </div>
               </div>
 
@@ -1807,7 +1807,7 @@ const fetchAllQuestions = () => {
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-800">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/5 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800">
               <table className="w-full border-collapse text-left text-xs text-slate-700 dark:text-slate-300">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-100 dark:border-white/5">
@@ -1942,7 +1942,7 @@ const fetchAllQuestions = () => {
                   className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl px-4 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-all disabled:opacity-50"
                 />
                 
-                <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
+                <div className="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/5 rounded-xl p-3 max-h-48 overflow-y-auto space-y-1.5 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-800">
                   {isSuperAdmin && !selectedTenantId ? (
                     <div className="text-center text-xs text-slate-500 py-4 font-bold">Lütfen önce şirket seçin.</div>
                   ) : (filteredUsers?.length ?? 0) === 0 ? (

@@ -1,1 +1,0 @@
-﻿const fs = require("fs"); let c = fs.readFileSync("src/components/WidgetModalPanels.tsx", "utf8"); c = c.replace(/BotFather''ın/g, "BotFather&apos;ın"); c = c.replace(/ID''mi/g, "ID&apos;mi"); c = c.replace(/BotFather''/g, "BotFather&apos;"); c = c.replace(/"merhaba"/g, "&quot;merhaba&quot;"); fs.writeFileSync("src/components/WidgetModalPanels.tsx", c);

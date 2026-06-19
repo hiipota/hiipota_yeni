@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { sendLeaveMail } from "@/lib/leave-mail";
 import { calculateRequiredDays } from "@/lib/leave-calculator";
+import { isLeaveTypeAllowedForGender } from "@/lib/leave-defaults";
 
 const ALLOWED_MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
@@ -268,6 +269,10 @@ export async function POST(req: NextRequest) {
       where: { id: leaveTypeId, tenantId, isActive: true },
     });
     if (!leaveType) return NextResponse.json({ error: "Geçersiz veya aktif olmayan izin türü" }, { status: 422 });
+
+    if (!isLeaveTypeAllowedForGender(leaveType.gender, employee.gender)) {
+      return NextResponse.json({ error: "Bu izin türü personelin cinsiyeti için uygun değil." }, { status: 422 });
+    }
 
     // Minimum bildirim süresi kontrolü
     const today = new Date();

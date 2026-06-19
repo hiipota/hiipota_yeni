@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { TOGGLEABLE_MODULES, MENU_DEFINITIONS } from "@/lib/menu-definitions";
+import { refreshAuthSession } from "@/lib/client/session-refresh";
 import { useMenuOrder } from "@/context/MenuOrderContext";
 import {
   MODULE_PACKAGES,
@@ -140,7 +141,7 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
         router.refresh();
 
         if (updates.activeModules !== undefined && session?.user?.tenantId === id) {
-          await updateSession();
+          await refreshAuthSession(updateSession);
           refreshMenuOrder();
         }
       }
@@ -179,7 +180,7 @@ export default function TenantList({ initialTenants }: { initialTenants: any[] }
       );
 
       if (ownTenantUpdated) {
-        await updateSession();
+        await refreshAuthSession(updateSession);
         refreshMenuOrder();
       }
       router.refresh();

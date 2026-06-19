@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { useSession } from "next-auth/react";
+import { SESSION_MODULES_REFRESHED } from "@/lib/client/session-refresh";
 
 export const DEFAULT_MENU_ORDER = [
   "dashboard",
@@ -86,6 +87,12 @@ export function MenuOrderProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === "authenticated") refresh();
   }, [status, refresh]);
+
+  useEffect(() => {
+    const onModulesRefreshed = () => refresh();
+    window.addEventListener(SESSION_MODULES_REFRESHED, onModulesRefreshed);
+    return () => window.removeEventListener(SESSION_MODULES_REFRESHED, onModulesRefreshed);
+  }, [refresh]);
 
   return (
     <MenuOrderContext.Provider value={{ menuOrder, activeModules, refresh }}>

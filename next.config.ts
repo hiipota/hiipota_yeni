@@ -12,7 +12,12 @@ const nextConfig: NextConfig = {
     domains: ["images.unsplash.com", "randomuser.me", "api.dicebear.com", "i.pravatar.cc", "xsgames.co"],
   },
   experimental: {
-    optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
+    optimizePackageImports: [
+      "lucide-react",
+      "recharts",
+      "date-fns",
+      "@heroicons/react",
+    ],
   },
   async redirects() {
     return [

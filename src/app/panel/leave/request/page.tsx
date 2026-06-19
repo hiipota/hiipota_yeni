@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +8,7 @@ import {
   CheckCircle2, Info, Lightbulb, Users, Send, Loader2, X
 } from "lucide-react";
 import { clsx } from "clsx";
-import { resolveDefaultLeaveTypeId } from "@/lib/leave-defaults";
+import { resolveDefaultLeaveTypeId, filterLeaveTypesByGender } from "@/lib/leave-defaults";
 
 interface LeaveType {
   id: string;
@@ -119,6 +119,12 @@ export default function LeaveRequestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [employeeId, setEmployeeId] = useState("");
+  const [employeeGender, setEmployeeGender] = useState<string | null>(null);
+
+  const visibleLeaveTypes = useMemo(
+    () => filterLeaveTypesByGender(leaveTypes, employeeGender),
+    [leaveTypes, employeeGender]
+  );
 
   // Veri yükle
   useEffect(() => {
@@ -130,7 +136,7 @@ export default function LeaveRequestPage() {
     ]).then(([typesData, holidaysData, configData, empsData]) => {
       const types = Array.isArray(typesData) ? typesData : (typesData.leaveTypes ?? []);
       setLeaveTypes(types);
-      const defaultId = resolveDefaultLeaveTypeId(types);
+      const defaultId = resolveDefaultLeaveTypeId(filterLeaveTypesByGender(types));
       if (defaultId) setSelectedTypeId(defaultId);
 
       if (holidaysData.holidays) {
@@ -147,7 +153,10 @@ export default function LeaveRequestPage() {
     if (!session?.user?.email) return;
     fetch("/api/employees?limit=200").then((r) => r.json()).then((d) => {
       const me = (d.employees ?? []).find((e: any) => e.email === session.user?.email);
-      if (me) setEmployeeId(me.id);
+      if (me) {
+        setEmployeeId(me.id);
+        if (me.gender) setEmployeeGender(me.gender);
+      }
     });
   }, [session?.user?.email]);
 
@@ -158,6 +167,14 @@ export default function LeaveRequestPage() {
       .then((r) => r.json())
       .then((d) => setBalanceInfo(d));
   }, [employeeId]);
+
+  useEffect(() => {
+    if (!selectedTypeId) return;
+    if (!visibleLeaveTypes.some((t) => t.id === selectedTypeId)) {
+      const fallback = resolveDefaultLeaveTypeId(visibleLeaveTypes);
+      if (fallback) setSelectedTypeId(fallback);
+    }
+  }, [visibleLeaveTypes, selectedTypeId]);
 
   // İş günü hesapla (frontend)
   const calcWorkingDays = useCallback((start: Date, end: Date) => {
@@ -271,7 +288,7 @@ export default function LeaveRequestPage() {
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 block">İzin Türü</label>
               <div className="space-y-2">
-                {leaveTypes.filter((t) => t.isActive).map((type) => (
+                {visibleLeaveTypes.map((type) => (
                   <button
                     key={type.id}
                     type="button"

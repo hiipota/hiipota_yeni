@@ -197,6 +197,12 @@ function Sidebar() {
     return () => window.removeEventListener("tenantUpdated", handleUpdate);
   }, [activeTenantId, session, isPlainEmployee]);
 
+  useEffect(() => {
+    if (isPlainEmployee && !isCompanyAdmin && !isHRAdmin && isMounted) {
+      setExpandedMenus((prev) => (prev.length > 2 ? ["hr"] : prev));
+    }
+  }, [isPlainEmployee, isCompanyAdmin, isHRAdmin, isMounted]);
+
   const authorizedModules = Array.isArray((session?.user as any)?.authorizedModules)
     ? (session?.user as any).authorizedModules
     : [];
@@ -208,12 +214,10 @@ function Sidebar() {
     userPermissions.includes(p) || 
     (moduleId && authorizedModules.includes(moduleId));
 
-  const EMPLOYEE_SELF_SERVICE_MODULES = new Set([
+  const EMPLOYEE_CORE_MODULES = new Set([
     "dashboard",
     "leave",
     "tickets",
-    "employees",
-    "marketplace",
     "onboarding_tracking",
     "approvals",
   ]);
@@ -268,7 +272,7 @@ function Sidebar() {
           return (session?.user as any)?.hasExamsPermission ? { ...def, id } : null;
        }
        if (EMPLOYEE_ADMIN_ONLY_MODULES.has(id)) return null;
-       if (EMPLOYEE_SELF_SERVICE_MODULES.has(id)) return { ...def, id };
+       if (EMPLOYEE_CORE_MODULES.has(id)) return { ...def, id };
        if (permissionMap[id] && hasPermission(permissionMap[id], id)) return { ...def, id };
        if (authorizedModules.includes(id)) return { ...def, id };
        return null;

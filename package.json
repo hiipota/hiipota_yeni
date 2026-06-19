@@ -10,7 +10,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "seed:leave": "ts-node --compiler-options {\"module\":\"CommonJS\"} src/scripts/seed_realistic_leave_year.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

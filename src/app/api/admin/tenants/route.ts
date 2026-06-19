@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { backupTenant, deleteTenantData, runAutoPurge } from "@/lib/tenant-backup";
+import { seedTenantDefaults } from "@/lib/onboarding-seed";
 
 /**
  * GET /api/admin/tenants
@@ -176,6 +177,8 @@ export async function POST(req: NextRequest) {
 
       return tenant;
     });
+
+    await seedTenantDefaults(result.id);
 
     return NextResponse.json({ success: true, tenant: result });
   } catch (error: any) {
