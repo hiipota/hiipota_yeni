@@ -244,6 +244,7 @@ model User {
   gorev_atamalari          GorevAtama[]
   gorev_yorumlari          GorevYorum[]
   cancelledLeaveRequests   LeaveRequest[]
+  proxyLeaveRequestsSubmitted LeaveRequest[] @relation("LeaveSubmittedBy")
   marketplaceComplaints    MarketplaceComplaint[]    @relation("MarketplaceComplaintReporter")
   marketplaceConsent       MarketplaceConsent?       @relation("MarketplaceConsentUser")
   marketplaceConvSeller    MarketplaceConversation[] @relation("MarketplaceConvSeller")
@@ -1419,6 +1420,10 @@ model LeaveType {
   isPaid           Boolean        @default(true)
   maxDaysPerYear   Int?
   minNoticeDays    Int            @default(1)
+  enforceMinNotice Boolean        @default(false)
+  reasonFieldLabel       String?
+  reasonFieldPlaceholder String?
+  reasonFieldRequired    Boolean  @default(true)
   allowHalfDay     Boolean        @default(false)
   carryOverEnabled Boolean        @default(false)
   carryOverMaxDays Int?
@@ -1662,6 +1667,8 @@ model LeaveRequest {
   cancelFormReceivedAt DateTime?       @map("cancel_form_received_at")
   isCritical           Boolean         @default(false)
   standardReasonId     String?
+  submittedByUserId    String?         @map("submitted_by_user_id")
+  isProxyRequest       Boolean         @default(false) @map("is_proxy_request")
   approvals            LeaveApproval[]
   backupAssignment     LeaveBackup?
   documents            LeaveDocument[]
@@ -1669,6 +1676,7 @@ model LeaveRequest {
   employee             Employee        @relation("LeaveRequester", fields: [employeeId], references: [id])
   leaveType            LeaveType       @relation(fields: [leaveTypeId], references: [id])
   cancellingUser       User?           @relation(fields: [cancelledBy], references: [id])
+  submittedBy          User?           @relation("LeaveSubmittedBy", fields: [submittedByUserId], references: [id])
 
   @@index([tenantId])
   @@index([employeeId])

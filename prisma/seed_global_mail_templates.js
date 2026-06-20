@@ -21,7 +21,14 @@ async function main() {
     {
       type: "REQUEST_SUBMITTED",
       subject: "Yeni İzin Talebi: {{employee_name}}",
-      body: "Sayın {{manager_name}},\n\n{{employee_name}} tarafından {{start_date}} - {{end_date}} tarihleri arasında toplam {{total_days}} iş günü sürecek bir izin talebi oluşturulmuştur.\n\nİzin Türü: {{leave_type}}\n\nOnaylamak veya reddetmek için aşağıdaki bağlantıyı kullanabilirsiniz:\n{{approval_link}}\n\nİyi çalışmalar,\n{{company_name}} İnsan Kaynakları",
+      body: "Sayın {{manager_name}},\n\n{{employee_name}} tarafından {{start_date}} - {{end_date}} tarihleri arasında toplam {{total_days}} iş günü sürecek bir izin talebi oluşturulmuştur.\n\nİzin Türü: {{leave_type}}\n{{additional_notes}}\n\nOnaylamak veya reddetmek için aşağıdaki bağlantıyı kullanabilirsiniz:\n{{approval_link}}\n\nİyi çalışmalar,\n{{company_name}} İnsan Kaynakları",
+      isGlobal: true,
+      isActive: true,
+    },
+    {
+      type: "EMPLOYEE_REQUEST_CREATED",
+      subject: "Adınıza İzin Talebi Oluşturuldu",
+      body: "Merhaba {{employee_name}},\n\n{{start_date}} - {{end_date}} tarihleri arasında toplam {{total_days}} iş günü sürecek {{leave_type}} talebiniz oluşturulmuştur.\n\n{{additional_notes}}\n\nOnay sürecini sistem üzerinden takip edebilirsiniz.\n\n{{company_name}} İnsan Kaynakları",
       isGlobal: true,
       isActive: true,
     },

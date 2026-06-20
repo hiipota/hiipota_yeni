@@ -6,6 +6,8 @@ import crypto from "crypto";
 import { sendLeaveMail } from "@/lib/leave-mail";
 import { calculateRequiredDays } from "@/lib/leave-calculator";
 import { isLeaveTypeAllowedForGender } from "@/lib/leave-defaults";
+import { resolveScopedTenantId } from "@/lib/tenant-auth";
+import { canCreateProxyLeave, getSubmitterDisplayName } from "@/lib/leave-proxy";
 
 const ALLOWED_MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
@@ -243,11 +245,14 @@ export async function POST(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
 
-    const tenantId = session.user.tenantId;
-    if (!tenantId) return NextResponse.json({ error: "Şirket bilgisi bulunamadı" }, { status: 400 });
-
     const body = await req.json();
-    const { leaveTypeId, startDate, endDate, reason, suggestedBackupId } = body;
+    const { leaveTypeId, startDate, endDate, reason, suggestedBackupId, targetEmployeeId, tenantId: bodyTenantId } = body;
+
+    const tenantScope = resolveScopedTenantId(session, bodyTenantId);
+    if (!tenantScope.ok) {
+      return NextResponse.json({ error: tenantScope.error }, { status: tenantScope.status });
+    }
+    const tenantId = tenantScope.tenantId;
 
     if (!leaveTypeId || !startDate || !endDate) {
       return NextResponse.json({ error: "İzin türü, başlangıç ve bitiş tarihi zorunludur" }, { status: 422 });
@@ -258,13 +263,34 @@ export async function POST(req: NextRequest) {
 
     if (start > end) return NextResponse.json({ error: "Başlangıç tarihi bitiş tarihinden önce olmalıdır" }, { status: 422 });
 
-    // Çalışan bilgisi
-    const employee = await prisma.employee.findFirst({
+    const sessionEmployee = await prisma.employee.findFirst({
       where: { email: session.user.email ?? "", tenantId },
     });
-    if (!employee) return NextResponse.json({ error: "Personel kaydınız bulunamadı" }, { status: 404 });
 
-    // İzin türü kontrolü
+    let employee = sessionEmployee;
+    let isProxyRequest = false;
+
+    if (targetEmployeeId && targetEmployeeId !== sessionEmployee?.id) {
+      const canProxy = await canCreateProxyLeave(session, tenantId);
+      if (!canProxy) {
+        return NextResponse.json({ error: "Başkası adına izin talebi oluşturma yetkiniz yok." }, { status: 403 });
+      }
+      const target = await prisma.employee.findFirst({
+        where: { id: targetEmployeeId, tenantId, employmentStatus: "ACTIVE" },
+      });
+      if (!target) {
+        return NextResponse.json({ error: "Seçilen personel bulunamadı." }, { status: 404 });
+      }
+      employee = target;
+      isProxyRequest = true;
+    } else if (targetEmployeeId && sessionEmployee && targetEmployeeId === sessionEmployee.id) {
+      employee = sessionEmployee;
+    }
+
+    if (!employee) {
+      return NextResponse.json({ error: "Personel kaydı bulunamadı." }, { status: 404 });
+    }
+
     const leaveType = await prisma.leaveType.findFirst({
       where: { id: leaveTypeId, tenantId, isActive: true },
     });
@@ -274,17 +300,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Bu izin türü personelin cinsiyeti için uygun değil." }, { status: 422 });
     }
 
-    // Minimum bildirim süresi kontrolü
+    if (leaveType.reasonFieldRequired && !reason?.trim()) {
+      const label = leaveType.reasonFieldLabel || "Açıklama";
+      return NextResponse.json({ error: `${label} alanı zorunludur.` }, { status: 422 });
+    }
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const noticeDays = Math.floor((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    if (noticeDays < leaveType.minNoticeDays) {
+    if (leaveType.enforceMinNotice && noticeDays < leaveType.minNoticeDays) {
       return NextResponse.json({
         error: `Bu izin türü için en az ${leaveType.minNoticeDays} gün önceden bildirim yapılmalıdır.`,
       }, { status: 422 });
     }
 
-    // Resmi tatilleri getir
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } });
+    const companyName = tenant?.name ?? "Şirket";
+
     const year = start.getFullYear();
     const holidays = await prisma.publicHoliday.findMany({
       where: { tenantId, OR: [{ isRecurring: true }, { year }] },
@@ -295,43 +327,36 @@ export async function POST(req: NextRequest) {
       return d.toISOString().split("T")[0];
     }));
 
-    // Konfigürasyon
     let config = await prisma.leaveConfig.findUnique({ where: { tenantId } });
     if (!config) config = await prisma.leaveConfig.create({ data: { tenantId } });
 
-    // İş günü hesaplama
     const workingDays = await calculateRequiredDays(start, end, tenantId, leaveType.id, employee.id);
     if (workingDays <= 0) {
       return NextResponse.json({ error: "Seçilen tarihler arasında iş günü bulunmamaktadır." }, { status: 422 });
     }
 
-    // Bakiye kontrolü
     const balance = await prisma.leaveBalance.findUnique({
       where: { tenantId_employeeId_leaveTypeCode_year: { tenantId, employeeId: employee.id, leaveTypeCode: leaveType.code, year } },
     });
     const available = balance ? balance.entitledDays + balance.carriedOverDays - balance.usedDays - balance.pendingDays : 0;
     if (leaveType.code === "ANNUAL_PAID" && available < workingDays) {
       return NextResponse.json({
-        error: `Yeterli izin bakiyeniz bulunmamaktadır. Mevcut: ${available} gün, Talep: ${workingDays} gün.`,
+        error: `Yeterli izin bakiyesi bulunmamaktadır. Mevcut: ${available} gün, Talep: ${workingDays} gün.`,
       }, { status: 422 });
     }
 
-    // Çakışma kontrolü: aynı dönemde aktif talep var mı?
     const existingConflict = await prisma.leaveRequest.findFirst({
       where: {
         tenantId,
         employeeId: employee.id,
         status: { in: ["PENDING", "APPROVED"] },
-        OR: [
-          { startDate: { lte: end }, endDate: { gte: start } },
-        ],
+        OR: [{ startDate: { lte: end }, endDate: { gte: start } }],
       },
     });
     if (existingConflict) {
-      return NextResponse.json({ error: "Bu tarihler arasında zaten onaylanmış veya bekleyen bir izin talebiniz bulunmaktadır." }, { status: 409 });
+      return NextResponse.json({ error: "Bu tarihler arasında zaten onaylanmış veya bekleyen bir izin talebi bulunmaktadır." }, { status: 409 });
     }
 
-    // Ekip çakışması: aynı departmanda kaç kişi izinli?
     const teamSize = employee.department
       ? await prisma.employee.count({ where: { tenantId, department: employee.department ?? undefined, employmentStatus: "ACTIVE" } })
       : 0;
@@ -348,7 +373,6 @@ export async function POST(req: NextRequest) {
 
     const conflictPercent = teamSize > 0 ? (teamConflicts.length / teamSize) * 100 : 0;
 
-    // Engelleme kontrolü
     if (config.maxTeamAbsencePercent > 0 && conflictPercent >= config.maxTeamAbsencePercent) {
       return NextResponse.json({
         error: `Departmanınızdan çok fazla kişi aynı tarihte izinli. Mevcut durum: %${Math.round(conflictPercent)} (Limit: %${config.maxTeamAbsencePercent})`,
@@ -360,14 +384,16 @@ export async function POST(req: NextRequest) {
       ? { count: teamConflicts.length, teamSize, percent: Math.round(conflictPercent), employees: teamConflicts.map((c) => `${c.employee.firstName} ${c.employee.lastName}`) }
       : null;
 
-    // Akıllı öneri
     const smartSuggestion = generateSmartSuggestion(start, end);
+    const submitterName = getSubmitterDisplayName(session);
+    const employeeFullName = `${employee.firstName} ${employee.lastName}`;
+    const proxyNote = isProxyRequest
+      ? `\n\n⚠ Bu talep, ${submitterName} tarafından ${employeeFullName} adına oluşturulmuştur.`
+      : "";
 
-        // Onaylayıcılar (3 Seviyeli Hiyerarşi)
     const approvers = [];
     let currentOrder = 1;
 
-    // 1. Yönetici
     if (body.selectedApproverId) {
       const selectedManager = await prisma.employee.findFirst({ where: { id: body.selectedApproverId, tenantId } });
       if (selectedManager) approvers.push({ id: selectedManager.id, order: currentOrder++ });
@@ -376,7 +402,6 @@ export async function POST(req: NextRequest) {
       if (approver1) approvers.push({ id: approver1.id, order: currentOrder++ });
     }
 
-    // 2. İK (HR_ADMIN)
     const hrAdmin = await prisma.user.findFirst({ where: { tenantId, role: "HR_ADMIN" } });
     if (hrAdmin) {
       const hrEmployee = await prisma.employee.findFirst({ where: { email: hrAdmin.email ?? "", tenantId } });
@@ -385,7 +410,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Şirket Sahibi / Genel Müdür (COMPANY_ADMIN)
     const companyAdmin = await prisma.user.findFirst({ where: { tenantId, role: "COMPANY_ADMIN" } });
     if (companyAdmin) {
       const companyAdminEmployee = await prisma.employee.findFirst({ where: { email: companyAdmin.email ?? "", tenantId } });
@@ -394,7 +418,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Talep oluştur
     const request = await prisma.leaveRequest.create({
       data: {
         tenantId,
@@ -405,14 +428,25 @@ export async function POST(req: NextRequest) {
         endDate: end,
         workingDays,
         reason,
-        status: "PENDING", 
+        status: "PENDING",
         smartSuggestion,
         conflictInfo: conflictInfo ? JSON.stringify(conflictInfo) : null,
         backupEmployeeId: suggestedBackupId ?? null,
+        isProxyRequest,
+        submittedByUserId: isProxyRequest ? session.user.id : null,
       },
     });
 
-    // Onay kayıtları + token oluştur
+    const mailBase = {
+      employee_name: employeeFullName,
+      leave_type: leaveType.name,
+      start_date: start.toLocaleDateString("tr-TR"),
+      end_date: end.toLocaleDateString("tr-TR"),
+      total_days: workingDays.toString(),
+      company_name: companyName,
+      submitter_name: submitterName,
+    };
+
     for (const approver of approvers) {
       const token = crypto.randomBytes(32).toString("hex");
       const tokenExpiresAt = new Date(Date.now() + (config.approvalExpiryHours * 60 * 60 * 1000));
@@ -429,25 +463,26 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // SADECE İLK ONAYLAYICIYA (YÖNETİCİYE) MAİL GÖNDER
       if (approver.order === 1) {
         const approverEmployee = await prisma.employee.findFirst({ where: { id: approver.id } });
         if (approverEmployee?.email) {
           await sendLeaveMail(tenantId, "REQUEST_SUBMITTED", approverEmployee.email, {
-            employee_name: `${employee.firstName} ${employee.lastName}`,
+            ...mailBase,
             manager_name: `${approverEmployee.firstName} ${approverEmployee.lastName}`,
-            leave_type: leaveType.name,
-            start_date: start.toLocaleDateString("tr-TR"),
-            end_date: end.toLocaleDateString("tr-TR"),
-            total_days: workingDays.toString(),
-            company_name: "Hiipota", 
-            approval_link: `${process.env.NEXTAUTH_URL}/api/leave/approvals/token?token=${token}&action=APPROVED`
+            approval_link: `${process.env.NEXTAUTH_URL}/api/leave/approvals/token?token=${token}&action=APPROVED`,
+            additional_notes: proxyNote.trim(),
           });
         }
       }
     }
 
-    // Yedek bildirim
+    if (isProxyRequest && employee.email) {
+      await sendLeaveMail(tenantId, "EMPLOYEE_REQUEST_CREATED", employee.email, {
+        ...mailBase,
+        additional_notes: `${submitterName} tarafından adınıza izin talebi oluşturuldu. Onay süreci başlatılmıştır.`,
+      });
+    }
+
     if (suggestedBackupId && config.notifyBackupBeforeApproval) {
       const backupEmployee = await prisma.employee.findFirst({ where: { id: suggestedBackupId, tenantId } });
       if (backupEmployee?.email) {
@@ -457,22 +492,20 @@ export async function POST(req: NextRequest) {
             leaveRequestId: request.id,
             requesterId: employee.id,
             backupId: suggestedBackupId,
-            suggestedBy: "EMPLOYEE",
+            suggestedBy: isProxyRequest ? "ADMIN" : "EMPLOYEE",
             confirmedByHR: false,
           },
         });
 
-        // Bildirim maili
         await sendLeaveMail(tenantId, "HR_NOTIFICATION", backupEmployee.email, {
-          employee_name: `${employee.firstName} ${employee.lastName}`,
+          employee_name: employeeFullName,
           start_date: start.toLocaleDateString("tr-TR"),
           end_date: end.toLocaleDateString("tr-TR"),
-          company_name: "Hiipota"
+          company_name: companyName,
         });
       }
     }
 
-    // Bakiyeyi "bekleyen" olarak güncelle
     if (balance && leaveType.code === "ANNUAL_PAID") {
       await prisma.leaveBalance.update({
         where: { id: balance.id },
@@ -480,56 +513,54 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Audit log
     await prisma.leaveAuditLog.create({
       data: {
         tenantId,
         leaveRequestId: request.id,
-        action: "CREATED",
+        action: isProxyRequest ? "CREATED_PROXY" : "CREATED",
         actorId: session.user.id,
         actorRole: session.user.role,
-        details: JSON.stringify({ workingDays, leaveTypeCode: leaveType.code, approversCount: approvers.length }),
+        details: JSON.stringify({
+          workingDays,
+          leaveTypeCode: leaveType.code,
+          approversCount: approvers.length,
+          targetEmployeeId: employee.id,
+          isProxyRequest,
+        }),
       },
     });
 
-    // Smart Notifications
-    // 1. Notify Approvers via Portal
     for (const approver of approvers) {
-      const approverUser = await prisma.user.findFirst({
-        where: { tenantId, id: approver.id } // This assumes approver ID is the same as User ID if they are linked
-      });
-      
-      // If we don't have user ID directly, we might need to find by email
       const approverEmployee = await prisma.employee.findUnique({ where: { id: approver.id } });
       const linkedUser = await prisma.user.findFirst({ where: { email: approverEmployee?.email ?? "", tenantId } });
 
       if (linkedUser) {
+        const proxyHint = isProxyRequest ? ` (${submitterName} tarafından girildi)` : "";
         await prisma.notification.create({
           data: {
             userId: linkedUser.id,
             title: "Yeni İzin Onay Talebi",
-            content: `${employee.firstName} ${employee.lastName} izin talebinde bulundu (${workingDays} gün).`,
+            content: `${employeeFullName} adına izin talebi${proxyHint}: ${workingDays} gün.`,
             type: "ACTION",
-            link: "/panel/leave/approvals"
-          }
+            link: "/panel/leave/approvals",
+          },
         });
       }
     }
 
-    // 2. Notify Backup via Portal
     if (suggestedBackupId) {
       const backupEmployee = await prisma.employee.findUnique({ where: { id: suggestedBackupId } });
       const linkedBackupUser = await prisma.user.findFirst({ where: { email: backupEmployee?.email ?? "", tenantId } });
-      
+
       if (linkedBackupUser) {
         await prisma.notification.create({
           data: {
             userId: linkedBackupUser.id,
             title: "Yedek Personel Önerisi",
-            content: `${employee.firstName} ${employee.lastName} sizi izin döneminde yedek personel olarak önerdi.`,
+            content: `${employeeFullName} sizi izin döneminde yedek personel olarak önerdi.`,
             type: "INFO",
-            link: "/panel/leave"
-          }
+            link: "/panel/leave",
+          },
         });
       }
     }
@@ -539,9 +570,12 @@ export async function POST(req: NextRequest) {
       workingDays,
       smartSuggestion,
       conflictInfo,
+      isProxyRequest,
       message: approvers.length === 0
-        ? "İzin talebiniz otomatik onaylandı (onaylayıcı atanmamış)."
-        : `İzin talebiniz oluşturuldu. ${approvers.length} onaylayıcıya bildirim gönderildi.`,
+        ? "İzin talebi otomatik onaylandı (onaylayıcı atanmamış)."
+        : isProxyRequest
+          ? `${employeeFullName} adına izin talebi oluşturuldu. ${approvers.length} onaylayıcıya bildirim gönderildi.`
+          : `İzin talebiniz oluşturuldu. ${approvers.length} onaylayıcıya bildirim gönderildi.`,
     }, { status: 201 });
   } catch (error) {
     console.error("[POST /api/leave/requests]", error);

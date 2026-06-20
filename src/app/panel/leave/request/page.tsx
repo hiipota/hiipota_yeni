@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { resolveDefaultLeaveTypeId, filterLeaveTypesByGender } from "@/lib/leave-defaults";
+import TenantSelector from "@/components/TenantSelector";
 
 interface LeaveType {
   id: string;
@@ -18,6 +19,10 @@ interface LeaveType {
   isActive: boolean;
   maxDaysPerYear: number | null;
   minNoticeDays: number;
+  enforceMinNotice?: boolean;
+  reasonFieldLabel?: string | null;
+  reasonFieldPlaceholder?: string | null;
+  reasonFieldRequired?: boolean;
   requiresApproval: boolean;
 }
 
@@ -32,6 +37,8 @@ interface Employee {
   firstName: string;
   lastName: string;
   department: string | null;
+  gender?: string | null;
+  email?: string;
 }
 
 // Takvim bileşeni
@@ -119,54 +126,109 @@ export default function LeaveRequestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [employeeId, setEmployeeId] = useState("");
+  const [selfEmployeeId, setSelfEmployeeId] = useState("");
   const [employeeGender, setEmployeeGender] = useState<string | null>(null);
+  const [canProxy, setCanProxy] = useState(false);
+  const [proxyMode, setProxyMode] = useState(false);
+  const [targetEmployeeId, setTargetEmployeeId] = useState("");
+  const [tenants, setTenants] = useState<{ id: string; name: string }[]>([]);
+  const [selectedTenantId, setSelectedTenantId] = useState<string>("");
+
+  const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
+  const activeEmployeeId = proxyMode && targetEmployeeId ? targetEmployeeId : employeeId;
 
   const visibleLeaveTypes = useMemo(
     () => filterLeaveTypesByGender(leaveTypes, employeeGender),
     [leaveTypes, employeeGender]
   );
 
-  // Veri yükle
-  useEffect(() => {
-    Promise.all([
-      fetch("/api/leave/types?active=true").then((r) => r.json()),
-      fetch("/api/leave/holidays").then((r) => r.json()),
-      fetch("/api/leave/config").then((r) => r.json()),
-      fetch("/api/employees?limit=200").then((r) => r.json()),
-    ]).then(([typesData, holidaysData, configData, empsData]) => {
-      const types = Array.isArray(typesData) ? typesData : (typesData.leaveTypes ?? []);
-      setLeaveTypes(types);
-      const defaultId = resolveDefaultLeaveTypeId(filterLeaveTypesByGender(types));
-      if (defaultId) setSelectedTypeId(defaultId);
+  const buildTenantQuery = (tId?: string) => {
+    const id = tId ?? (isSuperAdmin ? selectedTenantId : "");
+    return id ? `?tenantId=${id}` : "";
+  };
 
-      if (holidaysData.holidays) {
-        const set = new Set<string>(holidaysData.holidays.map((h: any) => h.date.split("T")[0]));
-        setHolidays(set);
-      }
-      if (configData.config) setWorkOnSaturday(configData.config.workOnSaturday ?? false);
-      setEmployees(empsData.employees ?? []);
-    });
-  }, []);
+  const loadFormData = useCallback(async (tId?: string) => {
+    const tq = buildTenantQuery(tId);
+    const typesUrl = `/api/leave/types?active=true${tq ? `&tenantId=${tId ?? selectedTenantId}` : ""}`;
+    const [typesData, holidaysData, configData, empsData] = await Promise.all([
+      fetch(typesUrl).then((r) => r.json()),
+      fetch(`/api/leave/holidays${tq}`).then((r) => r.json()),
+      fetch(`/api/leave/config${tq}`).then((r) => r.json()),
+      fetch(`/api/employees?limit=500${tq ? `&tenantId=${tId ?? selectedTenantId}` : ""}`).then((r) => r.json()),
+    ]);
+    const types = Array.isArray(typesData) ? typesData : (typesData.leaveTypes ?? []);
+    setLeaveTypes(types);
+    if (holidaysData.holidays) {
+      setHolidays(new Set<string>(holidaysData.holidays.map((h: any) => h.date.split("T")[0])));
+    }
+    if (configData.config) setWorkOnSaturday(configData.config.workOnSaturday ?? false);
+    setEmployees(empsData.employees ?? []);
+  }, [isSuperAdmin, selectedTenantId]);
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      fetch("/api/admin/tenants")
+        .then((r) => r.json())
+        .then((data) => {
+          const list = data.tenants || (Array.isArray(data) ? data : []);
+          setTenants(list);
+          const tid = session?.user?.tenantId || list[0]?.id || "";
+          if (tid) setSelectedTenantId(tid);
+        });
+    }
+  }, [isSuperAdmin, session?.user?.tenantId]);
+
+  useEffect(() => {
+    if (isSuperAdmin && !selectedTenantId) return;
+    loadFormData(selectedTenantId || undefined);
+    const tq = buildTenantQuery(selectedTenantId || undefined);
+    fetch(`/api/leave/proxy-permission${tq}`)
+      .then((r) => r.json())
+      .then((d) => setCanProxy(!!d.canProxy))
+      .catch(() => setCanProxy(false));
+  }, [isSuperAdmin, selectedTenantId, loadFormData]);
 
   // Çalışanın kendi ID'sini bul
   useEffect(() => {
     if (!session?.user?.email) return;
-    fetch("/api/employees?limit=200").then((r) => r.json()).then((d) => {
+    const tq = buildTenantQuery();
+    fetch(`/api/employees?limit=500${tq ? `&tenantId=${selectedTenantId}` : ""}`).then((r) => r.json()).then((d) => {
       const me = (d.employees ?? []).find((e: any) => e.email === session.user?.email);
       if (me) {
-        setEmployeeId(me.id);
-        if (me.gender) setEmployeeGender(me.gender);
+        setSelfEmployeeId(me.id);
+        if (!proxyMode) {
+          setEmployeeId(me.id);
+          if (me.gender) setEmployeeGender(me.gender);
+        }
       }
     });
-  }, [session?.user?.email]);
+  }, [session?.user?.email, selectedTenantId, proxyMode]);
+
+  useEffect(() => {
+    if (!proxyMode || !targetEmployeeId) return;
+    const target = employees.find((e) => e.id === targetEmployeeId);
+    if (target) {
+      setEmployeeId(target.id);
+      setEmployeeGender(target.gender ?? null);
+    }
+  }, [proxyMode, targetEmployeeId, employees]);
+
+  useEffect(() => {
+    if (!visibleLeaveTypes.length) return;
+    const defaultId = resolveDefaultLeaveTypeId(visibleLeaveTypes);
+    if (defaultId && !visibleLeaveTypes.some((t) => t.id === selectedTypeId)) {
+      setSelectedTypeId(defaultId);
+    }
+  }, [visibleLeaveTypes, selectedTypeId]);
 
   // Bakiye çek
   useEffect(() => {
-    if (!employeeId) return;
-    fetch(`/api/leave/balance?employeeId=${employeeId}&year=${new Date().getFullYear()}`)
+    if (!activeEmployeeId) return;
+    const tq = buildTenantQuery();
+    fetch(`/api/leave/balance?employeeId=${activeEmployeeId}&year=${new Date().getFullYear()}${tq ? `&tenantId=${selectedTenantId}` : ""}`)
       .then((r) => r.json())
       .then((d) => setBalanceInfo(d));
-  }, [employeeId]);
+  }, [activeEmployeeId, selectedTenantId]);
 
   useEffect(() => {
     if (!selectedTypeId) return;
@@ -227,6 +289,9 @@ export default function LeaveRequestPage() {
   const remaining = balanceInfo?.remaining ?? 0;
   const afterRequest = remaining - workingDays;
   const selectedType = leaveTypes.find((t) => t.id === selectedTypeId);
+  const reasonLabel = selectedType?.reasonFieldLabel || "Açıklama";
+  const reasonPlaceholder = selectedType?.reasonFieldPlaceholder || "İzin talebinizle ilgili ek bilgi…";
+  const reasonRequired = selectedType?.reasonFieldRequired ?? false;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,19 +299,34 @@ export default function LeaveRequestPage() {
       setError("Lütfen izin türü ve tarih aralığı seçin.");
       return;
     }
+    if (proxyMode && !targetEmployeeId) {
+      setError("Lütfen izin talebinin oluşturulacağı personeli seçin.");
+      return;
+    }
+    if (reasonRequired && !reason.trim()) {
+      setError(`${reasonLabel} alanı zorunludur.`);
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
+      const payload: Record<string, unknown> = {
+        leaveTypeId: selectedTypeId,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        reason,
+        suggestedBackupId: selectedBackup || undefined,
+      };
+      if (proxyMode && targetEmployeeId) {
+        payload.targetEmployeeId = targetEmployeeId;
+      }
+      if (isSuperAdmin && selectedTenantId) {
+        payload.tenantId = selectedTenantId;
+      }
       const res = await fetch("/api/leave/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          leaveTypeId: selectedTypeId,
-          startDate: startDate.toISOString(),
-          endDate: endDate.toISOString(),
-          reason,
-          suggestedBackupId: selectedBackup || undefined,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -281,6 +361,63 @@ export default function LeaveRequestPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {(isSuperAdmin || canProxy) && (
+          <div className="mb-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+            {isSuperAdmin && tenants.length > 0 && (
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Şirket</label>
+                <TenantSelector
+                  variant="light"
+                  tenants={tenants}
+                  selectedTenantId={selectedTenantId || null}
+                  onSelect={(id) => {
+                    setSelectedTenantId(id || "");
+                    setTargetEmployeeId("");
+                    setProxyMode(false);
+                  }}
+                  showAllOption={false}
+                  placeholder="Şirket seçin…"
+                />
+              </div>
+            )}
+            {canProxy && (
+              <>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={proxyMode}
+                    onChange={(e) => {
+                      setProxyMode(e.target.checked);
+                      if (!e.target.checked) {
+                        setTargetEmployeeId("");
+                        if (selfEmployeeId) setEmployeeId(selfEmployeeId);
+                      }
+                    }}
+                    className="w-4 h-4 rounded border-slate-300 text-indigo-600"
+                  />
+                  <span className="text-sm font-semibold text-slate-700">Başkası adına izin talebi oluştur</span>
+                </label>
+                {proxyMode && (
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Personel</label>
+                    <select
+                      value={targetEmployeeId}
+                      onChange={(e) => setTargetEmployeeId(e.target.value)}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                    >
+                      <option value="">Personel seçin…</option>
+                      {employees.map((emp) => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.firstName} {emp.lastName}{emp.department ? ` (${emp.department})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Sol: Form */}
           <div className="lg:col-span-1 space-y-4">
@@ -335,12 +472,14 @@ export default function LeaveRequestPage() {
 
             {/* Açıklama */}
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 block">Açıklama (İsteğe Bağlı)</label>
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 block">
+                {reasonLabel}{reasonRequired ? " *" : " (İsteğe Bağlı)"}
+              </label>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
-                placeholder="İzin nedeninizi kısaca açıklayın..."
+                placeholder={reasonPlaceholder}
                 className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -357,7 +496,7 @@ export default function LeaveRequestPage() {
                   className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
                 >
                   <option value="">— Öneri yok —</option>
-                  {employees.filter((e) => e.id !== employeeId).map((emp) => (
+                  {employees.filter((e) => e.id !== activeEmployeeId).map((emp) => (
                     <option key={emp.id} value={emp.id}>{emp.firstName} {emp.lastName}{emp.department ? ` (${emp.department})` : ""}</option>
                   ))}
                 </select>

@@ -6,7 +6,8 @@ export type LeaveMailType =
   | "MANAGER_APPROVED" 
   | "FINAL_APPROVAL" 
   | "REMINDER" 
-  | "MISSING_FORM";
+  | "MISSING_FORM"
+  | "EMPLOYEE_REQUEST_CREATED";
 
 interface MailVariables {
   employee_name?: string;
@@ -18,6 +19,7 @@ interface MailVariables {
   company_name?: string;
   approval_link?: string;
   additional_notes?: string;
+  submitter_name?: string;
 }
 
 export async function sendLeaveMail(tenantId: string, type: LeaveMailType, recipient: string, variables: MailVariables) {

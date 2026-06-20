@@ -26,9 +26,9 @@ export async function GET(req: NextRequest) {
 
     // Process the action
     const result = await prisma.$transaction(async (tx) => {
-      const freshRequest = await tx.leaveRequest.findUnique({ 
+        const freshRequest = await tx.leaveRequest.findUnique({ 
         where: { id: approval.leaveRequestId },
-        include: { employee: true, leaveType: true }
+        include: { employee: true, leaveType: true, submittedBy: { select: { firstName: true, lastName: true, email: true } } }
       });
       if (!freshRequest || (freshRequest.status !== "PENDING" && freshRequest.status !== "MANAGER_APPROVED")) {
         throw new Error("ALREADY_DECIDED");
@@ -66,9 +66,13 @@ export async function GET(req: NextRequest) {
         // Mail gönder
         const nextApprover = await tx.employee.findUnique({ where: { id: nextApproval.approverId } });
         if (nextApprover?.email) {
-           // Reuse logic or import sendLeaveMail if possible. Since this is a route, we can import.
-           // Note: sendLeaveMail usually needs tenantId.
            const { sendLeaveMail } = await import("@/lib/leave-mail");
+           const submitter = freshRequest.submittedBy
+             ? `${freshRequest.submittedBy.firstName ?? ""} ${freshRequest.submittedBy.lastName ?? ""}`.trim() || freshRequest.submittedBy.email || "Yetkili"
+             : null;
+           const proxyNote = freshRequest.isProxyRequest && submitter
+             ? `\n\n⚠ Bu talep, ${submitter} tarafından ${freshRequest.employee.firstName} ${freshRequest.employee.lastName} adına oluşturulmuştur.`
+             : "";
            await sendLeaveMail(freshRequest.tenantId, "REQUEST_SUBMITTED", nextApprover.email, {
               employee_name: `${freshRequest.employee.firstName} ${freshRequest.employee.lastName}`,
               manager_name: `${nextApprover.firstName} ${nextApprover.lastName}`,
@@ -77,7 +81,8 @@ export async function GET(req: NextRequest) {
               end_date: new Date(freshRequest.endDate).toLocaleDateString("tr-TR"),
               total_days: freshRequest.workingDays.toString(),
               company_name: "Hiipota",
-              approval_link: `${process.env.NEXTAUTH_URL}/api/leave/approvals/token?token=${nextApproval.actionToken}&action=APPROVED`
+              approval_link: `${process.env.NEXTAUTH_URL}/api/leave/approvals/token?token=${nextApproval.actionToken}&action=APPROVED`,
+              additional_notes: proxyNote.trim(),
            });
         }
         return { status: "MANAGER_APPROVED" };

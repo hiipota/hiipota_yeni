@@ -401,8 +401,11 @@ export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
   }, [formData.startDate, formData.endDate, formData.leaveTypeId]);
 
   const handleSubmit = async () => {
-    if (!formData.startDate || !formData.endDate || !formData.leaveTypeId || !formData.reason) {
-      alert("Lütfen tüm zorunlu alanları doldurun.");
+    const selectedType = visibleTypes.find((t: any) => t.id === formData.leaveTypeId);
+    const reasonRequired = selectedType?.reasonFieldRequired ?? false;
+    const reasonLabel = selectedType?.reasonFieldLabel || "Açıklama";
+    if (!formData.startDate || !formData.endDate || !formData.leaveTypeId || (reasonRequired && !formData.reason)) {
+      alert(reasonRequired ? `${reasonLabel} dahil tüm zorunlu alanları doldurun.` : "Lütfen tüm zorunlu alanları doldurun.");
       return;
     }
     try {
@@ -447,7 +450,11 @@ export function NewLeaveRequestForm({ onClose, types, onRefresh }: any) {
              <input type="date" value={formData.endDate} onChange={e => setFormData({ ...formData, endDate: e.target.value })} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold italic" />
           </div>
           <div className="col-span-2">
-             <textarea value={formData.reason} onChange={e => setFormData({ ...formData, reason: e.target.value })} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold italic text-xs min-h-[100px]" placeholder="İzin gerekçesi..." />
+             <label className="text-[10px] font-black text-slate-400 uppercase italic tracking-widest mb-2 block">
+               {(visibleTypes.find((t: any) => t.id === formData.leaveTypeId)?.reasonFieldLabel) || "Açıklama"}
+               {(visibleTypes.find((t: any) => t.id === formData.leaveTypeId)?.reasonFieldRequired) ? " *" : ""}
+             </label>
+             <textarea value={formData.reason} onChange={e => setFormData({ ...formData, reason: e.target.value })} className="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold italic text-xs min-h-[100px]" placeholder={(visibleTypes.find((t: any) => t.id === formData.leaveTypeId)?.reasonFieldPlaceholder) || "İzin gerekçesi..."} />
           </div>
       </div>
       

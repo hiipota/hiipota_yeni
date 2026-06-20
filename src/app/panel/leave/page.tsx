@@ -47,16 +47,16 @@ export default async function LeaveManagementPage() {
     // 3. Yaklaşan Ekip İzinleri
     const emp = await prisma.employee.findUnique({
       where: { id: employeeId },
-      select: { departmentId: true }
+      select: { department: true }
     });
 
-    if (emp?.departmentId) {
+    if (emp?.department) {
       const upcoming = await prisma.leaveRequest.findMany({
         where: {
           tenantId,
           status: "APPROVED",
           startDate: { gte: new Date() },
-          employee: { departmentId: emp.departmentId }
+          employee: { department: emp.department }
         },
         include: { employee: true },
         orderBy: { startDate: "asc" },

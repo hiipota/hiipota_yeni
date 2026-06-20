@@ -19,6 +19,11 @@ import { useMenuOrder } from "@/context/MenuOrderContext";
 import Image from "next/image";
 import { MENU_DEFINITIONS, TOGGLEABLE_MODULES } from "@/lib/menu-definitions";
 
+function isRouteActive(pathname: string, href: string): boolean {
+  if (href === "/panel") return pathname === "/panel";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -197,12 +202,6 @@ function Sidebar() {
     return () => window.removeEventListener("tenantUpdated", handleUpdate);
   }, [activeTenantId, session, isPlainEmployee]);
 
-  useEffect(() => {
-    if (isPlainEmployee && !isCompanyAdmin && !isHRAdmin && isMounted) {
-      setExpandedMenus((prev) => (prev.length > 2 ? ["hr"] : prev));
-    }
-  }, [isPlainEmployee, isCompanyAdmin, isHRAdmin, isMounted]);
-
   const authorizedModules = Array.isArray((session?.user as any)?.authorizedModules)
     ? (session?.user as any).authorizedModules
     : [];
@@ -348,6 +347,24 @@ function Sidebar() {
     }).filter(Boolean) as typeof groups;
   }, [groups, searchQuery]);
 
+  // Aktif modülün grubu kapalıysa otomatik aç
+  useEffect(() => {
+    if (!isMounted) return;
+    const activeGroupIds = groups
+      .filter((g) =>
+        g.items.some((sub: any) => isRouteActive(pathname, sub.href))
+      )
+      .map((g) => g.id);
+    if (!activeGroupIds.length) return;
+    setExpandedMenus((prev) => {
+      const next = new Set([...prev, ...activeGroupIds]);
+      if (next.size === prev.length && activeGroupIds.every((id) => prev.includes(id))) {
+        return prev;
+      }
+      return [...next];
+    });
+  }, [pathname, groups, isMounted]);
+
   if (!isMounted) return null;
 
   const currentPath = pathname;
@@ -454,11 +471,13 @@ function Sidebar() {
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Hızlı Erişim</span>
             </div>
             {groups.flatMap(g => g.items).filter((item: any) => pinnedHrefs.includes(item.href)).map((sub: any) => {
-              const isSubActive = currentPath === sub.href;
+              const isSubActive = isRouteActive(currentPath, sub.href);
               return (
                 <div key={sub.href} className="relative group/fav flex items-center w-full relative group/tooltip">
                   <Link
                     href={sub.href}
+                    prefetch={true}
+                    onClick={() => setMobileOpen(false)}
                     className={clsx(
                       "flex-1 flex items-center gap-3 py-1 pl-2 pr-8 transition-all duration-200 font-semibold text-[15px] cursor-pointer",
                       isSubActive 
@@ -484,7 +503,9 @@ function Sidebar() {
         {/* Dashboard */}
         <Link 
           href="/panel"
+          prefetch={true}
           onClick={() => {
+            setMobileOpen(false);
             if (currentPath === "/panel") {
               window.dispatchEvent(new CustomEvent('resetDashboard'));
             }
@@ -506,15 +527,17 @@ function Sidebar() {
         {/* Onay Bekleyenler (Root Level) */}
         {getModule("approvals") && (
           <Link 
-            href={currentPath.startsWith("/panel/approvals") ? "/panel" : "/panel/approvals"}
+            href="/panel/approvals"
+            prefetch={true}
+            onClick={() => setMobileOpen(false)}
             className={clsx(
               "flex items-center gap-3 py-2.5 px-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer relative overflow-hidden relative group/tooltip",
-              currentPath.startsWith("/panel/approvals") 
+              isRouteActive(currentPath, "/panel/approvals") 
                 ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active" 
                 : `${textClass} ${bgHoverClass}`
             )}
           >
-            <Clock className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath.startsWith("/panel/approvals") ? "text-white" : "text-rose-400/80 group-hover:text-rose-400")} />
+            <Clock className={clsx("w-5 h-5 shrink-0 transition-colors", isRouteActive(currentPath, "/panel/approvals") ? "text-white" : "text-rose-400/80 group-hover:text-rose-400")} />
             {!collapsed && (
               <div className="relative">
                 <span className="truncate uppercase tracking-wide">Onay Bekleyenler</span>
@@ -536,7 +559,7 @@ function Sidebar() {
         {/* Groups */}
         {filteredGroups.map((group) => {
           const isExpanded = expandedMenus.includes(group.id) || !!searchQuery.trim();
-          const isChildActive = group.items.some((sub: any) => currentPath === sub.href);
+          const isChildActive = group.items.some((sub: any) => isRouteActive(currentPath, sub.href));
           return (
             <div 
               key={group.id} 
@@ -583,10 +606,16 @@ function Sidebar() {
                     </div>
                     <div className="space-y-1">
                       {group.items.map((sub: any) => (
-                        <div key={sub.href} className="text-[11px] text-slate-300 hover:text-white flex items-center gap-1.5 py-0.5">
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          prefetch={true}
+                          onClick={() => setMobileOpen(false)}
+                          className="text-[11px] text-slate-300 hover:text-white flex items-center gap-1.5 py-1 px-1 rounded-md hover:bg-white/5"
+                        >
                           <sub.icon className="w-3.5 h-3.5 opacity-70" />
                           <span>{sub.name}</span>
-                        </div>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -596,15 +625,16 @@ function Sidebar() {
               {isExpanded && !collapsed && (
                 <div className="mt-1 space-y-0.5 animate-in slide-in-from-top-2 fade-in duration-300">
                   {group.items.map((sub: any, subIdx: number) => {
-                    const isSubActive = currentPath === sub.href;
+                    const isSubActive = isRouteActive(currentPath, sub.href);
                     const isPinned = pinnedHrefs.includes(sub.href);
                     return (
                       <div key={sub.href} className="relative group/item flex items-center w-full">
                         <Link
-                          href={isSubActive ? "/panel" : sub.href}
-                          style={{ animationDelay: `${subIdx * 50}ms` }}
+                          href={sub.href}
+                          prefetch={true}
+                          onClick={() => setMobileOpen(false)}
                           className={clsx(
-                            "flex-1 flex items-center gap-3 py-1 pl-2 pr-8 transition-all duration-200 font-semibold text-[15px] cursor-pointer animate-stagger-item",
+                            "flex-1 flex items-center gap-3 py-1.5 pl-2 pr-8 transition-colors duration-150 font-semibold text-[15px] cursor-pointer",
                             isSubActive 
                               ? "text-indigo-400 bg-indigo-500/10 font-black shadow-[inset_0_0_12px_rgba(99,102,241,0.15),0_0_12px_rgba(99,102,241,0.1)] border-l-2 border-indigo-400 rounded-r-lg rounded-l-none" 
                               : `${textClass} ${bgHoverClass} border-l-2 border-transparent rounded-lg`
@@ -619,7 +649,7 @@ function Sidebar() {
                           )}
                           {sub.href === "/panel/onboarding/tracking" && onboardingStatus?.progress > 0 && onboardingStatus.progress < 100 && (
                             <span className="ml-2 bg-indigo-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-black">
-                              %${onboardingStatus.progress}
+                              %{onboardingStatus.progress}
                             </span>
                           )}
                           {isSubActive && (
@@ -628,8 +658,9 @@ function Sidebar() {
                         </Link>
                         {!isSubActive && (
                           <button 
+                            type="button"
                             onClick={(e) => togglePin(sub.href, e)}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-100 transition-all p-1 text-slate-500 hover:text-indigo-400"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover/item:opacity-100 transition-all p-1 text-slate-500 hover:text-indigo-400 pointer-events-none group-hover/item:pointer-events-auto"
                           >
                             <Sparkles className={clsx("w-3 h-3", isPinned ? "text-indigo-400 fill-indigo-400" : "")} />
                           </button>
@@ -646,15 +677,15 @@ function Sidebar() {
         <div className="space-y-1.5 pt-4 border-t border-white/5">
            {(isSuperAdmin || isCompanyAdmin) && (
               <Link 
-                href={currentPath.startsWith("/panel/billing") ? "/panel" : "/panel/billing"}
+                href="/panel/billing"
                 className={clsx(
                   "flex items-center gap-3 py-2.5 pl-1 pr-4 rounded-xl transition-all duration-300 group font-bold text-sm cursor-pointer overflow-hidden relative group/tooltip", 
-                  currentPath.startsWith("/panel/billing") 
+                  isRouteActive(currentPath, "/panel/billing") 
                     ? "bg-indigo-600 text-white shadow-xl shadow-indigo-600/30 sidebar-item-active" 
                     : `${textClass} ${bgHoverClass}`
                 )}
               >
-                <CreditCard className={clsx("w-5 h-5 shrink-0 transition-colors", currentPath.startsWith("/panel/billing") ? "text-white" : iconClass)} />
+                <CreditCard className={clsx("w-5 h-5 shrink-0 transition-colors", isRouteActive(currentPath, "/panel/billing") ? "text-white" : iconClass)} />
                 {!collapsed && <span className="truncate uppercase tracking-wide">Abonelik ve Ödeme</span>}
               </Link>
            )}

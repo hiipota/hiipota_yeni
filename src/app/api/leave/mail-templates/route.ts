@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logLeaveAction } from "@/lib/leave-audit";
 
-const MAIL_TYPES = ["REQUEST_SUBMITTED", "HR_NOTIFICATION", "MANAGER_APPROVED", "FINAL_APPROVAL", "REMINDER", "MISSING_FORM"];
+const MAIL_TYPES = ["REQUEST_SUBMITTED", "HR_NOTIFICATION", "MANAGER_APPROVED", "FINAL_APPROVAL", "REMINDER", "MISSING_FORM", "EMPLOYEE_REQUEST_CREATED"];
 
 export async function GET(req: NextRequest) {
   try {

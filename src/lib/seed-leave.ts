@@ -4,6 +4,29 @@ import {
   LEAVE_TYPE_CATALOG,
   LEGACY_LEAVE_CODE_ALIASES,
 } from "@/lib/leave-type-catalog";
+import { getLeaveFormFieldDefaults } from "@/lib/leave-type-form-fields";
+
+function catalogFormFields(code: string) {
+  const f = getLeaveFormFieldDefaults(code);
+  return {
+    enforceMinNotice: f.enforceMinNotice,
+    reasonFieldLabel: f.reasonFieldLabel,
+    reasonFieldPlaceholder: f.reasonFieldPlaceholder,
+    reasonFieldRequired: f.reasonFieldRequired,
+  };
+}
+
+async function backfillFormFieldsIfMissing(tenantId: string, code: string) {
+  const row = await prisma.leaveType.findUnique({
+    where: { tenantId_code: { tenantId, code } },
+    select: { id: true, reasonFieldLabel: true },
+  });
+  if (!row || row.reasonFieldLabel) return;
+  await prisma.leaveType.update({
+    where: { id: row.id },
+    data: catalogFormFields(code),
+  });
+}
 
 /**
  * Tüm şirketler için standart izin türlerini oluşturur/günceller ve
@@ -56,8 +79,10 @@ export async function seedLeaveTypesAndBalances(options?: { year?: number }) {
           gender: entry.gender,
           isActive: true,
           status: "ACTIVE",
+          ...catalogFormFields(entry.code),
         },
       });
+      await backfillFormFieldsIfMissing(tenant.id, entry.code);
     }
 
     // Eski kod adlarıyla oluşturulmuş türleri arşivle
@@ -164,8 +189,10 @@ export async function ensureTenantLeaveTypes(tenantId: string) {
         gender: entry.gender,
         isActive: true,
         status: "ACTIVE",
+        ...catalogFormFields(entry.code),
       },
     });
+    await backfillFormFieldsIfMissing(tenantId, entry.code);
   }
 
   for (const [legacy] of Object.entries(LEGACY_LEAVE_CODE_ALIASES)) {

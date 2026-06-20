@@ -14,7 +14,11 @@ export default function LeaveTypeEditor({ tenantParam, editingType, onClose, onS
     allowHalfDay: false,
     countsWeekends: false,
     maxDaysPerYear: "",
-    minNoticeDays: 1,
+    minNoticeDays: 0,
+    enforceMinNotice: false,
+    reasonFieldLabel: "Açıklama",
+    reasonFieldPlaceholder: "",
+    reasonFieldRequired: true,
     gender: ""
   });
 
@@ -32,7 +36,11 @@ export default function LeaveTypeEditor({ tenantParam, editingType, onClose, onS
         allowHalfDay: editingType.allowHalfDay,
         countsWeekends: editingType.countsWeekends,
         maxDaysPerYear: editingType.maxDaysPerYear || "",
-        minNoticeDays: editingType.minNoticeDays || 1,
+        minNoticeDays: editingType.minNoticeDays ?? 0,
+        enforceMinNotice: editingType.enforceMinNotice ?? false,
+        reasonFieldLabel: editingType.reasonFieldLabel || "Açıklama",
+        reasonFieldPlaceholder: editingType.reasonFieldPlaceholder || "",
+        reasonFieldRequired: editingType.reasonFieldRequired ?? true,
         gender: editingType.gender || ""
       });
     }
@@ -148,10 +156,51 @@ export default function LeaveTypeEditor({ tenantParam, editingType, onClose, onS
                 <input 
                   type="number" 
                   value={formData.minNoticeDays}
+                  disabled={!formData.enforceMinNotice}
                   onChange={e => setFormData(prev => ({ ...prev, minNoticeDays: parseInt(e.target.value) || 0 }))}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 disabled:opacity-40"
                 />
               </div>
+            </div>
+
+            <div className="pt-2">
+              <Toggle
+                label="Önceden Bildirim Zorunlu"
+                checked={formData.enforceMinNotice}
+                onChange={v => setFormData(prev => ({ ...prev, enforceMinNotice: v }))}
+              />
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Kapalıyken minimum bildirim süresi uygulanmaz. Açıkken yukarıdaki gün sayısı geçerlidir.
+              </p>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">Form Açıklama Alanı</h3>
+              <div>
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Alan Etiketi</label>
+                <input
+                  type="text"
+                  value={formData.reasonFieldLabel}
+                  onChange={e => setFormData(prev => ({ ...prev, reasonFieldLabel: e.target.value }))}
+                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Örn: İzin sırasında bulunulacak adres"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Yardımcı Metin (Placeholder)</label>
+                <textarea
+                  value={formData.reasonFieldPlaceholder}
+                  onChange={e => setFormData(prev => ({ ...prev, reasonFieldPlaceholder: e.target.value }))}
+                  rows={2}
+                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 resize-none"
+                  placeholder="Kullanıcıya gösterilecek örnek metin…"
+                />
+              </div>
+              <Toggle
+                label="Alan Zorunlu"
+                checked={formData.reasonFieldRequired}
+                onChange={v => setFormData(prev => ({ ...prev, reasonFieldRequired: v }))}
+              />
             </div>
 
             <div className="pt-2">

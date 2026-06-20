@@ -67,7 +67,11 @@ export async function POST(req: NextRequest) {
         allowHalfDay: body.allowHalfDay ?? false,
         color: body.color || "#4f46e5",
         maxDaysPerYear: body.maxDaysPerYear || null,
-        minNoticeDays: body.minNoticeDays || 1,
+        minNoticeDays: body.minNoticeDays ?? 0,
+        enforceMinNotice: body.enforceMinNotice ?? false,
+        reasonFieldLabel: body.reasonFieldLabel || "Açıklama",
+        reasonFieldPlaceholder: body.reasonFieldPlaceholder || null,
+        reasonFieldRequired: body.reasonFieldRequired ?? true,
         gender: body.gender || null,
         status: "ACTIVE",
         isCustom: true
@@ -108,6 +112,10 @@ export async function PATCH(req: NextRequest) {
         color: data.color,
         maxDaysPerYear: data.maxDaysPerYear,
         minNoticeDays: data.minNoticeDays,
+        enforceMinNotice: data.enforceMinNotice,
+        reasonFieldLabel: data.reasonFieldLabel,
+        reasonFieldPlaceholder: data.reasonFieldPlaceholder,
+        reasonFieldRequired: data.reasonFieldRequired,
         gender: data.gender,
         isActive: data.isActive
       }
