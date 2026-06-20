@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
       type,
       recipient,
       sampleVars,
-      { forceRealSend: sendViaRealSmtp === true }
+      { forceRealSend: sendViaRealSmtp === true, bypassAutomation: true }
     );
 
     return NextResponse.json({

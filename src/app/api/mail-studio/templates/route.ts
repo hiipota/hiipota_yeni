@@ -12,7 +12,13 @@ import {
   ensureSystemMailTemplates,
   listMailTemplatesForTenant,
   resetModuleTemplates,
+  getTenantMailSettings,
 } from "@/lib/mail-studio/service";
+import {
+  ensureSystemTriggerRules,
+  resolveTriggerRule,
+  resetTriggerRules,
+} from "@/lib/mail-studio/trigger-service";
 import { getMailModuleDef } from "@/lib/mail-studio/registry";
 
 function getModule(req: NextRequest): string | null {
@@ -38,11 +44,29 @@ export async function GET(req: NextRequest) {
     if (!scope.ok) return NextResponse.json({ error: scope.error }, { status: scope.status });
 
     await ensureSystemMailTemplates(module);
+    await ensureSystemTriggerRules(module);
     const templates = await listMailTemplatesForTenant(module, scope.tenantId);
+    const mailSettings =
+      scope.tenantId === SYSTEM_MAIL_TENANT_ID
+        ? { automationPolicy: "CUSTOM" }
+        : await getTenantMailSettings(scope.tenantId);
+
+    const withTriggers = await Promise.all(
+      templates.map(async (t) => ({
+        ...t,
+        trigger: await resolveTriggerRule(
+          module,
+          scope.tenantId,
+          t.type,
+          mailSettings.automationPolicy as "AUTO" | "MANUAL" | "CUSTOM"
+        ),
+      }))
+    );
 
     return NextResponse.json({
       module,
-      templates,
+      templates: withTriggers,
+      automationPolicy: mailSettings.automationPolicy ?? "AUTO",
       tenantId: scope.tenantId,
       isSystemScope: scope.tenantId === SYSTEM_MAIL_TENANT_ID,
     });
@@ -153,6 +177,11 @@ export async function DELETE(req: NextRequest) {
     }
 
     await resetModuleTemplates(module, scope.tenantId, resetAll ? undefined : type ?? undefined);
+    if (resetAll) {
+      await resetTriggerRules(module, scope.tenantId);
+    } else if (type) {
+      await resetTriggerRules(module, scope.tenantId, type);
+    }
 
     return NextResponse.json({
       message: resetAll

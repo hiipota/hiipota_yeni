@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendLeaveMail } from "@/lib/leave-mail";
+import { resolveTriggerRule } from "@/lib/mail-studio/trigger-service";
 
 export async function GET(req: NextRequest) {
   try {
-    // This would typically be secured with a secret key or only allowed from localhost/cron
     const now = new Date();
     
-    // 1. Find pending approvals
     const pendingApprovals = await prisma.leaveApproval.findMany({
       where: {
         status: "PENDING",
@@ -26,15 +25,12 @@ export async function GET(req: NextRequest) {
 
     let count = 0;
     for (const approval of pendingApprovals) {
-      // Check settings for the tenant
-      const settings = await prisma.leaveMailSettings.findUnique({
-        where: { tenantId: approval.tenantId }
-      });
+      const trigger = await resolveTriggerRule("leave", approval.tenantId, "REMINDER");
+      if (!trigger.effectiveAutoSend) continue;
 
-      if (!settings || !settings.enableReminders) continue;
-
-      // Logic for frequency: e.g., if created 3 days ago and not reminded yet
-      // For simplicity, we just send to all pending for now
+      const repeatMs = (trigger.repeatHours ?? 72) * 60 * 60 * 1000;
+      const ageMs = now.getTime() - approval.createdAt.getTime();
+      if (ageMs < repeatMs) continue;
       
       if (approval.approver.email) {
         await sendLeaveMail(approval.tenantId, "REMINDER", approval.approver.email, {

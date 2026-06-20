@@ -224,6 +224,7 @@ export async function getTenantMailSettings(tenantId: string) {
       return {
         enableMails: leaveSettings.enableMails,
         testModeActive: leaveSettings.testModeActive,
+        automationPolicy: "AUTO",
         corporateFooter: leaveSettings.corporateFooter,
         kvkkNotice: null as string | null,
       };
@@ -233,6 +234,7 @@ export async function getTenantMailSettings(tenantId: string) {
   return {
     enableMails: true,
     testModeActive: true,
+    automationPolicy: "AUTO",
     corporateFooter: "",
     kvkkNotice: null as string | null,
   };
@@ -243,6 +245,7 @@ export async function upsertTenantMailSettings(
   data: {
     enableMails?: boolean;
     testModeActive?: boolean;
+    automationPolicy?: string;
     corporateFooter?: string | null;
     kvkkNotice?: string | null;
   }
@@ -254,6 +257,7 @@ export async function upsertTenantMailSettings(
       tenantId,
       enableMails: data.enableMails ?? true,
       testModeActive: data.testModeActive ?? true,
+      automationPolicy: data.automationPolicy ?? "AUTO",
       corporateFooter: data.corporateFooter ?? "",
       kvkkNotice: data.kvkkNotice ?? null,
     },
@@ -262,6 +266,7 @@ export async function upsertTenantMailSettings(
 
 export type SendModuleMailOptions = {
   forceRealSend?: boolean;
+  bypassAutomation?: boolean;
   referenceId?: string;
 };
 

@@ -141,6 +141,8 @@ model Tenant {
   unifiedMailTemplates       UnifiedMailTemplate[]
   tenantMailSettings         TenantMailSettings?
   mailDeliveryLogs           MailDeliveryLog[]
+  mailTriggerRules           MailTriggerRule[]
+  mailSendQueue              MailSendQueue[]
   leaveRequests              LeaveRequest[]
   leaveTypes                 LeaveType[]
   leaveVersions              LeaveVersion[]
@@ -1534,16 +1536,56 @@ model UnifiedMailTemplate {
 }
 
 model TenantMailSettings {
-  id              String   @id @default(cuid())
-  tenantId        String   @unique
-  enableMails     Boolean  @default(true)
-  testModeActive  Boolean  @default(true)
-  corporateFooter String?
-  kvkkNotice      String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  id               String   @id @default(cuid())
+  tenantId         String   @unique
+  enableMails      Boolean  @default(true)
+  testModeActive   Boolean  @default(true)
+  // AUTO | MANUAL | CUSTOM
+  automationPolicy String   @default("AUTO")
+  corporateFooter  String?
+  kvkkNotice       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
 
+  @@index([tenantId])
+}
+
+model MailTriggerRule {
+  id           String   @id @default(cuid())
+  module       String
+  tenantId     String
+  type         String
+  autoSend     Boolean  @default(true)
+  delayMinutes Int      @default(0)
+  repeatHours  Int?
+  isGlobal     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([module, tenantId, type])
+  @@index([tenantId])
+  @@index([module])
+}
+
+model MailSendQueue {
+  id            String    @id @default(cuid())
+  tenantId      String
+  module        String
+  type          String
+  recipient     String
+  variablesJson String
+  referenceId   String?
+  scheduledAt   DateTime
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  error         String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([status, scheduledAt])
   @@index([tenantId])
 }
 

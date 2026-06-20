@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
         settings: {
           enableMails: true,
           testModeActive: true,
+          automationPolicy: "AUTO",
           corporateFooter: "",
           kvkkNotice: "",
         },
@@ -57,11 +58,12 @@ async function saveSettings(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { enableMails, testModeActive, corporateFooter, kvkkNotice } = body;
+  const { enableMails, testModeActive, automationPolicy, corporateFooter, kvkkNotice } = body;
 
   const settings = await upsertTenantMailSettings(scope.tenantId, {
     enableMails,
     testModeActive,
+    automationPolicy,
     corporateFooter,
     kvkkNotice,
   });

@@ -1,15 +1,16 @@
 /**
- * Tüm modül mail şablonlarını SYSTEM tenant'a seed eder.
+ * Tüm modül mail şablonlarını ve tetik kurallarını SYSTEM tenant'a seed eder.
  * Kullanım: npx tsx scripts/seed_all_mail_templates.ts
  */
 import { PrismaClient } from "@prisma/client";
 import { ALL_MODULE_MAIL_CATALOG } from "../src/lib/mail-catalog/all-modules";
+import { getCatalogTriggerDefaults } from "../src/lib/mail-studio/trigger-defaults";
 
 const SYSTEM_TENANT_ID = "SYSTEM";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log(`Seeding ${ALL_MODULE_MAIL_CATALOG.length} mail templates…`);
+  console.log(`Seeding ${ALL_MODULE_MAIL_CATALOG.length} mail templates + triggers…`);
 
   for (const entry of ALL_MODULE_MAIL_CATALOG) {
     await prisma.unifiedMailTemplate.upsert({
@@ -36,6 +37,32 @@ async function main() {
         bodyHtml: entry.bodyHtml,
         isGlobal: true,
         isActive: true,
+      },
+    });
+
+    const trigger = getCatalogTriggerDefaults(entry.module, entry.type);
+    await prisma.mailTriggerRule.upsert({
+      where: {
+        module_tenantId_type: {
+          module: entry.module,
+          tenantId: SYSTEM_TENANT_ID,
+          type: entry.type,
+        },
+      },
+      update: {
+        autoSend: trigger.autoSend,
+        delayMinutes: trigger.delayMinutes,
+        repeatHours: trigger.repeatHours,
+        isGlobal: true,
+      },
+      create: {
+        module: entry.module,
+        tenantId: SYSTEM_TENANT_ID,
+        type: entry.type,
+        autoSend: trigger.autoSend,
+        delayMinutes: trigger.delayMinutes,
+        repeatHours: trigger.repeatHours,
+        isGlobal: true,
       },
     });
   }
