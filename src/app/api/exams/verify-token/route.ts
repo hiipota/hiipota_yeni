@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { notifyExamSessionStarted } from "@/lib/mail-studio/event-mail";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
@@ -89,16 +90,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (!link.usedAt && companySettings?.autoEmailLink && link.candidateEmail) {
-      try {
-        const mailer = await import('@/lib/mailer');
-        if (mailer && mailer.sendMail) {
-          await mailer.sendMail(
-            link.candidateEmail,
-            "S�nav�n�z Ba�lat�ld�",
-            "S�nav linkinize giri� yap�ld� ve oturumunuz ba�lad�. Ba�ar�lar dileriz."
-          );
-        }
-      } catch (e) {}
+      void notifyExamSessionStarted(link.tenantId, link.candidateEmail, {
+        candidateName: link.candidateName,
+        examName: link.exam.title,
+        linkId: link.token,
+      });
       await prisma.examLink.update({ where: { id: link.id }, data: { usedAt: new Date() } });
     }
 

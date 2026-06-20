@@ -1,9 +1,8 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createOtp } from "@/lib/otp";
-import { sendMail, twoFactorTemplate } from "@/lib/mailer";
+import { notifyAuthOtp } from "@/lib/mail-studio/event-mail";
 import { sendSms } from "@/lib/sms";
-import type { SmtpSettings } from "@/lib/mailer";
 import type { SmsSettings } from "@/lib/sms";
 
 /**
@@ -56,23 +55,24 @@ export async function POST(req: NextRequest) {
     // Mail modu
     if (twoFactorMode === "EMAIL" || twoFactorMode === "BOTH") {
       const code = await createOtp(userId, "EMAIL", OTP_TTL);
-      const smtpSettingsJson = user.tenant?.smtpSettings ?? "{}";
-      const smtpSettings: SmtpSettings | null = JSON.parse(smtpSettingsJson);
+      const tenantId = user.tenantId || user.tenant?.id;
 
-      const result = await sendMail(
-        user.email ?? "",
-        "Hiipota — Giriş Doğrulama Kodu",
-        twoFactorTemplate(code, expiryMinutes),
-        smtpSettings?.host ? smtpSettings : null
-      );
+      if (tenantId && user.email) {
+        try {
+          await notifyAuthOtp(tenantId, user.email, {
+            otpCode: code,
+            expiryMinutes: String(expiryMinutes),
+          });
+        } catch (err) {
+          console.error("OTP mail error:", err);
+        }
+      }
 
-      if (result.simulated) {
+      if (process.env.NODE_ENV === "development") {
         simulatedData = {
           type: "EMAIL",
           to: user.email || "Kayıtlı e-posta adresi",
-          subject: result.simulatedSubject,
-          body: result.simulatedBody,
-          code, // DEV_MODE: kodu da döndür
+          code,
         };
       }
     }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { notifyOnboardingMissingDocs } from '@/lib/mail-studio/event-mail';
 
 const MANAGE_ROLES = ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"];
 
@@ -62,16 +63,15 @@ export async function POST(req: Request) {
         });
       }
 
-      // 2. E-posta kuyruğuna ekle
-      await (prisma as any).emailQueue.create({
-        data: {
-          tenantId,
-          to: emp.email,
-          subject: "İşe Giriş Evraklarınız Hakkında Önemli Hatırlatma",
-          body: `Sayın ${emp.firstName} ${emp.lastName}, işe giriş sürecinizin tamamlanması için sistemimizde eksik görünen belgelerinizi en kısa sürede iletmenizi rica ederiz.`,
-          status: "PENDING",
-        },
-      });
+      // 2. Mail Stüdyosu bildirimi
+      if (emp.email) {
+        void notifyOnboardingMissingDocs(tenantId, emp.email, {
+          employeeName: `${emp.firstName} ${emp.lastName}`.trim(),
+          documentList:
+            "İşe giriş süreciniz için zorunlu evraklarınız eksik görünüyor. Lütfen evrak portalından tamamlayınız.",
+          referenceId: emp.id,
+        });
+      }
     }
 
     return NextResponse.json({ success: true, count: targetEmployees.length });

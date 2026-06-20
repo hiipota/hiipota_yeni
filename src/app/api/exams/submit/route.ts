@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validateExamSession } from "@/lib/exam-session-auth";
+import { notifyExamResultToHr } from "@/lib/mail-studio/event-mail";
 
 export async function POST(req: NextRequest) {
   try {
@@ -177,22 +178,35 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Bant bazlı otomatik ıK e-postası (submit sonunda)
+    // Bant bazlı otomatik İK e-postası (submit sonunda)
     try {
-      const companySettings = await prisma.examCompanySetting.findUnique({ where: { tenantId: result.tenantId } });
-      const { resolveBand } = require('@/lib/exam-bands');
+      const companySettings = await prisma.examCompanySetting.findUnique({
+        where: { tenantId: result.tenantId },
+      });
+      const { resolveBand } = require("@/lib/exam-bands");
       const band = resolveBand(score, companySettings?.scoreBands || "[]", result.exam.type);
-      const mailer = await import('@/lib/mailer');
-      if (mailer && mailer.sendMail) {
-         // Fake HR email logic
-         await mailer.sendMail({
-           to: "hr@" + result.tenantId + ".com",
-           subject: "Sınav Sonucu: " + result.candidateName + " - " + band.label,
-           text: "Aday puanıı: " + score + " Band: " + band.label
-         });
+      const hrUsers = await prisma.user.findMany({
+        where: {
+          tenantId: result.tenantId,
+          role: { in: ["COMPANY_ADMIN", "HR_ADMIN"] },
+          email: { not: null },
+        },
+        select: { email: true },
+        take: 5,
+      });
+      for (const hr of hrUsers) {
+        if (hr.email) {
+          void notifyExamResultToHr(result.tenantId, hr.email, {
+            candidateName: result.candidateName,
+            examName: result.exam.title,
+            score,
+            bandLabel: band.label,
+            resultId: resultId,
+          });
+        }
       }
     } catch (e) {
-      console.log('HR Email error', e);
+      console.log("HR Email error", e);
     }
 
     return NextResponse.json({
@@ -203,24 +217,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Sınav teslim hatası:", error);
-    // Bant bazlı otomatik ıK e-postası (submit sonunda)
-    try {
-      const companySettings = await prisma.examCompanySetting.findUnique({ where: { tenantId: result.tenantId } });
-      const { resolveBand } = require('@/lib/exam-bands');
-      const band = resolveBand(score, companySettings?.scoreBands || "[]", result.exam.type);
-      const mailer = await import('@/lib/mailer');
-      if (mailer && mailer.sendMail) {
-         // Fake HR email logic
-         await mailer.sendMail({
-           to: "hr@" + result.tenantId + ".com",
-           subject: "Sınav Sonucu: " + result.candidateName + " - " + band.label,
-           text: "Aday puanıı: " + score + " Band: " + band.label
-         });
-      }
-    } catch (e) {
-      console.log('HR Email error', e);
-    }
-
     return NextResponse.json({ error: "Sunucu hatası oluytu" }, { status: 500 });
   }
 }

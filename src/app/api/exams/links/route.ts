@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
+import { notifyExamLink } from "@/lib/mail-studio/event-mail";
 
 export async function POST(req: NextRequest) {
   try {
@@ -67,17 +68,20 @@ export async function POST(req: NextRequest) {
     });
 
     let emailed = false;
-    if (companySettings?.autoEmailLink && candidateEmail) {
+    if (companySettings?.autoEmailLink && candidateEmail && targetTenantId) {
+      const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
+      const examUrl = `${baseUrl}/exam/start/${link.token}`;
       try {
-        const mailer = await import('@/lib/mailer');
-        if (mailer && mailer.sendMail) {
-          await mailer.sendMail({ to: candidateEmail, subject: 'S�nav Linkiniz', text: 'S�nav linkiniz: /exam/start/' + link.token });
-          emailed = true;
-        } else {
-          emailed = true;
-        }
-      } catch (e) {
+        await notifyExamLink(targetTenantId, candidateEmail, {
+          candidateName,
+          examName: exam.title || examType,
+          examUrl,
+          expiresAt: link.expiresAt,
+          linkId: link.id,
+        });
         emailed = true;
+      } catch (e) {
+        console.error("Exam link mail error:", e);
       }
     }
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendMail } from "@/lib/mailer";
+import { notifyProcedurePublished } from "@/lib/mail-studio/event-mail";
 
 function slugify(text: string) {
   return text
@@ -285,11 +285,6 @@ export async function POST(req: NextRequest) {
 
     // Event notification logic: if published and mandatory, notify users!
     if (status === "PUBLISHED" || status === "REVISED") {
-      // Trigger background notification assignment and mailing
-      // Fetch tenant info for SMTP settings
-      const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-      const smtpSettings = tenant?.smtpSettings ? JSON.parse(tenant.smtpSettings) : null;
-
       // Find all users in the tenant
       const allUsers = await prisma.user.findMany({
         where: { tenantId },
@@ -346,34 +341,17 @@ export async function POST(req: NextRequest) {
           }))
         });
 
-        // Send Email notifications if SMTP configured
-        if (smtpSettings?.host) {
-          const emailSubject = isMandatory ? `🚨 Zorunlu Prosedür Okuma Görevi: ${title}` : `📄 Yeni Prosedür Yayınlandı: ${title}`;
-          const emailBody = `
-            <div style="font-family: sans-serif; line-height: 1.5; color: #333;">
-              <h2 style="color: #4f46e5;">Yeni Prosedür Yayında</h2>
-              <p>Merhaba,</p>
-              <p>Şirketiniz bünyesinde <strong>"${title}"</strong> başlıklı yeni bir prosedür yayınlanmıştır.</p>
-              ${isMandatory ? `<p style="background: #fef3c7; border: 1px solid #fcd34d; padding: 12px; border-radius: 8px; color: #92400e;"><strong>⚠️ Bu prosedürün okunması zorunludur!</strong> ${mandatoryDeadline ? `Son okuma tarihi: ${new Date(mandatoryDeadline).toLocaleDateString("tr-TR")}` : ''}</p>` : ''}
-              <p>Prosedürü incelemek ve okundu olarak işaretlemek için aşağıdaki bağlantıyı kullanabilirsiniz:</p>
-              <p style="margin-top: 24px;">
-                <a href="${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/panel/procedures/${newProcedure.id}" 
-                   style="background: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
-                  Prosedürü Görüntüle
-                </a>
-              </p>
-              <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
-              <p style="font-size: 12px; color: #6b7280;">Bu mail sistem tarafından otomatik olarak gönderilmiştir. Lütfen yanıtlamayınız.</p>
-            </div>
-          `;
-
-          // Fire-and-forget sending emails in the background to avoid blocking response
-          for (const u of usersToNotify) {
-            if (u.email) {
-              sendMail(u.email, emailSubject, emailBody, smtpSettings).catch(err => {
-                console.error(`Failed to send procedure email to ${u.email}:`, err);
-              });
-            }
+        // Mail Stüdyosu bildirimleri
+        for (const u of usersToNotify) {
+          if (u.email) {
+            void notifyProcedurePublished(tenantId, u.email, {
+              procedureId: newProcedure.id,
+              title,
+              isMandatory,
+              mandatoryDeadline: mandatoryDeadline
+                ? new Date(mandatoryDeadline).toLocaleDateString("tr-TR")
+                : null,
+            });
           }
         }
       }

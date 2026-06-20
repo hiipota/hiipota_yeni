@@ -1,9 +1,8 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
-import { sendMail, passwordResetTemplate } from "@/lib/mailer";
+import { notifyAuthPasswordReset } from "@/lib/mail-studio/event-mail";
 import { sendSms, type SmsSettings } from "@/lib/sms";
-import { passwordChangedSmsTemplate, type SmtpSettings } from "@/lib/mailer";
 
 /**
  * POST /api/auth/forgot-password
@@ -45,27 +44,26 @@ export async function POST(req: NextRequest) {
     const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
     const resetUrl = `${baseUrl}/auth/reset-password?token=${token}`;
 
-    // Mail gönder
-    const smtpSettingsJson = user.tenant?.smtpSettings ?? "{}";
-    const smtpSettings: SmtpSettings | null = safeJson(smtpSettingsJson);
-
-    const mailResult = await sendMail(
-      user.email,
-      "Hiipota — Şifre Sıfırlama",
-      passwordResetTemplate(resetUrl, user.username),
-      smtpSettings?.host ? smtpSettings : null
-    );
-
-    let simulatedData = null;
-    if (mailResult.simulated) {
-      simulatedData = {
-        type: "EMAIL",
-        to: user.email,
-        subject: mailResult.simulatedSubject,
-        body: mailResult.simulatedBody,
-        resetUrl, // DEV_MODE: linki direkt ver
-      };
+    const tenantId = user.tenantId || user.tenant?.id;
+    if (tenantId && user.email) {
+      try {
+        await notifyAuthPasswordReset(tenantId, user.email, {
+          resetLink: resetUrl,
+          expiryMinutes: "60",
+          userName: user.username,
+        });
+      } catch (err) {
+        console.error("Password reset mail error:", err);
+      }
     }
+
+    const simulatedData = !tenantId
+      ? {
+          type: "EMAIL",
+          to: user.email,
+          resetUrl,
+        }
+      : null;
 
     return NextResponse.json({
       success: true,
@@ -75,8 +73,4 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-}
-
-function safeJson(json: string): any {
-  try { return JSON.parse(json); } catch { return null; }
 }

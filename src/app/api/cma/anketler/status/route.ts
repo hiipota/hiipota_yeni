@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { broadcastCmaSurveyInvites } from "@/lib/mail-studio/event-mail";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -29,6 +30,21 @@ export async function POST(req: NextRequest) {
       `UPDATE cma_anket SET durum = ? WHERE id = ?`,
       durum, id
     );
+
+    if (durum === "yayinda") {
+      const rows: any[] = await prisma.$queryRawUnsafe(
+        `SELECT id, adi, bitis_tarihi, sirket_id FROM cma_anket WHERE id = ?`,
+        id
+      );
+      const row = rows[0];
+      if (row?.sirket_id) {
+        void broadcastCmaSurveyInvites(row.sirket_id, {
+          id: Number(row.id),
+          adi: row.adi || "CMA Anketi",
+          bitisTarihi: row.bitis_tarihi ? String(row.bitis_tarihi) : undefined,
+        });
+      }
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

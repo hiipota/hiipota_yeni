@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mailer";
 import { verifyCronAuth } from "@/lib/tenant-auth";
 import { processMailSendQueue } from "@/lib/mail-studio/trigger-service";
+import { processAllMailReminders } from "@/lib/mail-studio/cron-mail";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
     }
 
     const mailQueueResult = await processMailSendQueue(50);
+    const mailReminders = await processAllMailReminders();
 
     const pendingEmails = await prisma.emailQueue.findMany({
       where: {
@@ -32,6 +34,7 @@ export async function GET(req: Request) {
         success: true,
         processed: 0,
         mailStudioQueue: mailQueueResult,
+        mailReminders,
       });
     }
 
@@ -85,6 +88,7 @@ export async function GET(req: Request) {
       successCount,
       failCount,
       mailStudioQueue: mailQueueResult,
+      mailReminders,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Unknown";

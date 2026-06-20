@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { isSuperAdmin, isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
+import { broadcastSurveyInvitations } from "@/lib/mail-studio/event-mail";
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -157,8 +158,15 @@ export async function POST(req: NextRequest) {
           })),
         },
       },
+      include: { questions: { select: { id: true } } },
     });
   }));
+
+  for (const survey of results) {
+    if (survey.status === "ACTIVE") {
+      void broadcastSurveyInvitations(survey.tenantId, survey);
+    }
+  }
 
   return NextResponse.json({ success: true, count: results.length });
 }

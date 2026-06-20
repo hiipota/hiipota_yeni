@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
-import { sendMail, assetAssignmentTemplate, assetPertTemplate } from "@/lib/mailer";
+import { notifyAssetAssigned, notifyAssetPert } from "@/lib/mail-studio/event-mail";
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -64,13 +64,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
       // 3. Mail gönder (Atanan kişiye)
       if (assignment.employee?.email) {
-        const smtp = JSON.parse(oldAsset.tenant.smtpSettings || "{}");
-        await sendMail(
-          assignment.employee.email,
-          "Yeni Zimmet Ataması",
-          assetAssignmentTemplate(oldAsset.name, assignment.employee.firstName + " " + assignment.employee.lastName, assignmentDate.toLocaleDateString('tr-TR'), body.condition || ""),
-          smtp
-        );
+        void notifyAssetAssigned(tenantId, assignment.employee.email, {
+          assetId: id,
+          assetName: oldAsset.name,
+          employeeName: `${assignment.employee.firstName} ${assignment.employee.lastName}`.trim(),
+          assignedDate: assignmentDate.toLocaleDateString("tr-TR"),
+          condition: body.condition || "",
+          serialNumber: oldAsset.serialNumber || "",
+        });
       }
 
       // Aktivite Log
@@ -98,7 +99,6 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       });
 
       // 2. Bildirimler
-      const smtp = JSON.parse(oldAsset.tenant.smtpSettings || "{}");
       const moduleMgrs = JSON.parse(oldAsset.tenant.moduleManagers || "{}");
       const assetMgrId = moduleMgrs.assets;
 
@@ -125,12 +125,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         }
 
         for (const email of recipients) {
-          await sendMail(
-            email,
-            "Cihaz Pert Bildirimi",
-            assetPertTemplate(oldAsset.name, body.pertReason, new Date().toLocaleDateString('tr-TR'), oldAsset.tenant.name),
-            smtp
-          );
+          void notifyAssetPert(tenantId, email, {
+            assetId: id,
+            assetName: oldAsset.name,
+            pertReason: body.pertReason,
+            pertDate: new Date().toLocaleDateString("tr-TR"),
+          });
         }
       }
 

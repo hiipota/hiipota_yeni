@@ -7,6 +7,7 @@ import {
   isCompanyLevelAdmin,
   isSuperAdmin,
 } from "@/lib/tenant-auth";
+import { broadcastSurveyInvitations } from "@/lib/mail-studio/event-mail";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -49,7 +50,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const body = await req.json();
+  const becomingActive = body.status === "ACTIVE" && survey.status !== "ACTIVE";
   await prisma.survey.update({ where: { id }, data: body });
+
+  if (becomingActive) {
+    const updated = await prisma.survey.findUnique({
+      where: { id },
+      include: { questions: { select: { id: true } } },
+    });
+    if (updated) {
+      void broadcastSurveyInvitations(updated.tenantId, updated);
+    }
+  }
+
   return NextResponse.json({ success: true });
 }
 

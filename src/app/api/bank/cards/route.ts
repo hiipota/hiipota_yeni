@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyBankCardRegistered } from "@/lib/mail-studio/event-mail";
 
 /**
  * GET /api/bank/cards
@@ -54,6 +55,22 @@ export async function POST(req: NextRequest) {
       cardType: cardType ?? "CREDIT"
     }
   });
+
+  const admins = await prisma.user.findMany({
+    where: { tenantId, role: { in: ["COMPANY_ADMIN", "HR_ADMIN"] }, email: { not: null } },
+    select: { email: true },
+    take: 5,
+  });
+  for (const admin of admins) {
+    if (admin.email) {
+      void notifyBankCardRegistered(tenantId, admin.email, {
+        cardId: card.id,
+        cardHolderName,
+        cardLast4: cardNumberLast4,
+        expiryDate,
+      });
+    }
+  }
 
   return NextResponse.json({ success: true, card });
 }

@@ -2,6 +2,39 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { notifyProjectTaskAssigned } from "@/lib/mail-studio/event-mail";
+import { resolveUserEmail } from "@/lib/mail-studio/approval-mail";
+
+async function notifyTaskAssignees(
+  taskId: string,
+  projeId: string,
+  taskName: string,
+  userIds: string[],
+  dueDate?: Date | null
+) {
+  const proje = await prisma.proje.findUnique({
+    where: { id: projeId },
+    select: { proje_adi: true, sirket_id: true },
+  });
+  if (!proje) return;
+
+  const dueStr = dueDate?.toLocaleDateString("tr-TR") || "";
+  for (const uid of userIds) {
+    const email = await resolveUserEmail(uid);
+    if (!email) continue;
+    const user = await prisma.user.findUnique({
+      where: { id: uid },
+      select: { firstName: true, lastName: true },
+    });
+    void notifyProjectTaskAssigned(proje.sirket_id, email, {
+      taskId,
+      taskName,
+      projectName: proje.proje_adi,
+      dueDate: dueStr,
+      assigneeName: user ? `${user.firstName} ${user.lastName}`.trim() : "",
+    });
+  }
+}
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -61,6 +94,16 @@ export async function POST(request: Request) {
       }
     });
 
+    if (atanan_id) {
+      void notifyTaskAssignees(
+        task.id,
+        proje_id,
+        gorev_adi,
+        [atanan_id],
+        bitis_tarihi ? new Date(bitis_tarihi) : null
+      );
+    }
+
     return NextResponse.json(task);
   } catch (error) {
     console.error(error);
@@ -76,6 +119,11 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const { id, durum, tamamlanma_orani, atananlar } = body;
 
+    const existing = await prisma.gorev.findUnique({
+      where: { id },
+      select: { gorev_adi: true, proje_id: true, bitis_tarihi: true },
+    });
+
     const task = await prisma.gorev.update({
       where: { id },
       data: {
@@ -90,6 +138,16 @@ export async function PATCH(request: Request) {
         } : {})
       }
     });
+
+    if (atananlar?.length && existing) {
+      void notifyTaskAssignees(
+        id,
+        existing.proje_id,
+        existing.gorev_adi,
+        atananlar,
+        existing.bitis_tarihi
+      );
+    }
 
     return NextResponse.json(task);
   } catch (error) {
