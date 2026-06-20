@@ -138,6 +138,9 @@ model Tenant {
   leaveMailSettings          LeaveMailSettings?
   leaveMailTemplates         LeaveMailTemplate[]
   leaveReminderRules         LeaveReminderRule[]
+  unifiedMailTemplates       UnifiedMailTemplate[]
+  tenantMailSettings         TenantMailSettings?
+  mailDeliveryLogs           MailDeliveryLog[]
   leaveRequests              LeaveRequest[]
   leaveTypes                 LeaveType[]
   leaveVersions              LeaveVersion[]
@@ -1467,6 +1470,7 @@ model LeaveMailTemplate {
   type      String
   subject   String
   body      String
+  bodyHtml  String?
   isActive  Boolean  @default(true)
   isGlobal  Boolean  @default(false)
   isLocked  Boolean  @default(false)
@@ -1508,6 +1512,56 @@ model LeaveMailLog {
   tenant         Tenant   @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId])
+}
+
+model UnifiedMailTemplate {
+  id        String   @id @default(cuid())
+  module    String
+  tenantId  String
+  type      String
+  subject   String
+  body      String
+  bodyHtml  String?
+  isActive  Boolean  @default(true)
+  isGlobal  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([module, tenantId, type])
+  @@index([tenantId])
+  @@index([module])
+}
+
+model TenantMailSettings {
+  id              String   @id @default(cuid())
+  tenantId        String   @unique
+  enableMails     Boolean  @default(true)
+  testModeActive  Boolean  @default(true)
+  corporateFooter String?
+  kvkkNotice      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}
+
+model MailDeliveryLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  module    String
+  type      String
+  recipient String
+  subject   String
+  body      String
+  status    String   @default("SENT")
+  error     String?
+  sentAt    DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([module])
 }
 
 model LeaveReminderRule {

@@ -46,9 +46,9 @@ export async function GET(req: NextRequest) {
       if (action === "REJECTED") {
         await tx.leaveRequest.update({
           where: { id: approval.leaveRequestId },
-          data: { status: "REJECTED" }
+          data: { status: "REJECTED", rejectionReason: "Onaylayıcı tarafından reddedildi" },
         });
-        return { status: "REJECTED" };
+        return { status: "REJECTED", freshRequest };
       }
 
       // APPROVED: Sıradaki onaylayıcıyı bul
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
            const proxyNote = freshRequest.isProxyRequest && submitter
              ? `\n\n⚠ Bu talep, ${submitter} tarafından ${freshRequest.employee.firstName} ${freshRequest.employee.lastName} adına oluşturulmuştur.`
              : "";
-           await sendLeaveMail(freshRequest.tenantId, "REQUEST_SUBMITTED", nextApprover.email, {
+           await sendLeaveMail(freshRequest.tenantId, "MANAGER_APPROVED", nextApprover.email, {
               employee_name: `${freshRequest.employee.firstName} ${freshRequest.employee.lastName}`,
               manager_name: `${nextApprover.firstName} ${nextApprover.lastName}`,
               leave_type: freshRequest.leaveType.name,
@@ -110,7 +110,20 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    // Redirect or show a success page
+    if (result.status === "REJECTED" && result.freshRequest?.employee?.email) {
+      const { sendLeaveMail } = await import("@/lib/leave-mail");
+      const fr = result.freshRequest;
+      await sendLeaveMail(fr.tenantId, "REQUEST_REJECTED", fr.employee.email, {
+        employee_name: `${fr.employee.firstName} ${fr.employee.lastName}`,
+        leave_type: fr.leaveType.name,
+        start_date: new Date(fr.startDate).toLocaleDateString("tr-TR"),
+        end_date: new Date(fr.endDate).toLocaleDateString("tr-TR"),
+        total_days: String(fr.workingDays),
+        rejection_reason: fr.rejectionReason ?? "Onaylayıcı tarafından reddedildi",
+        company_name: "Şirket",
+      }, { leaveRequestId: fr.id });
+    }
+
     const message = action === "APPROVED" ? "İzin başarıyla ONAYLANDI." : "İzin REDDEDİLDİ.";
     return new NextResponse(`
       <html>

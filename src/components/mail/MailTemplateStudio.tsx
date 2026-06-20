@@ -1,0 +1,596 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
+import {
+  Mail, Save, Loader2, RotateCcw, Send, Eye, FileText, Code,
+  Sparkles, ChevronRight,
+} from "lucide-react";
+import { clsx } from "clsx";
+import { toast } from "sonner";
+import TenantSelector from "@/components/TenantSelector";
+import { renderTemplateVariables } from "@/lib/mail-render";
+import { getSampleVarsForTemplate } from "@/lib/mail-studio/sample-vars";
+
+const SYSTEM_TENANT_ID = "SYSTEM";
+
+type MailModule = {
+  id: string;
+  label: string;
+  description: string;
+  accent: string;
+};
+
+type MailTemplateRow = {
+  type: string;
+  label: string;
+  stage: string;
+  recipient: string;
+  description: string;
+  variables: string[];
+  subject: string;
+  body: string;
+  bodyHtml: string;
+  source: string;
+  isCustomized: boolean;
+  isActive: boolean;
+};
+
+type Props = {
+  /** Başlangıç modülü */
+  initialModule?: string;
+  title?: string;
+};
+
+export default function MailTemplateStudio({
+  initialModule = "leave",
+  title = "Mail Stüdyosu",
+}: Props) {
+  const { data: session } = useSession();
+  const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
+
+  const [modules, setModules] = useState<MailModule[]>([]);
+  const [selectedModule, setSelectedModule] = useState(initialModule);
+  const [tenants, setTenants] = useState<{ id: string; name: string }[]>([]);
+  const [selectedTenantId, setSelectedTenantId] = useState<string>("");
+  const [templates, setTemplates] = useState<MailTemplateRow[]>([]);
+  const [settings, setSettings] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [active, setActive] = useState<MailTemplateRow | null>(null);
+  const [editTab, setEditTab] = useState<"plain" | "html" | "preview">("plain");
+  const [sendRealSmtp, setSendRealSmtp] = useState(false);
+  const [testSending, setTestSending] = useState(false);
+
+  const effectiveTenantId = isSuperAdmin
+    ? selectedTenantId || SYSTEM_TENANT_ID
+    : session?.user?.tenantId ?? "";
+
+  const moduleDef = modules.find((m) => m.id === selectedModule);
+  const tenantQuery = effectiveTenantId ? `&tenantId=${effectiveTenantId}` : "";
+  const moduleQuery = `module=${selectedModule}${tenantQuery}`;
+
+  const previewVars = useMemo(() => {
+    if (!active) return {};
+    return getSampleVarsForTemplate(selectedModule, active.variables);
+  }, [active, selectedModule]);
+
+  const previewSubject = useMemo(() => {
+    if (!active) return "";
+    return renderTemplateVariables(active.subject, previewVars);
+  }, [active, previewVars]);
+
+  const previewBody = useMemo(() => {
+    if (!active) return "";
+    return renderTemplateVariables(active.body, previewVars);
+  }, [active, previewVars]);
+
+  const previewHtml = useMemo(() => {
+    if (!active) return "";
+    return renderTemplateVariables(active.bodyHtml, previewVars);
+  }, [active, previewVars]);
+
+  useEffect(() => {
+    fetch("/api/mail-studio/modules")
+      .then((r) => r.json())
+      .then((d) => {
+        const list = d.modules ?? [];
+        setModules(list);
+        if (list.length && !list.some((m: MailModule) => m.id === selectedModule)) {
+          setSelectedModule(list[0].id);
+        }
+      })
+      .catch(console.error);
+  }, [selectedModule]);
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      fetch("/api/admin/tenants")
+        .then((r) => r.json())
+        .then((d) => {
+          const list = d.tenants || [];
+          setTenants([{ id: SYSTEM_TENANT_ID, name: "🌐 Sistem Varsayılanları" }, ...list]);
+          if (!selectedTenantId) setSelectedTenantId(SYSTEM_TENANT_ID);
+        });
+    } else if (session?.user?.tenantId) {
+      setSelectedTenantId(session.user.tenantId);
+    }
+  }, [isSuperAdmin, session?.user?.tenantId, selectedTenantId]);
+
+  const load = useCallback(async () => {
+    if (!effectiveTenantId || !selectedModule) return;
+    setLoading(true);
+    try {
+      const [tRes, sRes] = await Promise.all([
+        fetch(`/api/mail-studio/templates?${moduleQuery}`),
+        fetch(`/api/mail-studio/settings?tenantId=${effectiveTenantId}`),
+      ]);
+      if (tRes.ok) {
+        const d = await tRes.json();
+        setTemplates(d.templates ?? []);
+      }
+      if (sRes.ok) {
+        const d = await sRes.json();
+        setSettings(
+          d.settings ?? {
+            enableMails: true,
+            testModeActive: true,
+            corporateFooter: "",
+            kvkkNotice: "",
+          }
+        );
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Veriler yüklenemedi");
+    } finally {
+      setLoading(false);
+    }
+  }, [effectiveTenantId, moduleQuery, selectedModule]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const saveTemplate = async () => {
+    if (!active) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/mail-studio/templates", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          module: selectedModule,
+          type: active.type,
+          subject: active.subject,
+          body: active.body,
+          bodyHtml: active.bodyHtml,
+          isActive: active.isActive,
+          tenantId: effectiveTenantId,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success("Şablon kaydedildi");
+      setActive(null);
+      load();
+    } catch {
+      toast.error("Kaydedilemedi");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resetTemplate = async (type: string, all = false) => {
+    if (effectiveTenantId === SYSTEM_TENANT_ID) {
+      toast.error("Sistem şablonları sıfırlanamaz");
+      return;
+    }
+    const msg = all
+      ? "Bu modüldeki tüm mail özelleştirmeleri silinecek. Emin misiniz?"
+      : "Bu şablon sistem varsayılanına dönecek. Emin misiniz?";
+    if (!confirm(msg)) return;
+
+    const q = all
+      ? `?${moduleQuery}&all=true`
+      : `?module=${selectedModule}&type=${type}${tenantQuery}`;
+    const res = await fetch(`/api/mail-studio/templates${q}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success(all ? "Tüm şablonlar sisteme döndürüldü" : "Sistem varsayılanı kullanılıyor");
+      setActive(null);
+      load();
+    } else {
+      toast.error("Sıfırlama başarısız");
+    }
+  };
+
+  const testSend = async () => {
+    if (!active) return;
+    setTestSending(true);
+    try {
+      const res = await fetch("/api/mail-studio/templates/test-send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          module: selectedModule,
+          type: active.type,
+          tenantId: effectiveTenantId === SYSTEM_TENANT_ID ? session?.user?.tenantId : effectiveTenantId,
+          sendViaRealSmtp: sendRealSmtp,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error);
+      toast.success(d.hint || "Test maili işlendi");
+    } catch (e: any) {
+      toast.error(e.message || "Test gönderilemedi");
+    } finally {
+      setTestSending(false);
+    }
+  };
+
+  const saveSettings = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/mail-studio/settings?tenantId=${effectiveTenantId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      if (res.ok) toast.success("Mail ayarları kaydedildi");
+    } catch {
+      toast.error("Ayarlar kaydedilemedi");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const insertVariable = (v: string) => {
+    if (!active) return;
+    const token = `{{${v}}}`;
+    if (editTab === "html") {
+      setActive({ ...active, bodyHtml: active.bodyHtml + token });
+    } else {
+      setActive({ ...active, body: active.body + token });
+    }
+  };
+
+  if (loading && !templates.length && !modules.length) {
+    return (
+      <div className="flex justify-center py-16">
+        <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <Mail className="w-6 h-6 text-indigo-600" />
+            {title}
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            Tüm modüller için kurumsal bildirim şablonları — KVKK/4857 uyum notları, düz metin + HTML.
+          </p>
+        </div>
+        {isSuperAdmin && (
+          <div className="min-w-[240px]">
+            <TenantSelector
+              variant="light"
+              tenants={tenants}
+              selectedTenantId={selectedTenantId || null}
+              onSelect={(id) => {
+                setSelectedTenantId(id || SYSTEM_TENANT_ID);
+                setActive(null);
+              }}
+              showAllOption={false}
+              placeholder="Şirket veya sistem…"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Modül sekmeleri */}
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        {modules.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => {
+              setSelectedModule(m.id);
+              setActive(null);
+            }}
+            className={clsx(
+              "shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-all border",
+              selectedModule === m.id
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-md"
+                : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300"
+            )}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {moduleDef && (
+        <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-slate-600">
+          <ChevronRight className="w-4 h-4 text-indigo-500" />
+          <span>{moduleDef.description}</span>
+          <span className="ml-auto text-xs text-slate-400">{templates.length} şablon</span>
+        </div>
+      )}
+
+      {effectiveTenantId === SYSTEM_TENANT_ID && isSuperAdmin && (
+        <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex gap-3 text-sm text-indigo-800">
+          <Sparkles className="w-5 h-5 shrink-0" />
+          <p>Sistem varsayılanlarını düzenliyorsunuz. Yeni şirketler özelleştirme yapmadıkça bu metinleri kullanır.</p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-4">
+            <h3 className="text-sm font-bold text-slate-700">Genel Mail Ayarları</h3>
+
+            <ToggleRow
+              label="E-posta bildirimleri"
+              desc="Kapalıyken bu şirkette modül mailleri gönderilmez"
+              checked={settings?.enableMails ?? true}
+              onChange={(v) => setSettings({ ...settings, enableMails: v })}
+            />
+            <ToggleRow
+              label="Test modu"
+              desc="Açıkken mailler gerçekten gitmez; log/önizleme kaydı oluşur"
+              checked={settings?.testModeActive ?? true}
+              onChange={(v) => setSettings({ ...settings, testModeActive: v })}
+              accent="amber"
+            />
+
+            <div>
+              <label className="text-xs font-bold text-slate-500 uppercase">Kurumsal alt bilgi</label>
+              <textarea
+                value={settings?.corporateFooter ?? ""}
+                onChange={(e) => setSettings({ ...settings, corporateFooter: e.target.value })}
+                rows={2}
+                className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
+                placeholder="Tüm maillerin sonuna eklenir…"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-500 uppercase">Ek KVKK / uyum notu</label>
+              <textarea
+                value={settings?.kvkkNotice ?? ""}
+                onChange={(e) => setSettings({ ...settings, kvkkNotice: e.target.value })}
+                rows={2}
+                className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
+                placeholder="Şirkete özel ek yasal bilgilendirme…"
+              />
+            </div>
+
+            <button
+              onClick={saveSettings}
+              disabled={saving || effectiveTenantId === SYSTEM_TENANT_ID}
+              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold disabled:opacity-40"
+            >
+              Ayarları Kaydet
+            </button>
+            {effectiveTenantId === SYSTEM_TENANT_ID && (
+              <p className="text-[11px] text-slate-400">Genel ayarlar şirket bazında düzenlenir.</p>
+            )}
+          </div>
+
+          {effectiveTenantId !== SYSTEM_TENANT_ID && (
+            <button
+              onClick={() => resetTemplate("", true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 border border-rose-200 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-50"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Bu modülün tüm maillerini sisteme döndür
+            </button>
+          )}
+        </div>
+
+        <div className="xl:col-span-2 space-y-4">
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {templates.map((t) => (
+                <div
+                  key={t.type}
+                  className="bg-white rounded-xl border border-slate-100 p-4 hover:border-indigo-200 transition-all"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-sm font-bold text-slate-800">{t.label}</span>
+                        <SourceBadge source={t.source} isCustomized={t.isCustomized} />
+                      </div>
+                      <p className="text-xs text-slate-500">{t.stage} · {t.recipient}</p>
+                      <p className="text-xs text-slate-400 mt-1 line-clamp-1">{t.subject}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => { setActive({ ...t }); setEditTab("plain"); }}
+                        className="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100"
+                      >
+                        Düzenle
+                      </button>
+                      {t.isCustomized && effectiveTenantId !== SYSTEM_TENANT_ID && (
+                        <button
+                          onClick={() => resetTemplate(t.type)}
+                          title="Sistem varsayılanını kullan"
+                          className="p-1.5 text-slate-400 hover:text-rose-600"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {active && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
+            <div className="sticky top-0 bg-white border-b border-slate-100 p-5 flex justify-between items-start z-10">
+              <div>
+                <h3 className="font-bold text-slate-800">{active.label}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{active.description}</p>
+              </div>
+              <button onClick={() => setActive(null)} className="text-slate-400 hover:text-slate-600 text-sm">Kapat</button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <input
+                value={active.subject}
+                onChange={(e) => setActive({ ...active, subject: e.target.value })}
+                className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium"
+                placeholder="Konu satırı"
+              />
+
+              <div className="flex gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+                {([
+                  ["plain", "Düz Metin", FileText],
+                  ["html", "HTML", Code],
+                  ["preview", "Önizleme", Eye],
+                ] as const).map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    onClick={() => setEditTab(id)}
+                    className={clsx(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all",
+                      editTab === id ? "bg-white shadow text-indigo-600" : "text-slate-500"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" /> {label}
+                  </button>
+                ))}
+              </div>
+
+              {editTab === "plain" && (
+                <textarea
+                  value={active.body}
+                  onChange={(e) => setActive({ ...active, body: e.target.value })}
+                  rows={12}
+                  className="w-full border border-slate-200 rounded-xl p-4 text-sm font-mono"
+                />
+              )}
+              {editTab === "html" && (
+                <textarea
+                  value={active.bodyHtml}
+                  onChange={(e) => setActive({ ...active, bodyHtml: e.target.value })}
+                  rows={12}
+                  className="w-full border border-slate-200 rounded-xl p-4 text-sm font-mono"
+                />
+              )}
+              {editTab === "preview" && (
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="bg-slate-50 px-4 py-2 text-xs font-bold text-slate-500">Konu: {previewSubject}</div>
+                  <div className="p-4 border-t">
+                    <pre className="text-xs whitespace-pre-wrap mb-4 text-slate-600">{previewBody}</pre>
+                    <div className="border-t pt-4" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  </div>
+                </div>
+              )}
+
+              <div className="bg-slate-50 rounded-xl p-4">
+                <p className="text-xs font-bold text-slate-500 mb-2">Değişkenler — tıklayarak ekle</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {active.variables.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => insertVariable(v)}
+                      className="px-2 py-1 bg-white border border-slate-200 rounded-md text-[10px] font-mono hover:border-indigo-400"
+                    >
+                      {`{{${v}}}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sendRealSmtp}
+                    onChange={(e) => setSendRealSmtp(e.target.checked)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-amber-900">Gerçek SMTP ile test gönder</p>
+                    <p className="text-xs text-amber-800 mt-0.5">
+                      Kapalıyken test maili sadece loga yazılır. Açıkken size ({session?.user?.email}) gerçek mail gider.
+                    </p>
+                  </div>
+                </label>
+                <button
+                  onClick={testSend}
+                  disabled={testSending}
+                  className="flex items-center gap-2 px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-bold"
+                >
+                  {testSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Bana Test Maili Gönder
+                </button>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setActive(null)}
+                  className="flex-1 py-3 border border-slate-200 rounded-xl text-sm font-bold text-slate-600"
+                >
+                  Vazgeç
+                </button>
+                <button
+                  onClick={saveTemplate}
+                  disabled={saving}
+                  className="flex-1 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Kaydet
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SourceBadge({ source, isCustomized }: { source: string; isCustomized: boolean }) {
+  if (isCustomized) {
+    return <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Özelleştirilmiş</span>;
+  }
+  if (source === "system") {
+    return <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Sistem</span>;
+  }
+  return <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600">Katalog</span>;
+}
+
+function ToggleRow({
+  label, desc, checked, onChange, accent = "indigo",
+}: {
+  label: string; desc: string; checked: boolean;
+  onChange: (v: boolean) => void; accent?: "indigo" | "amber";
+}) {
+  const bg = checked ? (accent === "amber" ? "bg-amber-500" : "bg-indigo-600") : "bg-slate-300";
+  return (
+    <div className="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl">
+      <div>
+        <p className="text-sm font-semibold text-slate-700">{label}</p>
+        <p className="text-[11px] text-slate-500">{desc}</p>
+      </div>
+      <button type="button" onClick={() => onChange(!checked)} className={clsx("relative w-11 h-6 rounded-full shrink-0", bg)}>
+        <span className={clsx("absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform", checked ? "left-[22px]" : "left-0.5")} />
+      </button>
+    </div>
+  );
+}

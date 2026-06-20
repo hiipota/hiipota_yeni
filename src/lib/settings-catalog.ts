@@ -77,6 +77,17 @@ export const SETTINGS_CATALOG: SettingsCatalogEntry[] = [
     showInNav: true,
   },
   {
+    href: "/panel/settings/mail-studio",
+    title: "Mail Stüdyosu",
+    navLabel: "Mail Stüdyosu",
+    desc: "Modül bildirim şablonları, merge değişkenleri ve test gönderimi",
+    iconKey: "mail",
+    color: "indigo",
+    roles: ["SUPER_ADMIN", "COMPANY_ADMIN", "HR_ADMIN"],
+    group: "system",
+    showInNav: true,
+  },
+  {
     href: "/panel/settings/security",
     title: "Güvenlik Ayarları",
     navLabel: "Güvenlik",
