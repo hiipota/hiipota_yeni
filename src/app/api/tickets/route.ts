@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  mailOnRequestCreated,
+  mailApproved,
+  mailRejected,
+  getCompanyName,
+  resolveUserEmail,
+} from "@/lib/mail-studio/approval-mail";
 
 export async function GET(req: NextRequest) {
   try {
@@ -156,6 +163,39 @@ export async function POST(req: NextRequest) {
 
       return newTicket;
     });
+
+    const requester = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { firstName: true, lastName: true, email: true },
+    });
+    if (requester) {
+      const companyName = await getCompanyName(tenantId);
+      const approverEmail = ticket.approverId
+        ? await resolveUserEmail(ticket.approverId)
+        : null;
+      void mailOnRequestCreated(
+        {
+          module: "tickets",
+          tenantId,
+          entityId: ticket.id,
+          employee: {
+            firstName: requester.firstName || session.user.name?.split(" ")[0] || "",
+            lastName: requester.lastName || session.user.name?.split(" ").slice(1).join(" ") || "",
+            email: requester.email || session.user.email,
+          },
+          companyName,
+          details: subject,
+          portalPath: `/panel/tickets/${ticket.id}`,
+          extra: {
+            ticket_no: ticket.id.slice(-8).toUpperCase(),
+            priority: priority || "MEDIUM",
+            category: template.category || template.name,
+          },
+          referenceId: ticket.id,
+        },
+        { approverEmail }
+      );
+    }
 
     return NextResponse.json(ticket, { status: 201 });
   } catch (error) {

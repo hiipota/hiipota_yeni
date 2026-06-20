@@ -4,6 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logMarketplaceAction } from "@/lib/marketplace";
+import { notifyMarketplaceOffer } from "@/lib/mail-studio/event-mail";
+import { resolveUserEmail } from "@/lib/mail-studio/approval-mail";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -70,6 +72,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
       await logMarketplaceAction(session.user.tenantId, session.user.id, "SEND_OFFER", { offerId: offer.id, amount });
 
+      const recipientEmail = await resolveUserEmail(recipientId);
+      if (recipientEmail && session.user.tenantId) {
+        void notifyMarketplaceOffer(session.user.tenantId, recipientEmail, {
+          type: "REQUEST_SUBMITTED",
+          itemTitle: conv.item.title,
+          amount: parseFloat(amount),
+          conversationId: id,
+          referenceId: offer.id,
+        });
+      }
+
       return NextResponse.json({ success: true, offer });
 
     } else {
@@ -110,6 +123,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
 
         await logMarketplaceAction(session.user.tenantId, session.user.id, "ACCEPT_OFFER", { offerId: latestOffer.id });
+        const recipientEmail = await resolveUserEmail(recipientId);
+        if (recipientEmail && session.user.tenantId) {
+          void notifyMarketplaceOffer(session.user.tenantId, recipientEmail, {
+            type: "APPROVED",
+            itemTitle: conv.item.title,
+            amount: latestOffer.amount,
+            conversationId: id,
+            referenceId: latestOffer.id,
+          });
+        }
         return NextResponse.json({ success: true });
 
       } else if (action === "REJECT") {
@@ -141,6 +164,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
 
         await logMarketplaceAction(session.user.tenantId, session.user.id, "REJECT_OFFER", { offerId: latestOffer.id });
+        const recipientEmail = await resolveUserEmail(recipientId);
+        if (recipientEmail && session.user.tenantId) {
+          void notifyMarketplaceOffer(session.user.tenantId, recipientEmail, {
+            type: "REQUEST_REJECTED",
+            itemTitle: conv.item.title,
+            amount: latestOffer.amount,
+            conversationId: id,
+            referenceId: latestOffer.id,
+          });
+        }
         return NextResponse.json({ success: true });
 
       } else if (action === "COUNTER") {
@@ -191,6 +224,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           newOfferId: newOffer.id,
           amount
         });
+
+        const recipientEmail = await resolveUserEmail(recipientId);
+        if (recipientEmail && session.user.tenantId) {
+          void notifyMarketplaceOffer(session.user.tenantId, recipientEmail, {
+            type: "REQUEST_SUBMITTED",
+            itemTitle: conv.item.title,
+            amount: parseFloat(amount),
+            conversationId: id,
+            referenceId: newOffer.id,
+          });
+        }
 
         return NextResponse.json({ success: true, offer: newOffer });
       }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { mailApproved, mailRejected, getCompanyName } from "@/lib/mail-studio/approval-mail";
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -16,7 +17,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     const { status, overrideReason } = body; // APPROVED | REJECTED
 
     const request = await (prisma as any).overtimePreApproval.findUnique({
-      where: { id, tenantId: tenantId! }
+      where: { id, tenantId: tenantId! },
+      include: { employee: { select: { id: true, firstName: true, lastName: true, email: true, department: true } } },
     });
 
     if (!request) return NextResponse.json({ error: "Talep bulunamadı" }, { status: 404 });
@@ -51,6 +53,31 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         newValue: JSON.stringify({ id, status, overrideReason }),
       }
     });
+
+    if (request.employee?.email) {
+      const companyName = await getCompanyName(tenantId!);
+      const mailCtx = {
+        module: "overtime" as const,
+        tenantId: tenantId!,
+        entityId: request.id,
+        employeeId: request.employeeId,
+        employee: request.employee,
+        companyName,
+        details: `${request.plannedHours} saat fazla mesai ön onayı`,
+        portalPath: "/panel/overtime",
+        extra: {
+          hours: String(request.plannedHours),
+          overtime_date: new Date(request.requestedDate).toLocaleDateString("tr-TR"),
+          overtime_type: "Ön onay",
+        },
+        referenceId: request.id,
+      };
+      if (status === "APPROVED") {
+        void mailApproved(mailCtx, request.employee.email);
+      } else if (status === "REJECTED") {
+        void mailRejected(mailCtx, request.employee.email, overrideReason);
+      }
+    }
 
     return NextResponse.json({ request: updatedRequest, message: "İşlem başarılı" });
   } catch (error) {

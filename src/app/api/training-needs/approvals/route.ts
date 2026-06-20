@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { mailApproved, getCompanyName } from "@/lib/mail-studio/approval-mail";
 
 export async function GET(request: Request) {
   try {
@@ -86,6 +87,29 @@ export async function POST(request: Request) {
         updatedAt: new Date()
       }
     });
+
+    if (!isDraft && response.employee?.email) {
+      const companyName = await getCompanyName(session.user.tenantId!);
+      void mailApproved(
+        {
+          module: "training_needs",
+          tenantId: session.user.tenantId!,
+          entityId: response.id,
+          employeeId: response.employeeId,
+          employee: {
+            firstName: response.employee.firstName,
+            lastName: response.employee.lastName,
+            email: response.employee.email,
+            department: response.employee.department,
+          },
+          companyName,
+          details: "Eğitim ihtiyaç formu amir onayı tamamlandı",
+          portalPath: "/panel/training-needs",
+          referenceId: response.id,
+        },
+        response.employee.email
+      );
+    }
 
     // Audit log
     await prisma.trainingNeedsAuditLog.create({

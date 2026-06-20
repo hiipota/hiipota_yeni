@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { fireWorkflowCancelled } from "@/lib/mail-studio/workflow-mail";
 
 export async function PATCH(
   req: NextRequest,
@@ -22,7 +23,13 @@ export async function PATCH(
 
   const workflow = await prisma.workflowInstance.findUnique({
     where: { id: params.id },
-    include: { tenant: true }
+    include: {
+      tenant: true,
+      employee: {
+        select: { id: true, firstName: true, lastName: true, email: true, department: true },
+      },
+      workflowTemplate: { select: { name: true, type: true } },
+    },
   });
 
   if (!workflow) return NextResponse.json({ error: "Süreç bulunamadı" }, { status: 404 });
@@ -100,6 +107,20 @@ export async function PATCH(
         data: emailPayloads
       });
     }
+  }
+
+  if (status === "CANCELLED" && workflow.employee?.email) {
+    void fireWorkflowCancelled(
+      {
+        tenantId: workflow.tenantId,
+        instanceId: workflow.id,
+        employee: workflow.employee,
+        workflowName: workflow.workflowTemplate?.name || "Personel süreci",
+        movementType: workflow.workflowTemplate?.type || "Hareket",
+      },
+      workflow.employee.email,
+      cancelReason
+    );
   }
 
   return NextResponse.json({ success: true });

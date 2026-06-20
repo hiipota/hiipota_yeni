@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import { MANAGE_ROLES, assertResourceTenant } from "@/lib/tenant-auth";
+import { fireWorkflowRequestSubmitted } from "@/lib/mail-studio/workflow-mail";
 
 function isMelisYilmazInTeknopark(user: { email: string | null; tenantId: string | null }) {
   if (user.tenantId === "cmp2prmkk0000czmqnb8rjosq") {
@@ -362,6 +363,28 @@ export async function POST(req: NextRequest) {
     }, {
       timeout: 10000
     });
+
+    if (result.previewEmail?.to && result.instance) {
+      void fireWorkflowRequestSubmitted(
+        {
+          tenantId: employee.tenantId,
+          instanceId: result.instance.id,
+          employee: {
+            firstName: employee.firstName,
+            lastName: employee.lastName,
+            email: employee.email,
+            department: employee.department,
+          },
+          workflowName: template.name,
+          movementType: template.type || type || "Hareket",
+          extra: {
+            from_department: employee.department || "",
+            to_department: targetDepartment || "",
+          },
+        },
+        result.previewEmail.to
+      );
+    }
 
     return NextResponse.json({ success: true, instance: result.instance, previewEmail: result.previewEmail });
   } catch (error: any) {

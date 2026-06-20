@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  mailOnRequestCreated,
+  mailApproved,
+  mailRejected,
+  getCompanyName,
+  resolveFirstManager,
+} from "@/lib/mail-studio/approval-mail";
 import { startOfYear, endOfYear, subMonths } from "date-fns";
 
 export async function GET(req: NextRequest) {
@@ -188,6 +195,37 @@ export async function POST(req: NextRequest) {
         newValue: JSON.stringify({ id: request.id, plannedHours, isAnomaly, anomalyMessage }),
       }
     });
+
+    if (config.approvalMechanismActive && request.status === "PENDING") {
+      const emp = await prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { id: true, firstName: true, lastName: true, email: true, department: true },
+      });
+      if (emp) {
+        const companyName = await getCompanyName(tenantId!);
+        const manager = await resolveFirstManager(employeeId, tenantId!);
+        void mailOnRequestCreated(
+          {
+            module: "overtime",
+            tenantId: tenantId!,
+            entityId: request.id,
+            employeeId: emp.id,
+            employee: emp,
+            manager: manager || undefined,
+            companyName,
+            details: `${plannedHours} saat — ${new Date(requestedDate).toLocaleDateString("tr-TR")}`,
+            portalPath: "/panel/overtime",
+            extra: {
+              hours: String(plannedHours),
+              overtime_date: new Date(requestedDate).toLocaleDateString("tr-TR"),
+              overtime_type: "Ön onay",
+            },
+            referenceId: request.id,
+          },
+          { approverEmail: manager?.email }
+        );
+      }
+    }
 
     return NextResponse.json({ 
       request, 

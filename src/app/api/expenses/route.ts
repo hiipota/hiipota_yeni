@@ -4,6 +4,11 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveAIConfig } from "@/lib/ai-resolver";
 import crypto from "crypto";
+import {
+  mailOnRequestCreated,
+  getCompanyName,
+  resolveFirstManager,
+} from "@/lib/mail-studio/approval-mail";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -213,6 +218,34 @@ export async function POST(req: Request) {
         }
       });
     }
+
+    const companyName = await getCompanyName(session.user.tenantId);
+    const manager = await resolveFirstManager(employee.id, session.user.tenantId);
+    void mailOnRequestCreated(
+      {
+        module: "expense",
+        tenantId: session.user.tenantId,
+        entityId: expense.id,
+        employeeId: employee.id,
+        employee: {
+          firstName: employee.firstName,
+          lastName: employee.lastName,
+          email: employee.email,
+          department: employee.department,
+        },
+        manager: manager || undefined,
+        companyName,
+        details: `${title} — ${parsedAmount} ${currency}`,
+        portalPath: "/panel/expense",
+        extra: {
+          amount: String(parsedAmount),
+          currency,
+          expense_category: category || "",
+        },
+        referenceId: expense.id,
+      },
+      { approverEmail: manager?.email }
+    );
 
     return NextResponse.json({ data: expense, success: true });
   } catch (err) {

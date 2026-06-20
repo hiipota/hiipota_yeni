@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { mailOnRequestCreated, mailApproved, getCompanyName } from "@/lib/mail-studio/approval-mail";
 
 export async function GET(request: Request) {
   try {
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
       }
 
       if (manager.email) {
-        // Mail queue
+        // Mail queue (legacy)
         await prisma.emailQueue.create({
           data: {
             tenantId: session.user.tenantId,
@@ -155,6 +156,35 @@ export async function POST(request: Request) {
             status: "PENDING"
           }
         });
+
+        const companyName = await getCompanyName(session.user.tenantId!);
+        void mailOnRequestCreated(
+          {
+            module: "training_needs",
+            tenantId: session.user.tenantId!,
+            entityId: response.id,
+            employeeId: userEmployeeId,
+            employee: {
+              firstName: employee.firstName,
+              lastName: employee.lastName,
+              email: employee.email,
+              department: employee.department,
+            },
+            manager: {
+              firstName: manager.firstName,
+              lastName: manager.lastName,
+              email: manager.email,
+            },
+            companyName,
+            details: `Eğitim ihtiyaç formu — ${selections.length} seçim`,
+            portalPath: "/panel/training-needs",
+            extra: {
+              training_name: period.name || "Eğitim ihtiyaç dönemi",
+            },
+            referenceId: response.id,
+          },
+          { approverEmail: manager.email }
+        );
       }
     }
     }

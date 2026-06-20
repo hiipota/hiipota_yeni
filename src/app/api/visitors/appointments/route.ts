@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyVisitorInvitation } from "@/lib/mail-studio/event-mail";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -69,6 +70,24 @@ export async function POST(req: Request) {
         status: "PENDING",
       },
     });
+
+    if (body.email) {
+      const host = body.hostId
+        ? await prisma.user.findUnique({
+            where: { id: body.hostId },
+            select: { firstName: true, lastName: true, username: true },
+          })
+        : null;
+      const hostName = host
+        ? `${host.firstName || ""} ${host.lastName || ""}`.trim() || host.username || "Ev sahibi"
+        : "Ev sahibi";
+      void notifyVisitorInvitation(tenantId, body.email, {
+        appointmentId: appointment.id,
+        visitorName: body.fullName,
+        hostName,
+        visitDate: new Date(body.plannedDate),
+      });
+    }
 
     return NextResponse.json(appointment);
   } catch {

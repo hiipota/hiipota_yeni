@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { mailApproved, mailRejected, getCompanyName } from "@/lib/mail-studio/approval-mail";
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -59,7 +60,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     const { status, assigneeId, note, priority } = body;
 
     // @ts-ignore
-    const ticket = await prisma.ticket.findUnique({ where: { id } });
+    const ticket = await prisma.ticket.findUnique({
+      where: { id },
+      include: {
+        requester: { select: { id: true, firstName: true, lastName: true, email: true } },
+        template: { select: { category: true, name: true } },
+      },
+    });
     if (!ticket) return NextResponse.json({ error: "Talep bulunamadı" }, { status: 404 });
 
     // Update logic
@@ -151,6 +158,34 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
       return ticketUpdate;
     });
+
+    if (approvalStatus && approvalStatus !== ticket.approvalStatus && ticket.requester?.email) {
+      const companyName = await getCompanyName(ticket.tenantId);
+      const mailCtx = {
+        module: "tickets" as const,
+        tenantId: ticket.tenantId,
+        entityId: ticket.id,
+        employee: {
+          firstName: ticket.requester.firstName || "",
+          lastName: ticket.requester.lastName || "",
+          email: ticket.requester.email,
+        },
+        companyName,
+        details: ticket.subject,
+        portalPath: `/panel/tickets/${ticket.id}`,
+        extra: {
+          ticket_no: ticket.id.slice(-8).toUpperCase(),
+          priority: ticket.priority || "MEDIUM",
+          category: ticket.template?.category || ticket.template?.name || "",
+        },
+        referenceId: ticket.id,
+      };
+      if (approvalStatus === "APPROVED") {
+        void mailApproved(mailCtx, ticket.requester.email);
+      } else {
+        void mailRejected(mailCtx, ticket.requester.email, note);
+      }
+    }
 
     return NextResponse.json(updated);
   } catch (error) {

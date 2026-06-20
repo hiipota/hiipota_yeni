@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
+import {
+  fireWorkflowRequestSubmitted,
+  fireWorkflowApproved,
+  fireWorkflowRejected,
+} from "@/lib/mail-studio/workflow-mail";
 
 // Token ile form verilerini getir
 export async function GET(req: NextRequest) {
@@ -290,6 +295,73 @@ export async function POST(req: NextRequest) {
 
       return { success: true };
     });
+
+    // Mail Stüdyosu — onay/red sonrası bildirim
+    if (actionType === "APPROVAL") {
+      const ctx = await prisma.workflowToken.findUnique({
+        where: { token: tokenString },
+        include: {
+          stepInstance: {
+            include: {
+              stepTemplate: true,
+              workflowInstance: {
+                include: {
+                  workflowTemplate: true,
+                  employee: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      email: true,
+                      department: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+      const inst = ctx?.stepInstance?.workflowInstance;
+      const emp = inst?.employee;
+      if (inst && emp) {
+        const mailCtx = {
+          tenantId: inst.tenantId,
+          instanceId: inst.id,
+          employee: emp,
+          workflowName: inst.workflowTemplate?.name || "Personel süreci",
+          stepName: ctx?.stepInstance?.stepTemplate?.questionText,
+          movementType: inst.workflowTemplate?.type || "Hareket",
+        };
+        if (answer === "NO" && emp.email) {
+          void fireWorkflowRejected(mailCtx, emp.email, note);
+        } else if (answer === "YES") {
+          const fresh = await prisma.workflowInstance.findUnique({ where: { id: inst.id } });
+          if (fresh?.status === "COMPLETED" && emp.email) {
+            void fireWorkflowApproved(mailCtx, emp.email);
+          } else {
+            const nextStep = await prisma.workflowStepInstance.findFirst({
+              where: {
+                workflowInstanceId: inst.id,
+                status: "PENDING_APPROVAL",
+              },
+              include: {
+                assignees: { include: { user: { select: { email: true } } } },
+                stepTemplate: true,
+              },
+            });
+            for (const a of nextStep?.assignees || []) {
+              if (a.user?.email) {
+                void fireWorkflowRequestSubmitted(
+                  { ...mailCtx, stepName: nextStep?.stepTemplate?.questionText },
+                  a.user.email
+                );
+              }
+            }
+          }
+        }
+      }
+    }
 
     return NextResponse.json(result);
 

@@ -33,14 +33,20 @@ export async function sendLeaveMail(
   variables: MailVariables,
   options?: SendLeaveMailOptions
 ) {
-  if (options?.forceRealSend || options?.bypassAutomation) {
-    return sendModuleMail("leave", tenantId, type, recipient, variables as Record<string, string | undefined>, {
+  const { sendModuleNotification } = await import("@/lib/mail-studio/module-mail");
+  return sendModuleNotification(
+    "leave",
+    tenantId,
+    type,
+    recipient,
+    variables as Record<string, string | undefined>,
+    {
       forceRealSend: options?.forceRealSend,
+      bypassAutomation: options?.bypassAutomation,
       referenceId: options?.leaveRequestId,
-    });
-  }
-
-  return triggerModuleMail("leave", tenantId, type, recipient, variables as Record<string, string | undefined>, {
-    referenceId: options?.leaveRequestId,
-  });
+    }
+  );
 }
+
+// Geriye dönük export — doğrudan kullanım önerilmez
+export { triggerModuleMail, sendModuleMail };

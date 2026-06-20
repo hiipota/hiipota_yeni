@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { broadcastAnnouncementMails } from "@/lib/mail-studio/event-mail";
 
 export async function GET(request: Request) {
   try {
@@ -170,6 +171,11 @@ export async function POST(request: Request) {
     if (finalStatus === 'PUBLISHED') {
        if (sendPushNotification) console.log(`[PUSH] Sending notification to target audience for: ${title}`);
        if (sendSlackTeams) console.log(`[SLACK/TEAMS] Posting summary to channels for: ${title}`);
+       void broadcastAnnouncementMails(
+         user.tenantId!,
+         { id: announcement.id, title, content, priority: priority || 'NORMAL', targetType: targetType || 'ALL' },
+         user.username || session.user.name || undefined
+       );
     }
 
     return NextResponse.json({ data: announcement });

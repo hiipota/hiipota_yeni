@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendExpenseNotification } from "@/lib/expense-mailer";
+import { mailApproved, mailRejected, getCompanyName } from "@/lib/mail-studio/approval-mail";
 
 export async function PUT(req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
@@ -43,7 +44,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
          }
        });
 
-       // 2. Email Notification (Dinamik Şablon)
+       // 2. Email Notification (Mail Stüdyosu)
        const templateType = status === "APPROVED" ? "EXPENSE_APPROVED" : "EXPENSE_REJECTED";
        await sendExpenseNotification(
          session.user.tenantId,
@@ -56,6 +57,34 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
          },
          expense.employee.email
        );
+
+       const companyName = await getCompanyName(session.user.tenantId);
+       const mailCtx = {
+         module: "expense" as const,
+         tenantId: session.user.tenantId,
+         entityId: expense.id,
+         employeeId: expense.employeeId,
+         employee: {
+           firstName: expense.employee.firstName,
+           lastName: expense.employee.lastName,
+           email: expense.employee.email,
+           department: expense.employee.department,
+         },
+         companyName,
+         details: `${expense.title} — ${expense.amount} ${expense.currency}`,
+         portalPath: "/panel/expense",
+         extra: {
+           amount: String(expense.amount),
+           currency: expense.currency,
+           expense_category: expense.category || "",
+         },
+         referenceId: expense.id,
+       };
+       if (status === "APPROVED") {
+         void mailApproved(mailCtx, expense.employee.email);
+       } else if (status === "REJECTED") {
+         void mailRejected(mailCtx, expense.employee.email, rejectionReason);
+       }
      }
 
      return NextResponse.json({ data: expense });

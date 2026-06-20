@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { assertResourceTenant, isTenantAdmin } from "@/lib/tenant-auth";
+import { notifyMeetingCancelled } from "@/lib/mail-studio/event-mail";
 
 export async function GET(
   request: Request,
@@ -295,7 +296,11 @@ export async function DELETE(
 
     const existing = await prisma.meeting.findUnique({
       where: { id },
-      include: { participants: true }
+      include: {
+        participants: {
+          include: { user: { select: { email: true } } },
+        },
+      },
     });
 
     if (!existing || existing.isDeleted) {
@@ -328,6 +333,15 @@ export async function DELETE(
         details: "Toplantı arşivlendi (soft delete).",
       }
     });
+
+    for (const p of existing.participants) {
+      if (p.user?.email && p.userId !== session.user.id) {
+        void notifyMeetingCancelled(existing.tenantId, p.user.email, {
+          meetingId: id,
+          title: existing.title,
+        });
+      }
+    }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

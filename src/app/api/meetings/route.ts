@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { isTenantAdmin, resolveScopedTenantId } from "@/lib/tenant-auth";
+import { notifyMeetingInvite } from "@/lib/mail-studio/event-mail";
 
 export async function GET(request: Request) {
   try {
@@ -206,6 +207,23 @@ export async function POST(request: Request) {
 
       return meeting;
     });
+
+    const participantUsers = await prisma.user.findMany({
+      where: { id: { in: participants.filter((id: string) => id !== session.user.id) } },
+      select: { email: true },
+    });
+    for (const pu of participantUsers) {
+      if (pu.email) {
+        void notifyMeetingInvite(tenantId, pu.email, {
+          meetingId: newMeeting.id,
+          title,
+          startTime: new Date(startTime),
+          endTime: new Date(endTime),
+          location: location || onlineMeetingUrl || "",
+          organizerName: session.user.name || undefined,
+        });
+      }
+    }
 
     return NextResponse.json({ meeting: newMeeting, warning: agendaWarning });
   } catch (error: any) {
