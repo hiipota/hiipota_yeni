@@ -4,16 +4,21 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
   Mail, Save, Loader2, RotateCcw, Send, Eye, FileText, Code,
-  Sparkles, ChevronRight,
+  Sparkles, ChevronRight, Zap,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { toast } from "sonner";
 import TenantSelector from "@/components/TenantSelector";
+import {
+  MAIL_STUDIO_SYSTEM_TENANT_ID,
+  mailStudioHref,
+  useMailStudioScope,
+} from "@/components/mail/mail-studio-scope";
 import { renderTemplateVariables } from "@/lib/mail-render";
 import { getSampleVarsForTemplate } from "@/lib/mail-studio/sample-vars";
 import { formatDelayLabel } from "@/lib/mail-studio/trigger-defaults";
 
-const SYSTEM_TENANT_ID = "SYSTEM";
+const SYSTEM_TENANT_ID = MAIL_STUDIO_SYSTEM_TENANT_ID;
 
 type MailModule = {
   id: string;
@@ -52,18 +57,38 @@ function isReminderType(type: string) {
   return type === "REMINDER" || type.endsWith("_REMINDER") || type === "MISSING_FORM" || type === "MISSING_DOCUMENT" || type === "DOCUMENT_EXPIRY";
 }
 
+type MailStudioSection = "templates" | "automation" | "settings";
+
+type AutomationProfile = {
+  id: string;
+  label: string;
+  description: string;
+  policy: AutomationPolicy;
+};
+
 type Props = {
   /** Başlangıç modülü */
   initialModule?: string;
   title?: string;
+  /** Sekme: şablonlar / otomasyon / genel ayarlar */
+  section?: MailStudioSection;
 };
 
 export default function MailTemplateStudio({
   initialModule = "leave",
-  title = "Mail Stüdyosu",
+  title,
+  section = "templates",
 }: Props) {
+  const sectionTitle =
+    title ??
+    (section === "settings"
+      ? "Genel Mail Ayarları"
+      : section === "automation"
+        ? "Mail Otomasyonu"
+        : "Mail Stüdyosu");
   const { data: session } = useSession();
   const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
+  const studioScope = useMailStudioScope();
 
   const [modules, setModules] = useState<MailModule[]>([]);
   const [selectedModule, setSelectedModule] = useState(initialModule);
@@ -77,12 +102,20 @@ export default function MailTemplateStudio({
   const [editTab, setEditTab] = useState<"plain" | "html" | "preview">("plain");
   const [automationPolicy, setAutomationPolicy] = useState<AutomationPolicy>("AUTO");
   const [triggerSaving, setTriggerSaving] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState<AutomationProfile[]>([]);
+  const [profileApplying, setProfileApplying] = useState<string | null>(null);
 
-  const effectiveTenantId = isSuperAdmin
-    ? selectedTenantId || SYSTEM_TENANT_ID
-    : session?.user?.tenantId ?? "";
+  const effectiveTenantId = studioScope
+    ? studioScope.effectiveTenantId
+    : isSuperAdmin
+      ? selectedTenantId || SYSTEM_TENANT_ID
+      : session?.user?.tenantId ?? "";
 
-  const isSystemScope = effectiveTenantId === SYSTEM_TENANT_ID;
+  const isSystemScope = studioScope ? studioScope.isSystemScope : effectiveTenantId === SYSTEM_TENANT_ID;
+  const needsCompanyPick =
+    !!studioScope?.isSuperAdmin &&
+    studioScope.scopeMode === "company" &&
+    !studioScope.selectedCompanyId;
   const canEditTriggers = isSystemScope || automationPolicy === "CUSTOM";
   const [sendRealSmtp, setSendRealSmtp] = useState(false);
   const [testSending, setTestSending] = useState(false);
@@ -125,18 +158,21 @@ export default function MailTemplateStudio({
   }, [selectedModule]);
 
   useEffect(() => {
-    if (isSuperAdmin) {
-      fetch("/api/admin/tenants")
-        .then((r) => r.json())
-        .then((d) => {
-          const list = d.tenants || [];
-          setTenants([{ id: SYSTEM_TENANT_ID, name: "🌐 Sistem Varsayılanları" }, ...list]);
-          if (!selectedTenantId) setSelectedTenantId(SYSTEM_TENANT_ID);
-        });
-    } else if (session?.user?.tenantId) {
+    if (studioScope || !isSuperAdmin) return;
+    fetch("/api/admin/tenants")
+      .then((r) => r.json())
+      .then((d) => {
+        const list = d.tenants || [];
+        setTenants([{ id: SYSTEM_TENANT_ID, name: "🌐 Sistem Varsayılanları" }, ...list]);
+        if (!selectedTenantId) setSelectedTenantId(SYSTEM_TENANT_ID);
+      });
+  }, [isSuperAdmin, studioScope, selectedTenantId]);
+
+  useEffect(() => {
+    if (!studioScope && session?.user?.tenantId) {
       setSelectedTenantId(session.user.tenantId);
     }
-  }, [isSuperAdmin, session?.user?.tenantId, selectedTenantId]);
+  }, [studioScope, session?.user?.tenantId]);
 
   const load = useCallback(async () => {
     if (!effectiveTenantId || !selectedModule) return;
@@ -174,6 +210,15 @@ export default function MailTemplateStudio({
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (section === "automation") {
+      fetch("/api/mail-studio/profiles")
+        .then((r) => r.json())
+        .then((d) => setProfiles(d.profiles ?? []))
+        .catch(console.error);
+    }
+  }, [section]);
 
   const saveTemplate = async () => {
     if (!active) return;
@@ -321,6 +366,29 @@ export default function MailTemplateStudio({
     }
   };
 
+  const applyProfile = async (profileId: string) => {
+    if (isSystemScope) {
+      toast.error("Profiller yalnızca şirket kapsamında uygulanır");
+      return;
+    }
+    setProfileApplying(profileId);
+    try {
+      const res = await fetch("/api/mail-studio/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId, tenantId: effectiveTenantId }),
+      });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error);
+      toast.success(d.note ? `${d.note} — profil uygulandı` : "Profil uygulandı");
+      load();
+    } catch (e: any) {
+      toast.error(e.message || "Profil uygulanamadı");
+    } finally {
+      setProfileApplying(null);
+    }
+  };
+
   const insertVariable = (v: string) => {
     if (!active) return;
     const token = `{{${v}}}`;
@@ -331,10 +399,30 @@ export default function MailTemplateStudio({
     }
   };
 
-  if (loading && !templates.length && !modules.length) {
+  if (loading && !templates.length && !modules.length && !needsCompanyPick) {
     return (
       <div className="flex justify-center py-16">
         <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+      </div>
+    );
+  }
+
+  if (needsCompanyPick) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
+            <Mail className="w-6 h-6 text-indigo-600" />
+            {sectionTitle}
+          </h2>
+        </div>
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-10 text-center">
+          <p className="text-lg font-bold text-amber-900">Şirket seçilmedi</p>
+          <p className="text-sm text-amber-800 mt-2 max-w-md mx-auto">
+            Şirket adına işlem yapmak için üstteki <strong>Şirket Adına Yönet</strong> modunu
+            açıp hedef şirketi seçin.
+          </p>
+        </div>
       </div>
     );
   }
@@ -345,13 +433,17 @@ export default function MailTemplateStudio({
         <div>
           <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
             <Mail className="w-6 h-6 text-indigo-600" />
-            {title}
+            {sectionTitle}
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Tüm modüller için kurumsal bildirim şablonları — KVKK/4857 uyum notları, düz metin + HTML.
+            {section === "settings"
+              ? "Şirket geneli e-posta bildirimleri, test modu, KVKK alt bilgisi ve otomasyon politikası."
+              : section === "automation"
+                ? "Hızlı profiller veya şablon bazında otomatik gönderim, gecikme ve hatırlatma kuralları."
+                : "Tüm modüller için kurumsal bildirim şablonları — KVKK/4857 uyum notları, düz metin + HTML."}
           </p>
         </div>
-        {isSuperAdmin && (
+        {isSuperAdmin && !studioScope && (
           <div className="min-w-[240px]">
             <TenantSelector
               variant="light"
@@ -368,141 +460,105 @@ export default function MailTemplateStudio({
         )}
       </div>
 
-      {/* Modül sekmeleri */}
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
-        {modules.map((m) => (
-          <button
-            key={m.id}
-            onClick={() => {
-              setSelectedModule(m.id);
-              setActive(null);
-            }}
-            className={clsx(
-              "shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-all border",
-              selectedModule === m.id
-                ? "bg-indigo-600 text-white border-indigo-600 shadow-md"
-                : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300"
-            )}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      {/* Modül sekmeleri — genel ayarlarda gizli */}
+      {section !== "settings" && (
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+            {modules.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => {
+                  setSelectedModule(m.id);
+                  setActive(null);
+                }}
+                className={clsx(
+                  "shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-all border",
+                  selectedModule === m.id
+                    ? "bg-indigo-600 text-white border-indigo-600 shadow-md"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300"
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
 
-      {moduleDef && (
-        <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-slate-600">
-          <ChevronRight className="w-4 h-4 text-indigo-500" />
-          <span>{moduleDef.description}</span>
-          <span className="ml-auto text-xs text-slate-400">{templates.length} şablon</span>
-        </div>
+          {moduleDef && (
+            <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-slate-600">
+              <ChevronRight className="w-4 h-4 text-indigo-500" />
+              <span>{moduleDef.description}</span>
+              <span className="ml-auto text-xs text-slate-400">{templates.length} şablon</span>
+            </div>
+          )}
+        </>
       )}
 
-      {effectiveTenantId === SYSTEM_TENANT_ID && isSuperAdmin && (
+      {effectiveTenantId === SYSTEM_TENANT_ID && isSuperAdmin && !studioScope && (
         <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex gap-3 text-sm text-indigo-800">
           <Sparkles className="w-5 h-5 shrink-0" />
           <p>Sistem varsayılanlarını düzenliyorsunuz. Yeni şirketler özelleştirme yapmadıkça bu metinleri kullanır.</p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-slate-700">Genel Mail Ayarları</h3>
-
-            <ToggleRow
-              label="E-posta bildirimleri"
-              desc="Kapalıyken bu şirkette modül mailleri gönderilmez"
-              checked={settings?.enableMails ?? true}
-              onChange={(v) => setSettings({ ...settings, enableMails: v })}
-            />
-            <ToggleRow
-              label="Test modu"
-              desc="Açıkken mailler gerçekten gitmez; log/önizleme kaydı oluşur"
-              checked={settings?.testModeActive ?? true}
-              onChange={(v) => setSettings({ ...settings, testModeActive: v })}
-              accent="amber"
-            />
-
-            {!isSystemScope && (
-              <div className="p-3 bg-slate-50 rounded-xl space-y-2">
-                <p className="text-sm font-semibold text-slate-700">Otomasyon politikası</p>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Çoğu şirket için <strong>Otomatik</strong> yeterlidir. İletişimi yüz yüze sürdürmek isteyenler <strong>Manuel</strong> seçebilir.
-                </p>
-                {([
-                  ["AUTO", "Otomatik", "Sistem varsayılanlarına göre gider"],
-                  ["MANUAL", "Manuel", "Hiçbir mail otomatik gitmez"],
-                  ["CUSTOM", "Şablon bazında", "Her mail için ayrı ✓ ayarı"],
-                ] as const).map(([id, label, desc]) => (
-                  <label key={id} className="flex items-start gap-2 cursor-pointer text-sm">
-                    <input
-                      type="radio"
-                      name="automationPolicy"
-                      checked={automationPolicy === id}
-                      onChange={() => setAutomationPolicy(id)}
-                      className="mt-1"
-                    />
-                    <span>
-                      <span className="font-semibold text-slate-700">{label}</span>
-                      <span className="block text-[11px] text-slate-500">{desc}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {isSystemScope && (
-              <p className="text-xs text-indigo-700 bg-indigo-50 rounded-lg p-3">
-                Sistem kapsamında her şablonun varsayılan otomatik gönderim ve gecikme süresini aşağıdaki listeden düzenleyin.
-              </p>
-            )}
-
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase">Kurumsal alt bilgi</label>
-              <textarea
-                value={settings?.corporateFooter ?? ""}
-                onChange={(e) => setSettings({ ...settings, corporateFooter: e.target.value })}
-                rows={2}
-                className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
-                placeholder="Tüm maillerin sonuna eklenir…"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase">Ek KVKK / uyum notu</label>
-              <textarea
-                value={settings?.kvkkNotice ?? ""}
-                onChange={(e) => setSettings({ ...settings, kvkkNotice: e.target.value })}
-                rows={2}
-                className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
-                placeholder="Şirkete özel ek yasal bilgilendirme…"
-              />
-            </div>
-
-            <button
-              onClick={saveSettings}
-              disabled={saving || effectiveTenantId === SYSTEM_TENANT_ID}
-              className="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold disabled:opacity-40"
-            >
-              Ayarları Kaydet
-            </button>
-            {effectiveTenantId === SYSTEM_TENANT_ID && (
-              <p className="text-[11px] text-slate-400">Genel ayarlar şirket bazında düzenlenir.</p>
-            )}
-          </div>
-
-          {effectiveTenantId !== SYSTEM_TENANT_ID && (
-            <button
-              onClick={() => resetTemplate("", true)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 border border-rose-200 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-50"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Bu modülün tüm maillerini sisteme döndür
-            </button>
-          )}
+      {studioScope?.scopeMode === "company" && studioScope.selectedCompanyName && (
+        <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-sm text-emerald-800">
+          <strong>{studioScope.selectedCompanyName}</strong> şirketinin mail şablonları, otomasyon
+          kuralları ve ayarları üzerinde çalışıyorsunuz.
         </div>
+      )}
 
-        <div className="xl:col-span-2 space-y-4">
+      {section === "settings" && (
+        <SettingsPanel
+          settings={settings}
+          setSettings={setSettings}
+          automationPolicy={automationPolicy}
+          setAutomationPolicy={setAutomationPolicy}
+          isSystemScope={isSystemScope}
+          effectiveTenantId={effectiveTenantId}
+          saving={saving}
+          onSave={saveSettings}
+        />
+      )}
+
+      {section === "automation" && (
+        <div className="space-y-6">
+          {!isSystemScope ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {profiles.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={!!profileApplying}
+                  onClick={() => applyProfile(p.id)}
+                  className="text-left bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:border-indigo-300 hover:shadow-md transition-all disabled:opacity-60"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Zap className="w-4 h-4 text-indigo-600" />
+                    <span className="text-sm font-bold text-slate-800">{p.label}</span>
+                    {profileApplying === p.id && (
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-500 ml-auto" />
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">{p.description}</p>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 text-sm text-slate-600">
+              Hızlı profiller şirket kapsamında uygulanır. Sistem kapsamında varsayılan tetik kurallarını aşağıdan düzenleyin.
+            </div>
+          )}
+
+          {!isSystemScope && automationPolicy !== "CUSTOM" && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
+              Şablon bazında ince ayar için{" "}
+              <a href={mailStudioHref("/panel/settings/mail-studio/settings", effectiveTenantId)} className="font-bold underline">
+                Genel Ayarlar
+              </a>
+              {" "}sekmesinden <strong>Şablon bazında</strong> politikasını seçin veya <strong>Sadece Zorunlu</strong> profilini uygulayın.
+            </p>
+          )}
+
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
@@ -510,114 +566,64 @@ export default function MailTemplateStudio({
           ) : (
             <div className="grid gap-3">
               {templates.map((t) => (
-                <div
+                <TemplateRow
                   key={t.type}
-                  className="bg-white rounded-xl border border-slate-100 p-4 hover:border-indigo-200 transition-all"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="text-sm font-bold text-slate-800">{t.label}</span>
-                        <SourceBadge source={t.source} isCustomized={t.isCustomized} />
-                      </div>
-                      <p className="text-xs text-slate-500">{t.stage} · {t.recipient}</p>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-1">{t.subject}</p>
-
-                      {t.trigger && (
-                        <div className="mt-3 flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
-                          <label className={clsx(
-                            "flex items-center gap-2 text-xs",
-                            !canEditTriggers && "opacity-60"
-                          )}>
-                            <input
-                              type="checkbox"
-                              checked={
-                                isSystemScope || automationPolicy === "CUSTOM"
-                                  ? t.trigger.autoSend
-                                  : automationPolicy === "AUTO"
-                                    ? t.trigger.autoSend
-                                    : false
-                              }
-                              disabled={!canEditTriggers || triggerSaving === t.type}
-                              onChange={(e) => saveTrigger(t.type, { autoSend: e.target.checked })}
-                              className="rounded"
-                            />
-                            <span className="font-semibold text-slate-600">Otomatik gönder</span>
-                            {!t.trigger.effectiveAutoSend && automationPolicy !== "CUSTOM" && !isSystemScope && (
-                              <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Kapalı (politika)</span>
-                            )}
-                          </label>
-
-                          {(canEditTriggers ? t.trigger.autoSend : t.trigger.effectiveAutoSend) && (
-                            <>
-                              <label className={clsx("flex items-center gap-1.5 text-xs text-slate-600", !canEditTriggers && "opacity-60")}>
-                                <span>Gecikme:</span>
-                                <select
-                                  disabled={!canEditTriggers || triggerSaving === t.type}
-                                  value={t.trigger.delayMinutes}
-                                  onChange={(e) => saveTrigger(t.type, { delayMinutes: Number(e.target.value) })}
-                                  className="border border-slate-200 rounded-md px-2 py-0.5 text-xs"
-                                >
-                                  <option value={0}>Hemen</option>
-                                  <option value={15}>15 dk</option>
-                                  <option value={60}>1 saat</option>
-                                  <option value={1440}>1 gün</option>
-                                  <option value={4320}>3 gün</option>
-                                </select>
-                              </label>
-
-                              {isReminderType(t.type) && (
-                                <label className={clsx("flex items-center gap-1.5 text-xs text-slate-600", !canEditTriggers && "opacity-60")}>
-                                  <span>Tekrar:</span>
-                                  <select
-                                    disabled={!canEditTriggers || triggerSaving === t.type}
-                                    value={t.trigger.repeatHours ?? 72}
-                                    onChange={(e) => saveTrigger(t.type, { repeatHours: Number(e.target.value) })}
-                                    className="border border-slate-200 rounded-md px-2 py-0.5 text-xs"
-                                  >
-                                    <option value={24}>24 saat</option>
-                                    <option value={48}>48 saat</option>
-                                    <option value={72}>3 gün</option>
-                                    <option value={168}>1 hafta</option>
-                                  </select>
-                                </label>
-                              )}
-                            </>
-                          )}
-
-                          {triggerSaving === t.type && (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
-                          )}
-                          {!canEditTriggers && automationPolicy === "AUTO" && t.trigger.effectiveAutoSend && (
-                            <span className="text-[10px] text-slate-400">{formatDelayLabel(t.trigger.delayMinutes)}</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => { setActive({ ...t }); setEditTab("plain"); }}
-                        className="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100"
-                      >
-                        Düzenle
-                      </button>
-                      {t.isCustomized && effectiveTenantId !== SYSTEM_TENANT_ID && (
-                        <button
-                          onClick={() => resetTemplate(t.type)}
-                          title="Sistem varsayılanını kullan"
-                          className="p-1.5 text-slate-400 hover:text-rose-600"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                  t={t}
+                  showTriggers
+                  showEdit={false}
+                  canEditTriggers={canEditTriggers}
+                  isSystemScope={isSystemScope}
+                  automationPolicy={automationPolicy}
+                  triggerSaving={triggerSaving}
+                  effectiveTenantId={effectiveTenantId}
+                  onSaveTrigger={saveTrigger}
+                  onEdit={() => { setActive({ ...t }); setEditTab("plain"); }}
+                  onReset={() => resetTemplate(t.type)}
+                />
               ))}
             </div>
           )}
         </div>
-      </div>
+      )}
+
+      {section === "templates" && (
+        <div className="space-y-4">
+          {effectiveTenantId !== SYSTEM_TENANT_ID && (
+            <button
+              onClick={() => resetTemplate("", true)}
+              className="w-full sm:w-auto flex items-center justify-center gap-2 py-2.5 px-4 border border-rose-200 text-rose-600 rounded-xl text-sm font-bold hover:bg-rose-50"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Bu modülün tüm maillerini sisteme döndür
+            </button>
+          )}
+
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {templates.map((t) => (
+                <TemplateRow
+                  key={t.type}
+                  t={t}
+                  showTriggers={false}
+                  showEdit
+                  canEditTriggers={canEditTriggers}
+                  isSystemScope={isSystemScope}
+                  automationPolicy={automationPolicy}
+                  triggerSaving={triggerSaving}
+                  effectiveTenantId={effectiveTenantId}
+                  onSaveTrigger={saveTrigger}
+                  onEdit={() => { setActive({ ...t }); setEditTab("preview"); }}
+                  onReset={() => resetTemplate(t.type)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {active && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
@@ -744,6 +750,252 @@ export default function MailTemplateStudio({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function SettingsPanel({
+  settings,
+  setSettings,
+  automationPolicy,
+  setAutomationPolicy,
+  isSystemScope,
+  effectiveTenantId,
+  saving,
+  onSave,
+}: {
+  settings: any;
+  setSettings: (s: any) => void;
+  automationPolicy: AutomationPolicy;
+  setAutomationPolicy: (p: AutomationPolicy) => void;
+  isSystemScope: boolean;
+  effectiveTenantId: string;
+  saving: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <div className="max-w-2xl">
+      <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-4">
+        <h3 className="text-sm font-bold text-slate-700">Genel Mail Ayarları</h3>
+
+        <ToggleRow
+          label="E-posta bildirimleri"
+          desc="Kapalıyken bu şirkette modül mailleri gönderilmez"
+          checked={settings?.enableMails ?? true}
+          onChange={(v) => setSettings({ ...settings, enableMails: v })}
+        />
+        <ToggleRow
+          label="Test modu"
+          desc="Açıkken mailler gerçekten gitmez; log/önizleme kaydı oluşur"
+          checked={settings?.testModeActive ?? true}
+          onChange={(v) => setSettings({ ...settings, testModeActive: v })}
+          accent="amber"
+        />
+
+        {!isSystemScope && (
+          <div className="p-3 bg-slate-50 rounded-xl space-y-2">
+            <p className="text-sm font-semibold text-slate-700">Otomasyon politikası</p>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Çoğu şirket için <strong>Otomatik</strong> yeterlidir. İnce ayar için{" "}
+              <strong>Şablon bazında</strong> seçin veya{" "}
+              <a href={mailStudioHref("/panel/settings/mail-studio/automation", effectiveTenantId)} className="text-indigo-600 underline font-semibold">
+                Otomasyon
+              </a>
+              {" "}sekmesindeki hızlı profilleri kullanın.
+            </p>
+            {([
+              ["AUTO", "Otomatik", "Sistem varsayılanlarına göre gider"],
+              ["MANUAL", "Manuel", "Hiçbir mail otomatik gitmez"],
+              ["CUSTOM", "Şablon bazında", "Her mail için ayrı ayar (Otomasyon sekmesi)"],
+            ] as const).map(([id, label, desc]) => (
+              <label key={id} className="flex items-start gap-2 cursor-pointer text-sm">
+                <input
+                  type="radio"
+                  name="automationPolicy"
+                  checked={automationPolicy === id}
+                  onChange={() => setAutomationPolicy(id)}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="font-semibold text-slate-700">{label}</span>
+                  <span className="block text-[11px] text-slate-500">{desc}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        {isSystemScope && (
+          <p className="text-xs text-indigo-700 bg-indigo-50 rounded-lg p-3">
+            Sistem kapsamında genel ayarlar düzenlenemez. Tetik kuralları için{" "}
+            <a href={mailStudioHref("/panel/settings/mail-studio/automation", effectiveTenantId)} className="font-bold underline">
+              Otomasyon
+            </a>
+            {" "}sekmesine gidin.
+          </p>
+        )}
+
+        <div>
+          <label className="text-xs font-bold text-slate-500 uppercase">Kurumsal alt bilgi</label>
+          <textarea
+            value={settings?.corporateFooter ?? ""}
+            onChange={(e) => setSettings({ ...settings, corporateFooter: e.target.value })}
+            rows={2}
+            className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
+            placeholder="Tüm maillerin sonuna eklenir…"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-slate-500 uppercase">Ek KVKK / uyum notu</label>
+          <textarea
+            value={settings?.kvkkNotice ?? ""}
+            onChange={(e) => setSettings({ ...settings, kvkkNotice: e.target.value })}
+            rows={2}
+            className="mt-1 w-full border border-slate-200 rounded-xl p-3 text-sm"
+            placeholder="Şirkete özel ek yasal bilgilendirme…"
+          />
+        </div>
+
+        <button
+          onClick={onSave}
+          disabled={saving || effectiveTenantId === SYSTEM_TENANT_ID}
+          className="w-full py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold disabled:opacity-40"
+        >
+          Ayarları Kaydet
+        </button>
+        {effectiveTenantId === SYSTEM_TENANT_ID && (
+          <p className="text-[11px] text-slate-400">Genel ayarlar şirket bazında düzenlenir.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TemplateRow({
+  t,
+  showTriggers,
+  showEdit,
+  canEditTriggers,
+  isSystemScope,
+  automationPolicy,
+  triggerSaving,
+  effectiveTenantId,
+  onSaveTrigger,
+  onEdit,
+  onReset,
+}: {
+  t: MailTemplateRow;
+  showTriggers: boolean;
+  showEdit: boolean;
+  canEditTriggers: boolean;
+  isSystemScope: boolean;
+  automationPolicy: AutomationPolicy;
+  triggerSaving: string | null;
+  effectiveTenantId: string;
+  onSaveTrigger: (type: string, patch: Partial<Pick<TriggerInfo, "autoSend" | "delayMinutes" | "repeatHours">>) => void;
+  onEdit: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className="bg-white rounded-xl border border-slate-100 p-4 hover:border-indigo-200 transition-all">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="text-sm font-bold text-slate-800">{t.label}</span>
+            <SourceBadge source={t.source} isCustomized={t.isCustomized} />
+          </div>
+          <p className="text-xs text-slate-500">{t.stage} · {t.recipient}</p>
+          <p className="text-xs text-slate-400 mt-1 line-clamp-1">{t.subject}</p>
+
+          {showTriggers && t.trigger && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
+              <label className={clsx("flex items-center gap-2 text-xs", !canEditTriggers && "opacity-60")}>
+                <input
+                  type="checkbox"
+                  checked={
+                    isSystemScope || automationPolicy === "CUSTOM"
+                      ? t.trigger.autoSend
+                      : automationPolicy === "AUTO"
+                        ? t.trigger.autoSend
+                        : false
+                  }
+                  disabled={!canEditTriggers || triggerSaving === t.type}
+                  onChange={(e) => onSaveTrigger(t.type, { autoSend: e.target.checked })}
+                  className="rounded"
+                />
+                <span className="font-semibold text-slate-600">Otomatik gönder</span>
+                {!t.trigger.effectiveAutoSend && automationPolicy !== "CUSTOM" && !isSystemScope && (
+                  <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Kapalı (politika)</span>
+                )}
+              </label>
+
+              {(canEditTriggers ? t.trigger.autoSend : t.trigger.effectiveAutoSend) && (
+                <>
+                  <label className={clsx("flex items-center gap-1.5 text-xs text-slate-600", !canEditTriggers && "opacity-60")}>
+                    <span>Gecikme:</span>
+                    <select
+                      disabled={!canEditTriggers || triggerSaving === t.type}
+                      value={t.trigger.delayMinutes}
+                      onChange={(e) => onSaveTrigger(t.type, { delayMinutes: Number(e.target.value) })}
+                      className="border border-slate-200 rounded-md px-2 py-0.5 text-xs"
+                    >
+                      <option value={0}>Hemen</option>
+                      <option value={15}>15 dk</option>
+                      <option value={60}>1 saat</option>
+                      <option value={1440}>1 gün</option>
+                      <option value={4320}>3 gün</option>
+                    </select>
+                  </label>
+
+                  {isReminderType(t.type) && (
+                    <label className={clsx("flex items-center gap-1.5 text-xs text-slate-600", !canEditTriggers && "opacity-60")}>
+                      <span>Tekrar:</span>
+                      <select
+                        disabled={!canEditTriggers || triggerSaving === t.type}
+                        value={t.trigger.repeatHours ?? 72}
+                        onChange={(e) => onSaveTrigger(t.type, { repeatHours: Number(e.target.value) })}
+                        className="border border-slate-200 rounded-md px-2 py-0.5 text-xs"
+                      >
+                        <option value={24}>24 saat</option>
+                        <option value={48}>48 saat</option>
+                        <option value={72}>3 gün</option>
+                        <option value={168}>1 hafta</option>
+                      </select>
+                    </label>
+                  )}
+                </>
+              )}
+
+              {triggerSaving === t.type && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
+              )}
+              {!canEditTriggers && automationPolicy === "AUTO" && t.trigger.effectiveAutoSend && (
+                <span className="text-[10px] text-slate-400">{formatDelayLabel(t.trigger.delayMinutes)}</span>
+              )}
+            </div>
+          )}
+        </div>
+        {showEdit && (
+          <div className="flex gap-2">
+            <button
+              onClick={onEdit}
+              className="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100"
+            >
+              Düzenle / Önizle
+            </button>
+            {t.isCustomized && effectiveTenantId !== SYSTEM_TENANT_ID && (
+              <button
+                onClick={onReset}
+                title="Sistem varsayılanını kullan"
+                className="p-1.5 text-slate-400 hover:text-rose-600"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

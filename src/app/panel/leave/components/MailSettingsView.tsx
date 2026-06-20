@@ -3,5 +3,5 @@
 import MailTemplateStudio from "@/components/mail/MailTemplateStudio";
 
 export default function MailSettingsView() {
-  return <MailTemplateStudio title="İzin Mail Şablonları" initialModule="leave" />;
+  return <MailTemplateStudio section="templates" initialModule="leave" title="İzin Mail Şablonları" />;
 }

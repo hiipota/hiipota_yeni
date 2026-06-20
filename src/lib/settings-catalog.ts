@@ -77,7 +77,7 @@ export const SETTINGS_CATALOG: SettingsCatalogEntry[] = [
     showInNav: true,
   },
   {
-    href: "/panel/settings/mail-studio",
+    href: "/panel/settings/mail-studio/templates",
     title: "Mail Stüdyosu",
     navLabel: "Mail Stüdyosu",
     desc: "Modül bildirim şablonları, merge değişkenleri ve test gönderimi",

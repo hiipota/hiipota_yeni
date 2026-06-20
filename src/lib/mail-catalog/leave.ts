@@ -1,4 +1,6 @@
 import { mailButton, mailNotice, wrapMailHtml } from "./html-wrap";
+import { KVKK_PLAIN, corporateSignoff, requestSummaryBlock, htmlSummaryTable } from "./corporate-copy";
+import { htmlBlock, KVKK_HTML } from "./builder";
 
 export type MailCatalogEntry = {
   type: string;
@@ -21,16 +23,46 @@ const V = {
     "end_date",
     "total_days",
     "company_name",
+    "department_name",
+    "reference_no",
+    "date",
     "additional_notes",
     "submitter_name",
     "cancellation_reason",
     "rejection_reason",
     "approval_link",
+    "portal_url",
+    "hr_email",
+    "hr_phone",
+    "kvkk_url",
+    "approver_name",
   ],
 };
 
-function htmlBlock(lines: string[]): string {
-  return lines.map((l) => `<p style="margin:0 0 16px;">${l}</p>`).join("");
+const LEAVE_SUMMARY_PLAIN = requestSummaryBlock([
+  "Referans No     : {{reference_no}}",
+  "Personel        : {{employee_name}}",
+  "Departman       : {{department_name}}",
+  "İzin Türü       : {{leave_type}}",
+  "Başlangıç       : {{start_date}}",
+  "Bitiş           : {{end_date}}",
+  "Süre (iş günü)  : {{total_days}}",
+]);
+
+const LEAVE_SUMMARY_HTML = htmlSummaryTable([
+  ["Referans No", "{{reference_no}}"],
+  ["Personel", "{{employee_name}}"],
+  ["Departman", "{{department_name}}"],
+  ["İzin Türü", "{{leave_type}}"],
+  ["Tarih Aralığı", "{{start_date}} – {{end_date}}"],
+  ["Süre", "{{total_days}} iş günü"],
+]);
+
+const LEAVE_LEGAL =
+  "4857 sayılı İş Kanunu md. 53-56 kapsamında ücretli izin hakları dikkate alınarak değerlendirilmelidir. Onay sonrası imzalı izin formunun İK'ya teslimi zorunludur.";
+
+function leaveFooterHtml() {
+  return KVKK_HTML;
 }
 
 export const LEAVE_MAIL_CATALOG: MailCatalogEntry[] = [
@@ -39,57 +71,52 @@ export const LEAVE_MAIL_CATALOG: MailCatalogEntry[] = [
     label: "Yeni izin talebi (onaylayıcı)",
     stage: "Talep oluşturuldu",
     recipient: "1. onaylayıcı (yönetici)",
-    description: "Çalışan veya vekili izin talebi oluşturduğunda yöneticiye gider.",
+    description: "Çalışan veya vekili izin talebi oluşturduğunda birim yöneticisine resmi onay bildirimi.",
     variables: [...V.common],
-    subject: "Onayınızı Bekleyen İzin Talebi: {{employee_name}}",
+    subject: "[İzin] Onayınızı Bekleyen Talep — {{employee_name}} | Ref: {{reference_no}}",
     body: `Sayın {{manager_name}},
 
-{{employee_name}} adlı personel {{start_date}} – {{end_date}} tarihleri arasında toplam {{total_days}} iş günü sürecek bir izin talebi oluşturmuştur.
+{{company_name}} bünyesinde {{department_name}} departmanında görev yapan {{employee_name}} tarafından {{date}} tarihinde izin talebi oluşturulmuş olup onayınıza sunulmuştur.
 
-İzin türü: {{leave_type}}
+${LEAVE_SUMMARY_PLAIN}
 {{additional_notes}}
 
-Onaylamak veya reddetmek için bağlantı:
-{{approval_link}}
+${LEAVE_LEGAL}
 
-{{company_name}} İnsan Kaynakları`,
+Onay veya ret: {{approval_link}}
+
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "Onay Bekleyen İzin Talebi",
       htmlBlock([
         "Sayın <strong>{{manager_name}}</strong>,",
-        "<strong>{{employee_name}}</strong> adlı personel <strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> tarihleri arasında toplam <strong>{{total_days}}</strong> iş günü izin talep etmiştir.",
-        "İzin türü: <strong>{{leave_type}}</strong>",
-        "{{additional_notes}}",
-      ]) +
-        mailButton("{{approval_link}}", "Talebi İncele ve Onayla") +
-        `<p style="color:#64748b;font-size:13px;">{{company_name}} İnsan Kaynakları</p>`
+        "<strong>{{employee_name}}</strong> ({{department_name}}) izin talebini onayınıza sunmuştur.",
+      ]) + LEAVE_SUMMARY_HTML + mailNotice(LEAVE_LEGAL, "info") + mailButton("{{approval_link}}", "Talebi İncele ve Onayla") + leaveFooterHtml(),
+      "#059669"
     ),
   },
   {
     type: "EMPLOYEE_REQUEST_CREATED",
-    label: "Adınıza oluşturulan talep",
-    stage: "Proxy / vekalet talebi",
+    label: "Talebiniz kayda alındı",
+    stage: "Talep kaydı",
     recipient: "İzin sahibi (çalışan)",
-    description: "Başkası adına izin girildiğinde çalışana bilgilendirme.",
+    description: "İzin talebi sisteme kaydedildiğinde çalışana resmi teyit maili.",
     variables: [...V.common],
-    subject: "Adınıza İzin Talebi Oluşturuldu",
-    body: `Merhaba {{employee_name}},
+    subject: "[İzin] Talebiniz Kayda Alındı — Ref: {{reference_no}}",
+    body: `Sayın {{employee_name}},
 
-{{start_date}} – {{end_date}} tarihleri arasında toplam {{total_days}} iş günü sürecek {{leave_type}} talebiniz sisteme kaydedilmiştir.
+{{date}} tarihinde ilettiğiniz izin talebi {{company_name}} İK sistemine kaydedilmiştir.
 
-{{additional_notes}}
+${LEAVE_SUMMARY_PLAIN}
 
-Onay sürecini uygulama üzerinden takip edebilirsiniz.
+Talebiniz birim yöneticinize iletilmiştir.
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
-      "Adınıza İzin Talebi",
-      htmlBlock([
-        "Merhaba <strong>{{employee_name}}</strong>,",
-        "<strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> arası <strong>{{total_days}}</strong> iş günü <strong>{{leave_type}}</strong> talebiniz oluşturulmuştur.",
-        "{{additional_notes}}",
-        "Onay sürecini uygulama üzerinden takip edebilirsiniz.",
-      ]) + `<p style="color:#64748b;font-size:13px;">{{company_name}} İnsan Kaynakları</p>`
+      "İzin Talebiniz Alındı",
+      htmlBlock(["Sayın <strong>{{employee_name}}</strong>,", "İzin talebiniz kayda alınmıştır."]) +
+        LEAVE_SUMMARY_HTML + mailButton("{{portal_url}}", "Durumu Görüntüle") + leaveFooterHtml(),
+      "#059669"
     ),
   },
   {
@@ -97,25 +124,22 @@ Onay sürecini uygulama üzerinden takip edebilirsiniz.
     label: "Yedek personel bildirimi",
     stage: "Talep oluşturuldu",
     recipient: "Önerilen yedek personel",
-    description: "İzin talebinde yedek olarak seçilen personele gider.",
-    variables: ["employee_name", "start_date", "end_date", "total_days", "leave_type", "company_name"],
-    subject: "Yedek Personel Önerisi: {{employee_name}}",
-    body: `Merhaba,
+    description: "İzin talebinde yedek olarak seçilen personele resmi görev devri bildirimi.",
+    variables: [...V.common],
+    subject: "[İzin] Yedek Personel Görevlendirmesi — {{employee_name}}",
+    body: `Sayın İlgili,
 
-{{employee_name}} adlı personel {{start_date}} – {{end_date}} tarihleri arasında ({{total_days}} gün) izinli olacaktır ve sizi yedek personel olarak önermiştir.
+${LEAVE_SUMMARY_PLAIN}
 
-İzin türü: {{leave_type}}
+{{employee_name}} adlı personelin izinli olacağı dönemde yedek personel olarak görevlendirilmiş bulunmaktasınız. Lütfen iş sürekliliği planını birim yöneticinizle koordine ediniz.
 
-Lütfen bu dönemde görev dağılımını planlayınız.
-
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
-      "Yedek Personel Önerisi",
+      "Yedek Personel Bildirimi",
       htmlBlock([
-        "<strong>{{employee_name}}</strong> adlı personel <strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> arasında izinli olacak ve sizi yedek personel olarak önermiştir.",
-        "Süre: <strong>{{total_days}}</strong> gün · Tür: <strong>{{leave_type}}</strong>",
-        "Lütfen bu dönemde görev dağılımını planlayınız.",
-      ]) + `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`
+        "<strong>{{employee_name}}</strong> izinli olacağı dönemde yedek personel olarak görevlendirildiniz.",
+      ]) + LEAVE_SUMMARY_HTML + leaveFooterHtml(),
+      "#6366f1"
     ),
   },
   {
@@ -123,31 +147,25 @@ Lütfen bu dönemde görev dağılımını planlayınız.
     label: "Ara onay — sonraki onaylayıcı",
     stage: "Yönetici onayı sonrası",
     recipient: "Sıradaki onaylayıcı",
-    description: "Bir onay kademesi geçildikten sonra sonraki onaylayıcıya gider.",
+    description: "Bir onay kademesi geçildikten sonra sonraki onaylayıcıya resmi bildirim.",
     variables: [...V.common],
-    subject: "Onayınızı Bekleyen İzin: {{employee_name}}",
+    subject: "[İzin] Sıradaki Onay Adımı — {{employee_name}} | Ref: {{reference_no}}",
     body: `Sayın {{manager_name}},
 
-{{employee_name}} adlı personelin izin talebi bir önceki onay aşamasından geçmiştir. Sizden onay beklenmektedir.
+{{employee_name}} adlı personelin izin talebi bir önceki onay aşamasından geçmiş olup değerlendirmenize sunulmuştur.
 
-Tarih: {{start_date}} – {{end_date}} ({{total_days}} gün)
-İzin türü: {{leave_type}}
+${LEAVE_SUMMARY_PLAIN}
 {{additional_notes}}
 
-Onay bağlantısı: {{approval_link}}
+{{approval_link}}
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "Sıradaki Onay Adımı",
       htmlBlock([
         "Sayın <strong>{{manager_name}}</strong>,",
-        "<strong>{{employee_name}}</strong> adlı personelin izin talebi önceki aşamadan geçmiştir; sizden onay beklenmektedir.",
-        "Tarih: <strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> (<strong>{{total_days}}</strong> gün)",
-        "İzin türü: <strong>{{leave_type}}</strong>",
-        "{{additional_notes}}",
-      ]) +
-        mailButton("{{approval_link}}", "Onayla veya Reddet") +
-        `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`
+        "İzin talebi önceki aşamadan geçmiştir; onayınız beklenmektedir.",
+      ]) + LEAVE_SUMMARY_HTML + mailButton("{{approval_link}}", "Onayla veya Reddet") + leaveFooterHtml()
     ),
   },
   {
@@ -155,28 +173,27 @@ Onay bağlantısı: {{approval_link}}
     label: "Nihai onay",
     stage: "Tüm onaylar tamamlandı",
     recipient: "İzin sahibi (çalışan)",
-    description: "İzin talebi tamamen onaylandığında çalışana gider.",
+    description: "İzin talebi tamamen onaylandığında çalışana resmi onay yazısı.",
     variables: [...V.common],
-    subject: "İzin Talebiniz Onaylandı",
-    body: `Merhaba {{employee_name}},
+    subject: "[İzin] Talebiniz Onaylandı — Ref: {{reference_no}}",
+    body: `Sayın {{employee_name}},
 
-{{start_date}} – {{end_date}} tarihleri arasındaki {{total_days}} günlük {{leave_type}} talebiniz onaylanmıştır.
+${LEAVE_SUMMARY_PLAIN}
 
-{{additional_notes}}
+Talebiniz {{date}} tarihinde ONAYLANMIŞTIR. İmzalı izin formunuzu en geç izin başlangıcından önce İK departmanına teslim etmeniz gerekmektedir.
 
-İmzalı izin formunuzu İK departmanına teslim etmeyi unutmayınız.
+${LEAVE_LEGAL}
 
 İyi dinlenmeler dileriz.
-{{company_name}} İnsan Kaynakları`,
+
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "İzin Talebiniz Onaylandı",
       htmlBlock([
-        "Merhaba <strong>{{employee_name}}</strong>,",
-        "<strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> arası <strong>{{total_days}}</strong> günlük <strong>{{leave_type}}</strong> talebiniz <strong style=\"color:#059669;\">onaylanmıştır</strong>.",
-        "{{additional_notes}}",
-        "İmzalı izin formunuzu İK departmanına teslim etmeyi unutmayınız.",
-        "İyi dinlenmeler dileriz.",
-      ]) + `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`,
+        "Sayın <strong>{{employee_name}}</strong>,",
+        "İzin talebiniz <strong style=\"color:#059669;\">onaylanmıştır</strong>.",
+        "İmzalı formu İK'ya teslim etmeyi unutmayınız.",
+      ]) + LEAVE_SUMMARY_HTML + leaveFooterHtml(),
       "#059669"
     ),
   },
@@ -185,26 +202,22 @@ Onay bağlantısı: {{approval_link}}
     label: "İzin reddi",
     stage: "Onay reddedildi",
     recipient: "İzin sahibi (çalışan)",
-    description: "Talep reddedildiğinde çalışana gider.",
+    description: "Talep reddedildiğinde gerekçeli resmi bildirim.",
     variables: [...V.common],
-    subject: "İzin Talebiniz Reddedildi",
-    body: `Merhaba {{employee_name}},
+    subject: "[İzin] Talebiniz Reddedildi — Ref: {{reference_no}}",
+    body: `Sayın {{employee_name}},
 
-{{start_date}} – {{end_date}} tarihleri arasındaki {{leave_type}} talebiniz reddedilmiştir.
+${LEAVE_SUMMARY_PLAIN}
 
-Red gerekçesi: {{rejection_reason}}
+RED GEREKÇESİ: {{rejection_reason}}
 
-Sorularınız için yöneticiniz veya İK departmanı ile iletişime geçebilirsiniz.
+Sorularınız için birim yöneticiniz veya {{hr_email}}.
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "İzin Talebi Reddedildi",
-      htmlBlock([
-        "Merhaba <strong>{{employee_name}}</strong>,",
-        "<strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> arası <strong>{{leave_type}}</strong> talebiniz reddedilmiştir.",
-      ]) +
-        mailNotice("Red gerekçesi: {{rejection_reason}}", "warn") +
-        `<p style="color:#64748b;font-size:13px;">{{company_name}} İnsan Kaynakları</p>`,
+      htmlBlock(["Sayın <strong>{{employee_name}}</strong>,", "İzin talebiniz reddedilmiştir."]) +
+        LEAVE_SUMMARY_HTML + mailNotice("Red gerekçesi: {{rejection_reason}}", "warn") + leaveFooterHtml(),
       "#dc2626"
     ),
   },
@@ -213,27 +226,21 @@ Sorularınız için yöneticiniz veya İK departmanı ile iletişime geçebilirs
     label: "İzin iptali",
     stage: "Talep iptal edildi",
     recipient: "İzin sahibi + yönetici bilgilendirme",
-    description: "Onay bekleyen veya onaylı izin iptal edildiğinde ilgili taraflara gider.",
+    description: "İzin iptal edildiğinde ilgili taraflara resmi iptal bildirimi.",
     variables: [...V.common],
-    subject: "İzin Talebi İptal Edildi: {{employee_name}}",
-    body: `Merhaba {{employee_name}},
+    subject: "[İzin] Talep İptal Edildi — Ref: {{reference_no}}",
+    body: `Sayın {{employee_name}},
 
-{{start_date}} – {{end_date}} tarihleri arasındaki {{total_days}} günlük {{leave_type}} talebiniz iptal edilmiştir.
+${LEAVE_SUMMARY_PLAIN}
 
-İptal gerekçesi: {{cancellation_reason}}
-
+İPTAL GEREKÇESİ: {{cancellation_reason}}
 {{additional_notes}}
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "İzin Talebi İptal Edildi",
-      htmlBlock([
-        "Merhaba <strong>{{employee_name}}</strong>,",
-        "<strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> arası <strong>{{total_days}}</strong> günlük <strong>{{leave_type}}</strong> talebiniz iptal edilmiştir.",
-      ]) +
-        mailNotice("İptal gerekçesi: {{cancellation_reason}}", "warn") +
-        `<p>{{additional_notes}}</p>` +
-        `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`,
+      htmlBlock(["Sayın <strong>{{employee_name}}</strong>,", "İzin talebiniz iptal edilmiştir."]) +
+        mailNotice("Gerekçe: {{cancellation_reason}}", "warn") + LEAVE_SUMMARY_HTML + leaveFooterHtml(),
       "#64748b"
     ),
   },
@@ -242,27 +249,24 @@ Sorularınız için yöneticiniz veya İK departmanı ile iletişime geçebilirs
     label: "Onay hatırlatması",
     stage: "Bekleyen onay",
     recipient: "Onay bekleyen yönetici",
-    description: "Belirli süre geçmiş ve hâlâ onaylanmamış talepler için.",
+    description: "SLA aşımına yaklaşan izin onayları için resmi hatırlatma.",
     variables: [...V.common],
-    subject: "Hatırlatma: Bekleyen İzin Onayı — {{employee_name}}",
+    subject: "[İzin] Hatırlatma — Onay Bekleyen Talep | {{employee_name}}",
     body: `Sayın {{manager_name}},
 
-{{employee_name}} adlı personelin {{start_date}} – {{end_date}} tarihli izin talebi hâlâ onayınızı beklemektedir.
+${LEAVE_SUMMARY_PLAIN}
 
-İzin türü: {{leave_type}} · Süre: {{total_days}} gün
+Talep hâlâ onayınızı beklemektedir. Operasyonel süreklilik açısından en kısa sürede değerlendirmenizi rica ederiz.
 
-Onay bağlantısı: {{approval_link}}
+{{approval_link}}
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "Onay Hatırlatması",
       htmlBlock([
         "Sayın <strong>{{manager_name}}</strong>,",
-        "<strong>{{employee_name}}</strong> adlı personelin izin talebi hâlâ onayınızı beklemektedir.",
-        "Tarih: <strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> · <strong>{{total_days}}</strong> gün",
-      ]) +
-        mailButton("{{approval_link}}", "Şimdi Onayla") +
-        `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`,
+        "Bekleyen izin onay talebiniz bulunmaktadır.",
+      ]) + LEAVE_SUMMARY_HTML + mailButton("{{approval_link}}", "Şimdi Onayla") + leaveFooterHtml(),
       "#d97706"
     ),
   },
@@ -271,23 +275,22 @@ Onay bağlantısı: {{approval_link}}
     label: "Eksik imzalı form",
     stage: "Onay sonrası evrak",
     recipient: "İzin sahibi (çalışan)",
-    description: "Onaylanmış ancak imzalı form teslim edilmemiş izinler için hatırlatma.",
+    description: "Onaylanmış ancak imzalı form teslim edilmemiş izinler için resmi evrak hatırlatması.",
     variables: [...V.common],
-    subject: "Hatırlatma: İzin Formunuzu Teslim Edin",
-    body: `Merhaba {{employee_name}},
+    subject: "[İzin] Hatırlatma: İmzalı İzin Formu Bekleniyor",
+    body: `Sayın {{employee_name}},
 
-{{start_date}} – {{end_date}} tarihli onaylı izniniz için imzalı form henüz İK departmanına ulaşmamıştır.
+${LEAVE_SUMMARY_PLAIN}
 
-Lütfen en kısa sürede formu imzalayıp teslim ediniz.
+Onaylı izninize ilişkin imzalı form henüz İK departmanına ulaşmamıştır. 4857 sayılı İş Kanunu ve şirket prosedürleri gereği formun izin başlangıcından önce teslim edilmesi zorunludur.
 
-{{company_name}} İnsan Kaynakları`,
+${corporateSignoff()}${KVKK_PLAIN}`,
     bodyHtml: wrapMailHtml(
       "İmzalı Form Bekleniyor",
       htmlBlock([
-        "Merhaba <strong>{{employee_name}}</strong>,",
-        "<strong>{{start_date}}</strong> – <strong>{{end_date}}</strong> tarihli onaylı izniniz için imzalı form henüz İK departmanına ulaşmamıştır.",
-        "Lütfen en kısa sürede formu imzalayıp teslim ediniz.",
-      ]) + `<p style="color:#64748b;font-size:13px;">{{company_name}}</p>`,
+        "Sayın <strong>{{employee_name}}</strong>,",
+        "Onaylı izniniz için imzalı form henüz İK'ya ulaşmamıştır.",
+      ]) + LEAVE_SUMMARY_HTML + mailNotice("Formu en kısa sürede imzalayıp İK'ya teslim ediniz.", "warn") + leaveFooterHtml(),
       "#d97706"
     ),
   },

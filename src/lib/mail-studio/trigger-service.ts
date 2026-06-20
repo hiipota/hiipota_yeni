@@ -121,11 +121,10 @@ export async function upsertTriggerRule(
 }
 
 export async function resetTriggerRules(module: string, tenantId: string, type?: string) {
-  if (type) {
-    await prisma.mailTriggerRule.deleteMany({ where: { module, tenantId, type } });
-  } else {
-    await prisma.mailTriggerRule.deleteMany({ where: { module, tenantId } });
-  }
+  const where: { tenantId: string; module?: string; type?: string } = { tenantId };
+  if (module) where.module = module;
+  if (type) where.type = type;
+  await prisma.mailTriggerRule.deleteMany({ where });
 }
 
 export type TriggerModuleMailOptions = {

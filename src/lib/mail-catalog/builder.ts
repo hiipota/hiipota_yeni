@@ -1,16 +1,15 @@
 import { mailButton, mailNotice, wrapMailHtml } from "./html-wrap";
 import type { MailCatalogEntry } from "./types";
 import { COMMON_VARS } from "./types";
-
-const KVKK_PLAIN = `
----
-GİZLİLİK VE KVKK BİLGİLENDİRMESİ
-Bu e-posta yalnızca ilgili kişiye ve iş sürecinin yürütülmesi amacıyla gönderilmiştir. İçeriği gizlidir; yetkisiz kişilerle paylaşmayınız.
-6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında kişisel verileriniz; iş sözleşmesi, İş Kanunu (4857) ve ilgili mevzuat çerçevesinde işlenmektedir. Aydınlatma metnine {{kvkk_url}} adresinden ulaşabilirsiniz.
-Bu mesaj otomatik olarak oluşturulmuştur; lütfen doğrudan yanıtlamayınız. Sorularınız için İK: {{hr_email}} | {{hr_phone}}`;
+import {
+  KVKK_PLAIN,
+  corporateSignoff,
+  requestSummaryBlock,
+  htmlSummaryTable,
+} from "./corporate-copy";
 
 const KVKK_HTML = mailNotice(
-  `<strong>Gizlilik ve KVKK:</strong> Bu e-posta yalnızca alıcısına özeldir. Kişisel verileriniz 6698 sayılı KVKK ve İş Kanunu (4857) kapsamında işlenmektedir. <a href="{{kvkk_url}}" style="color:inherit;">Aydınlatma metni</a> · İK: {{hr_email}} · Bu mesaj otomatik gönderilmiştir; yanıtlamayınız.`,
+  `<strong>KVKK &amp; Gizlilik:</strong> Bu bildirim {{company_name}} tarafından otomatik gönderilmiştir. Kişisel verileriniz 6698 sayılı KVKK ve 4857 sayılı İş Kanunu kapsamında işlenir. <a href="{{kvkk_url}}" style="color:inherit;">Aydınlatma metni</a> · {{hr_email}} · Yanıtlamayınız.`,
   "info"
 );
 
@@ -42,16 +41,28 @@ export function buildApprovalFlowTemplates(spec: ApprovalModuleSpec): MailCatalo
     extraVars = [],
     accent = "#4f46e5",
     legalNote,
-    detailLine = "{{details}}",
+    detailLine = "Detay: {{details}}",
   } = spec;
 
   const vars = uniqueVars(extraVars);
-  const legal = legalNote
-    ? `\n\nYasal/Uyum Notu: ${legalNote}`
-    : "";
-  const legalHtml = legalNote
-    ? mailNotice(`<strong>Uyum Notu:</strong> ${legalNote}`, "warn")
-    : "";
+  const legal = legalNote ? `\n\nYasal/Uyum Notu: ${legalNote}` : "";
+  const legalHtml = legalNote ? mailNotice(`<strong>Uyum Notu:</strong> ${legalNote}`, "warn") : "";
+
+  const summaryPlain = requestSummaryBlock([
+    `Referans No     : {{reference_no}}`,
+    `Talep Sahibi    : {{employee_name}}`,
+    `Departman       : {{department_name}}`,
+    `Talep Tarihi    : {{date}}`,
+    detailLine.replace("Detay: ", "Detay           : "),
+  ]);
+
+  const summaryHtml = htmlSummaryTable([
+    ["Referans No", "{{reference_no}}"],
+    ["Talep Sahibi", "{{employee_name}}"],
+    ["Departman", "{{department_name}}"],
+    ["Talep Tarihi", "{{date}}"],
+    ["Detay", detailLine.replace("Detay: ", "").replace("{{details}}", "{{details}}")],
+  ]);
 
   return [
     {
@@ -60,33 +71,29 @@ export function buildApprovalFlowTemplates(spec: ApprovalModuleSpec): MailCatalo
       label: `Yeni ${entityShort} (onaylayıcı)`,
       stage: "Talep oluşturuldu",
       recipient: "1. onaylayıcı",
-      description: `${moduleLabel} modülünde yeni talep oluşturulduğunda onaylayıcıya gider.`,
+      description: `${moduleLabel} modülünde yeni talep oluşturulduğunda birim yöneticisine gider.`,
       variables: vars,
-      subject: `[${moduleLabel}] Onayınızı Bekleyen Talep — {{reference_no}}`,
+      subject: `[${moduleLabel}] Onayınızı Bekleyen Talep — Ref: {{reference_no}} | {{employee_name}}`,
       body: `Sayın {{manager_name}},
 
-{{employee_name}} adlı personel tarafından yeni bir ${entity} oluşturulmuştur.
+{{company_name}} bünyesinde görev yapan {{employee_name}} ({{department_name}}) tarafından {{date}} tarihinde yeni bir ${entity} oluşturulmuş olup onayınıza sunulmuştur.
 
-Referans: {{reference_no}}
-${detailLine}
-{{additional_notes}}
+${summaryPlain}
 
-Onaylamak veya reddetmek için:
+${legalNote ? `Değerlendirme sırasında dikkate alınması gereken mevzuat/uyum notu: ${legalNote}` : "Talep, şirket iç yönetmelikleri ve yetki matrisi çerçevesinde değerlendirilmelidir."}
+
+Onay veya ret işleminizi aşağıdaki güvenli bağlantı üzerinden gerçekleştirebilirsiniz:
 {{approval_link}}
 
-İşlem süresince talep sahibi bilgilendirilecektir.${legal}${KVKK_PLAIN}`,
+İşlem kayıt altına alınacaktır. Talep sahibi süreç sonucu hakkında ayrıca bilgilendirilecektir.
+
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
         `Onay Bekleyen ${entityShort}`,
         htmlBlock([
           "Sayın <strong>{{manager_name}}</strong>,",
-          "<strong>{{employee_name}}</strong> adlı personel yeni bir talep oluşturmuştur.",
-          `Referans: <strong>{{reference_no}}</strong>`,
-          detailLine,
-          "{{additional_notes}}",
-        ]) +
-          legalHtml +
-          mailButton("{{approval_link}}", "Talebi İncele ve Onayla") +
-          KVKK_HTML,
+          "<strong>{{employee_name}}</strong> ({{department_name}}) tarafından oluşturulan talep onayınıza sunulmuştur.",
+        ]) + summaryHtml + legalHtml + mailButton("{{approval_link}}", "Talebi İncele ve Onayla") + KVKK_HTML,
         accent
       ),
     },
@@ -96,28 +103,24 @@ Onaylamak veya reddetmek için:
       label: "Talebiniz alındı",
       stage: "Talep kaydı",
       recipient: "Talep sahibi",
-      description: `Talep sisteme kaydedildiğinde çalışana onay bilgisi.`,
+      description: `Talep sisteme kaydedildiğinde çalışana resmi onay bilgisi.`,
       variables: vars,
-      subject: `[${moduleLabel}] Talebiniz Alındı — {{reference_no}}`,
+      subject: `[${moduleLabel}] Talebiniz Kayda Alındı — Ref: {{reference_no}}`,
       body: `Sayın {{employee_name}},
 
-${entityShort} talebiniz {{date}} tarihinde sisteme kaydedilmiştir.
+${entityShort} talebiniz {{date}} tarihinde {{company_name}} İK sistemine kaydedilmiştir.
 
-Referans: {{reference_no}}
-${detailLine}
+${summaryPlain}
 
-Talebiniz onay sürecine alınmıştır. Sonuç e-posta ile bildirilecektir.
+Talebiniz birim yöneticinizin onayına iletilmiştir. Süreç tamamlandığında sonuç tarafınıza e-posta ile bildirilecektir. Güncel durumu {{portal_url}} adresinden takip edebilirsiniz.
 
-{{portal_url}} üzerinden durumu takip edebilirsiniz.${KVKK_PLAIN}`,
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
-        "Talebiniz Alındı",
+        "Talebiniz Kayda Alındı",
         htmlBlock([
           "Sayın <strong>{{employee_name}}</strong>,",
-          "Talebiniz sisteme kaydedilmiştir.",
-          `Referans: <strong>{{reference_no}}</strong>`,
-          detailLine,
-          "Onay süreci tamamlandığında bilgilendirileceksiniz.",
-        ]) + mailButton("{{portal_url}}", "Portaldan Takip Et") + KVKK_HTML,
+          "Talebiniz başarıyla kaydedilmiş ve onay sürecine alınmıştır.",
+        ]) + summaryHtml + mailButton("{{portal_url}}", "Portaldan Durumu Görüntüle") + KVKK_HTML,
         accent
       ),
     },
@@ -127,27 +130,25 @@ Talebiniz onay sürecine alınmıştır. Sonuç e-posta ile bildirilecektir.
       label: "Talep onaylandı",
       stage: "Onay tamamlandı",
       recipient: "Talep sahibi",
-      description: `Tüm onay adımları tamamlandığında çalışana gönderilir.`,
+      description: `Tüm onay adımları tamamlandığında çalışana resmi onay yazısı.`,
       variables: vars,
-      subject: `[${moduleLabel}] Talebiniz Onaylandı — {{reference_no}}`,
+      subject: `[${moduleLabel}] Talebiniz Onaylandı — Ref: {{reference_no}}`,
       body: `Sayın {{employee_name}},
 
-{{reference_no}} referanslı ${entityShort} talebiniz {{date}} tarihinde onaylanmıştır.
+{{reference_no}} referans numaralı ${entityShort} talebiniz {{date}} tarihinde yetkili onaylayıcılar tarafından ONAYLANMIŞTIR.
 
-${detailLine}
-
+${summaryPlain}
 Onaylayan: {{approver_name}}
 
-İşlemin uygulanması için gerekli adımlar ilgili birim tarafından yürütülecektir.${legal}${KVKK_PLAIN}`,
+${legalNote || "Onaylanan talep ilgili birimler nezdinde uygulanmak üzere işleme alınacaktır."}
+
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
         "Talep Onaylandı",
         htmlBlock([
           "Sayın <strong>{{employee_name}}</strong>,",
-          "Talebiniz <strong>onaylanmıştır</strong>.",
-          `Referans: <strong>{{reference_no}}</strong>`,
-          detailLine,
-          "Onaylayan: <strong>{{approver_name}}</strong>",
-        ]) + legalHtml + KVKK_HTML,
+          "Talebiniz <strong style=\"color:#059669;\">onaylanmıştır</strong>.",
+        ]) + summaryHtml + htmlBlock(["Onaylayan: <strong>{{approver_name}}</strong>"]) + legalHtml + KVKK_HTML,
         "#059669"
       ),
     },
@@ -157,25 +158,25 @@ Onaylayan: {{approver_name}}
       label: "Talep reddedildi",
       stage: "Red",
       recipient: "Talep sahibi",
-      description: `Onaylayıcı talebi reddettiğinde çalışana gider.`,
+      description: `Onaylayıcı talebi reddettiğinde gerekçeli resmi bildirim.`,
       variables: vars,
-      subject: `[${moduleLabel}] Talebiniz Reddedildi — {{reference_no}}`,
+      subject: `[${moduleLabel}] Talebiniz Reddedildi — Ref: {{reference_no}}`,
       body: `Sayın {{employee_name}},
 
-{{reference_no}} referanslı ${entityShort} talebiniz reddedilmiştir.
+{{reference_no}} referans numaralı ${entityShort} talebiniz {{date}} tarihinde değerlendirilmiş olup uygun bulunmamıştır.
 
-Red gerekçesi: {{rejection_reason}}
+RED GEREKÇESİ
+─────────────
+{{rejection_reason}}
 
-Sorularınız için birim yöneticiniz veya İK ile iletişime geçebilirsiniz.${KVKK_PLAIN}`,
+Gerekçe hakkında birim yöneticiniz veya İK departmanımızdan ({{hr_email}}) ek bilgi alabilirsiniz. Yeni bir talep oluşturmanız mümkündür.
+
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
         "Talep Reddedildi",
-        htmlBlock([
-          "Sayın <strong>{{employee_name}}</strong>,",
-          "Talebiniz reddedilmiştir.",
-          `Referans: <strong>{{reference_no}}</strong>`,
-        ]) +
-          mailNotice("<strong>Red gerekçesi:</strong> {{rejection_reason}}", "warn") +
-          KVKK_HTML,
+        htmlBlock(["Sayın <strong>{{employee_name}}</strong>,", "Talebiniz reddedilmiştir."]) +
+          mailNotice("<strong>Red gerekçesi:</strong><br>{{rejection_reason}}", "warn") +
+          summaryHtml + KVKK_HTML,
         "#dc2626"
       ),
     },
@@ -185,22 +186,23 @@ Sorularınız için birim yöneticiniz veya İK ile iletişime geçebilirsiniz.$
       label: "Talep iptal edildi",
       stage: "İptal",
       recipient: "Talep sahibi ve bekleyen onaylayıcılar",
-      description: `Talep iptal edildiğinde ilgili taraflara bilgilendirme.`,
+      description: `Talep iptal edildiğinde tüm ilgili taraflara resmi iptal bildirimi.`,
       variables: vars,
-      subject: `[${moduleLabel}] Talep İptal Edildi — {{reference_no}}`,
-      body: `Sayın ilgili,
+      subject: `[${moduleLabel}] Talep İptal Edildi — Ref: {{reference_no}}`,
+      body: `Sayın İlgili,
 
-{{reference_no}} referanslı ${entityShort} talebi iptal edilmiştir.
+{{reference_no}} referans numaralı ${entityShort} talebi {{date}} tarihinde iptal edilmiştir.
 
-İptal gerekçesi: {{cancellation_reason}}
+İPTAL GEREKÇESİ
+───────────────
+{{cancellation_reason}}
 
-Bu talep için bekleyen onay işlemleri geçersiz sayılmıştır.${KVKK_PLAIN}`,
+Bu talebe ilişkin bekleyen onay adımları geçersiz sayılmıştır. Ek bilgi için {{hr_email}}.
+
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
         "Talep İptal Edildi",
-        htmlBlock([
-          `<strong>{{reference_no}}</strong> referanslı talep iptal edilmiştir.`,
-        ]) +
-          mailNotice("<strong>İptal gerekçesi:</strong> {{cancellation_reason}}", "warn") +
+        mailNotice("<strong>{{reference_no}}</strong> referanslı talep iptal edilmiştir.<br><strong>Gerekçe:</strong> {{cancellation_reason}}", "warn") +
           KVKK_HTML,
         "#64748b"
       ),
@@ -211,29 +213,24 @@ Bu talep için bekleyen onay işlemleri geçersiz sayılmıştır.${KVKK_PLAIN}`
       label: "Onay hatırlatması",
       stage: "Bekleyen onay",
       recipient: "Onaylayıcı",
-      description: `Belirli süre yanıtsız kalan talepler için hatırlatma.`,
+      description: `SLA aşımına yaklaşan talepler için resmi hatırlatma.`,
       variables: vars,
-      subject: `[${moduleLabel}] Hatırlatma: Onay Bekleyen Talep — {{reference_no}}`,
+      subject: `[${moduleLabel}] Hatırlatma — Onay Bekleyen Talep Ref: {{reference_no}}`,
       body: `Sayın {{manager_name}},
 
-{{reference_no}} referanslı ${entityShort} talebi hâlâ onayınızı beklemektedir.
+${summaryPlain}
 
-Talep sahibi: {{employee_name}}
-${detailLine}
+Yukarıda özetlenen talep onayınızı beklemektedir. Operasyonel süreklilik ve İş Kanunu kapsamındaki yanıt süreleri açısından en kısa sürede değerlendirmenizi rica ederiz.
 
-Lütfen en kısa sürede işlem yapınız:
 {{approval_link}}
 
-İş Kanunu ve şirket prosedürleri gereği onay sürelerinin aşılması operasyonel risk oluşturabilir.${KVKK_PLAIN}`,
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
         "Onay Hatırlatması",
         htmlBlock([
           "Sayın <strong>{{manager_name}}</strong>,",
-          "Bekleyen bir onay talebiniz bulunmaktadır.",
-          `Referans: <strong>{{reference_no}}</strong> · Talep sahibi: <strong>{{employee_name}}</strong>`,
-        ]) +
-          mailButton("{{approval_link}}", "Şimdi İncele") +
-          KVKK_HTML,
+          "Onayınızı bekleyen acil bir talep bulunmaktadır.",
+        ]) + summaryHtml + mailButton("{{approval_link}}", "Şimdi Değerlendir") + KVKK_HTML,
         "#d97706"
       ),
     },
@@ -243,26 +240,21 @@ Lütfen en kısa sürede işlem yapınız:
       label: "İK bilgilendirme",
       stage: "İK kaydı",
       recipient: "İnsan Kaynakları",
-      description: `Onaylanan veya kritik talepler İK'ya bildirilir.`,
+      description: `Onaylanan veya kritik talepler İK'ya resmi kayıt bildirimi.`,
       variables: vars,
-      subject: `[${moduleLabel}] İK Bilgilendirme — {{reference_no}}`,
+      subject: `[${moduleLabel}] İK Kayıt Bildirimi — Ref: {{reference_no}} | {{employee_name}}`,
       body: `İnsan Kaynakları Ekibi,
 
-{{employee_name}} ({{department_name}}) için ${entityShort} kaydı güncellenmiştir.
+${summaryPlain}
 
-Referans: {{reference_no}}
 Durum: Onaylandı / İşlem gerektiriyor
-${detailLine}
 
-Personel dosyası ve bordro/operasyon süreçlerinin kontrol edilmesi önerilir.${legal}${KVKK_PLAIN}`,
+Personel özlük dosyası, bordro ve operasyon süreçlerinin kontrol edilmesi önerilir.${legal}
+
+${corporateSignoff()}${KVKK_PLAIN}`,
       bodyHtml: wrapMailHtml(
-        "İK Bilgilendirme",
-        htmlBlock([
-          "<strong>{{employee_name}}</strong> · {{department_name}}",
-          `Referans: <strong>{{reference_no}}</strong>`,
-          detailLine,
-          "Personel dosyası ve operasyon süreçlerinin kontrol edilmesi önerilir.",
-        ]) + legalHtml + KVKK_HTML,
+        "İK Kayıt Bildirimi",
+        summaryHtml + legalHtml + KVKK_HTML,
         "#6366f1"
       ),
     },
@@ -271,19 +263,21 @@ Personel dosyası ve bordro/operasyon süreçlerinin kontrol edilmesi önerilir.
 
 export function buildSimpleTemplates(
   module: string,
-  moduleLabel: string,
+  _moduleLabel: string,
   templates: Omit<MailCatalogEntry, "module">[]
 ): MailCatalogEntry[] {
   return templates.map((t) => ({
     ...t,
     module,
     variables: uniqueVars(t.variables),
-    body: t.body + KVKK_PLAIN,
-    bodyHtml: t.bodyHtml.replace(
-      /<tr><td style="background:#f8fafc/,
-      `<tr><td style="padding:0 32px 16px">${KVKK_HTML}</td></tr><tr><td style="background:#f8fafc`
-    ),
+    body: t.body.includes("KVKK") ? t.body : t.body + `\n\n${corporateSignoff()}${KVKK_PLAIN}`,
+    bodyHtml: t.bodyHtml.includes("KVKK")
+      ? t.bodyHtml
+      : t.bodyHtml.replace(
+          /<tr><td style="background:#f8fafc/,
+          `<tr><td style="padding:0 32px 16px">${KVKK_HTML}</td></tr><tr><td style="background:#f8fafc`
+        ),
   }));
 }
 
-export { htmlBlock, KVKK_PLAIN, KVKK_HTML, uniqueVars };
+export { htmlBlock, KVKK_HTML, uniqueVars };
