@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
 import {
   Mail, Save, Loader2, RotateCcw, Send, Eye, FileText, Code,
@@ -25,6 +26,7 @@ type MailModule = {
   label: string;
   description: string;
   accent: string;
+  templateCount?: number;
 };
 
 type TriggerInfo = {
@@ -52,6 +54,14 @@ type MailTemplateRow = {
 };
 
 type AutomationPolicy = "AUTO" | "MANUAL" | "CUSTOM";
+
+function normalizeTemplateRow(t: MailTemplateRow): MailTemplateRow {
+  return {
+    ...t,
+    bodyHtml: t.bodyHtml ?? "",
+    variables: Array.isArray(t.variables) ? t.variables : [],
+  };
+}
 
 function isReminderType(type: string) {
   return type === "REMINDER" || type.endsWith("_REMINDER") || type === "MISSING_FORM" || type === "MISSING_DOCUMENT" || type === "DOCUMENT_EXPIRY";
@@ -104,6 +114,7 @@ export default function MailTemplateStudio({
   const [triggerSaving, setTriggerSaving] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<AutomationProfile[]>([]);
   const [profileApplying, setProfileApplying] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const effectiveTenantId = studioScope
     ? studioScope.effectiveTenantId
@@ -119,6 +130,16 @@ export default function MailTemplateStudio({
   const canEditTriggers = isSystemScope || automationPolicy === "CUSTOM";
   const [sendRealSmtp, setSendRealSmtp] = useState(false);
   const [testSending, setTestSending] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const openTemplate = useCallback((t: MailTemplateRow, tab: "plain" | "html" | "preview" = "preview") => {
+    setActive(normalizeTemplateRow(t));
+    setEditTab(tab);
+  }, []);
 
   const moduleDef = modules.find((m) => m.id === selectedModule);
   const tenantQuery = effectiveTenantId ? `&tenantId=${effectiveTenantId}` : "";
@@ -177,15 +198,30 @@ export default function MailTemplateStudio({
   const load = useCallback(async () => {
     if (!effectiveTenantId || !selectedModule) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const [tRes, sRes] = await Promise.all([
-        fetch(`/api/mail-studio/templates?${moduleQuery}`),
+        fetch(
+          `/api/mail-studio/templates?${moduleQuery}&includeTriggers=${section === "automation" ? "true" : "false"}`
+        ),
         fetch(`/api/mail-studio/settings?tenantId=${effectiveTenantId}`),
       ]);
       if (tRes.ok) {
         const d = await tRes.json();
-        setTemplates(d.templates ?? []);
+        const rows = (d.templates ?? []).map((row: MailTemplateRow) => normalizeTemplateRow(row));
+        setTemplates(rows);
         if (d.automationPolicy) setAutomationPolicy(d.automationPolicy);
+        if (rows.length === 0) {
+          setLoadError("API boş liste döndürdü.");
+        } else if (d.degraded) {
+          setLoadError("Veritabanına bağlanılamadı; katalog şablonları gösteriliyor.");
+        }
+      } else {
+        const err = await tRes.json().catch(() => ({}));
+        const msg = err.error || `Şablonlar yüklenemedi (HTTP ${tRes.status})`;
+        setLoadError(msg);
+        toast.error(msg);
+        setTemplates([]);
       }
       if (sRes.ok) {
         const d = await sRes.json();
@@ -201,11 +237,13 @@ export default function MailTemplateStudio({
       }
     } catch (e) {
       console.error(e);
-      toast.error("Veriler yüklenemedi");
+      const msg = "Veriler yüklenemedi";
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [effectiveTenantId, moduleQuery, selectedModule]);
+  }, [effectiveTenantId, moduleQuery, selectedModule, section]);
 
   useEffect(() => {
     load();
@@ -487,7 +525,13 @@ export default function MailTemplateStudio({
             <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-slate-600">
               <ChevronRight className="w-4 h-4 text-indigo-500" />
               <span>{moduleDef.description}</span>
-              <span className="ml-auto text-xs text-slate-400">{templates.length} şablon</span>
+              <span className="ml-auto text-xs text-slate-400">
+                {loading
+                  ? "yükleniyor…"
+                  : templates.length > 0
+                    ? `${templates.length} şablon`
+                    : `${moduleDef.templateCount ?? 0} şablon (liste boş)`}
+              </span>
             </div>
           )}
         </>
@@ -570,14 +614,14 @@ export default function MailTemplateStudio({
                   key={t.type}
                   t={t}
                   showTriggers
-                  showEdit={false}
+                  showEdit
                   canEditTriggers={canEditTriggers}
                   isSystemScope={isSystemScope}
                   automationPolicy={automationPolicy}
                   triggerSaving={triggerSaving}
                   effectiveTenantId={effectiveTenantId}
                   onSaveTrigger={saveTrigger}
-                  onEdit={() => { setActive({ ...t }); setEditTab("plain"); }}
+                  onEdit={() => openTemplate(t, "preview")}
                   onReset={() => resetTemplate(t.type)}
                 />
               ))}
@@ -602,6 +646,24 @@ export default function MailTemplateStudio({
             <div className="flex justify-center py-12">
               <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
             </div>
+          ) : templates.length === 0 ? (
+            <div className="bg-slate-50 border border-slate-200 border-dashed rounded-xl p-10 text-center space-y-3">
+              <p className="text-sm font-bold text-slate-700">Şablon listesi yüklenemedi</p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                {loadError ||
+                  `Katalogda ${moduleDef?.templateCount ?? 0} şablon tanımlı ancak liste boş. Yeniden deneyin veya sunucu loglarına bakın.`}
+              </p>
+              <p className="text-[11px] text-slate-400 font-mono break-all">
+                GET /api/mail-studio/templates?{moduleQuery}
+              </p>
+              <button
+                type="button"
+                onClick={() => load()}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold"
+              >
+                Yeniden dene
+              </button>
+            </div>
           ) : (
             <div className="grid gap-3">
               {templates.map((t) => (
@@ -616,7 +678,7 @@ export default function MailTemplateStudio({
                   triggerSaving={triggerSaving}
                   effectiveTenantId={effectiveTenantId}
                   onSaveTrigger={saveTrigger}
-                  onEdit={() => { setActive({ ...t }); setEditTab("preview"); }}
+                  onEdit={() => openTemplate(t, "preview")}
                   onReset={() => resetTemplate(t.type)}
                 />
               ))}
@@ -625,12 +687,22 @@ export default function MailTemplateStudio({
         </div>
       )}
 
-      {active && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
+      {mounted &&
+        active &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+            onClick={() => setActive(null)}
+          >
+            <div
+              className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+            >
             <div className="sticky top-0 bg-white border-b border-slate-100 p-5 flex justify-between items-start z-10">
               <div>
-                <h3 className="font-bold text-slate-800">{active.label}</h3>
+                <h3 id="mail-template-editor-title" className="font-bold text-slate-800">{active.label}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">{active.description}</p>
               </div>
               <button onClick={() => setActive(null)} className="text-slate-400 hover:text-slate-600 text-sm">Kapat</button>
@@ -747,9 +819,10 @@ export default function MailTemplateStudio({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -898,7 +971,25 @@ function TemplateRow({
   onReset: () => void;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-100 p-4 hover:border-indigo-200 transition-all">
+    <div
+      className={clsx(
+        "bg-white rounded-xl border border-slate-100 p-4 transition-all",
+        showEdit && "cursor-pointer hover:border-indigo-300 hover:shadow-sm"
+      )}
+      role={showEdit ? "button" : undefined}
+      tabIndex={showEdit ? 0 : undefined}
+      onClick={showEdit ? onEdit : undefined}
+      onKeyDown={
+        showEdit
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onEdit();
+              }
+            }
+          : undefined
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -909,7 +1000,10 @@ function TemplateRow({
           <p className="text-xs text-slate-400 mt-1 line-clamp-1">{t.subject}</p>
 
           {showTriggers && t.trigger && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
+            <div
+              className="mt-3 flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100"
+              onClick={(e) => e.stopPropagation()}
+            >
               <label className={clsx("flex items-center gap-2 text-xs", !canEditTriggers && "opacity-60")}>
                 <input
                   type="checkbox"
@@ -979,14 +1073,22 @@ function TemplateRow({
         {showEdit && (
           <div className="flex gap-2">
             <button
-              onClick={onEdit}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
               className="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100"
             >
               Düzenle / Önizle
             </button>
             {t.isCustomized && effectiveTenantId !== SYSTEM_TENANT_ID && (
               <button
-                onClick={onReset}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReset();
+                }}
                 title="Sistem varsayılanını kullan"
                 className="p-1.5 text-slate-400 hover:text-rose-600"
               >

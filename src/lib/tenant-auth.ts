@@ -39,7 +39,7 @@ export function resolveScopedTenantId(
     const tid =
       requestedTenantId && !isAllTenantsFilter(requestedTenantId)
         ? requestedTenantId
-        : session.user.tenantId;
+        : session.user.tenantId ?? "SYSTEM";
     if (!tid) {
       return { ok: false, status: 400, error: "Tenant ID gerekli" };
     }

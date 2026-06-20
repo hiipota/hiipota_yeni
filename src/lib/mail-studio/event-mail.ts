@@ -718,3 +718,118 @@ export async function notifyExamResultToHr(
     referenceId: opts.resultId,
   });
 }
+
+const EXAM_KVKK_CC = "hiipota@gmail.com";
+
+export async function notifyExamKvkkConsent(
+  tenantId: string,
+  recipientEmail: string,
+  opts: {
+    companyName: string;
+    candidateName: string;
+    candidateEmail: string;
+    examTitle: string;
+    linkId: string;
+    ipAddress: string;
+    deviceInfo: import("@/lib/mail-studio/exam-kvkk-mail").ExamKvkkDeviceInfo;
+  }
+) {
+  const { buildExamKvkkConsentBody } = await import("@/lib/mail-studio/exam-kvkk-mail");
+  const consentDate = new Date().toLocaleString("tr-TR");
+  const kvkkBody = buildExamKvkkConsentBody({
+    companyName: opts.companyName,
+    candidateName: opts.candidateName,
+    candidateEmail: opts.candidateEmail,
+    examTitle: opts.examTitle,
+    ipAddress: opts.ipAddress,
+    consentDate,
+    deviceInfo: opts.deviceInfo,
+  });
+
+  const vars = {
+    ...buildApprovalMailVars({
+      companyName: opts.companyName,
+      employee: {
+        firstName: opts.candidateName.split(" ")[0] || "",
+        lastName: opts.candidateName.split(" ").slice(1).join(" ") || "",
+        email: recipientEmail,
+      },
+      referenceNo: opts.linkId.slice(-8).toUpperCase(),
+      details: opts.examTitle,
+      portalPath: `/exam/start/${opts.linkId}`,
+    }),
+    exam_name: opts.examTitle,
+    candidate_name: opts.candidateName,
+    candidate_email: opts.candidateEmail,
+    consent_date: consentDate,
+    ip_address: opts.ipAddress,
+    kvkk_consent_body: kvkkBody,
+  };
+
+  const { sendModuleNotification } = await import("@/lib/mail-studio/module-mail");
+  await sendModuleNotification("exams", tenantId, "EXAM_KVKK_CONSENT", recipientEmail, vars, {
+    forceRealSend: true,
+    bypassAutomation: true,
+    referenceId: opts.linkId,
+    cc: EXAM_KVKK_CC,
+  });
+}
+
+export async function notifyEmployeeCapacityWarning(
+  tenantId: string,
+  recipientEmail: string,
+  opts: {
+    currentCount: number;
+    maxEmployees: number;
+    usagePercent: number;
+    warningLimit: number;
+  }
+) {
+  const companyName = await getCompanyName(tenantId);
+  const vars = {
+    ...buildApprovalMailVars({
+      companyName,
+      employee: { firstName: "", lastName: "", email: recipientEmail },
+      referenceNo: "CAP-" + Math.round(opts.usagePercent),
+      details: `Doluluk %${Math.round(opts.usagePercent)}`,
+      portalPath: "/panel/employees",
+    }),
+    current_count: String(opts.currentCount),
+    max_capacity: String(opts.maxEmployees),
+    usage_percent: String(Math.round(opts.usagePercent)),
+    warning_limit: String(opts.warningLimit),
+  };
+  fireModuleMail("employees", tenantId, "CAPACITY_WARNING", recipientEmail, vars);
+}
+
+export async function notifyTrainingNeedsReminder(
+  tenantId: string,
+  recipientEmail: string,
+  opts: {
+    employeeName: string;
+    periodName: string;
+    periodId: string;
+    endDate?: string;
+  }
+) {
+  const companyName = await getCompanyName(tenantId);
+  const vars = buildApprovalMailVars({
+    companyName,
+    employee: {
+      firstName: opts.employeeName.split(" ")[0] || "",
+      lastName: opts.employeeName.split(" ").slice(1).join(" ") || "",
+      email: recipientEmail,
+    },
+    referenceNo: opts.periodId.slice(-8).toUpperCase(),
+    details: opts.periodName,
+    portalPath: "/panel/training-needs",
+    extra: {
+      training_name: opts.periodName,
+      training_date: opts.endDate || "",
+      training_provider: companyName,
+    },
+  });
+  fireModuleMail("training_needs", tenantId, "REMINDER", recipientEmail, vars, {
+    referenceId: opts.periodId,
+  });
+}

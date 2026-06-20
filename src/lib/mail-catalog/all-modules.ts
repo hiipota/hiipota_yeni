@@ -467,6 +467,34 @@ Lütfen yenileme için İK ile iletişime geçiniz.`,
 4857 sayılı İş Kanunu kapsamında yazılı bildirim yapılmaktadır.`,
       bodyHtml: wrapMailHtml("Sözleşme Yenileme", htmlBlock(["Sözleşme bitiş: <strong>{{contract_end_date}}</strong>", "{{renewal_terms}}"]) + mailNotice("İş Kanunu md. 17/21 kapsamında bildirim sürelerine dikkat ediniz.", "warn") + KVKK_HTML, "#2563eb"),
     },
+    {
+      type: "CAPACITY_WARNING",
+      label: "Personel kapasite uyarısı",
+      stage: "Lisans",
+      recipient: "Şirket yöneticisi",
+      description: "Personel doluluk oranı uyarı limitine ulaştığında.",
+      variables: ["current_count", "max_capacity", "usage_percent", "warning_limit"],
+      subject: "Personel Kapasite Uyarısı — %{{usage_percent}} Doluluk",
+      body: `Sayın ilgili,
+
+{{company_name}} şirketi için personel doluluk oranı belirlenen uyarı limitine ulaşmıştır veya aşılmıştır.
+
+Mevcut personel: {{current_count}}
+Maksimum kapasite: {{max_capacity}}
+Doluluk oranı: %{{usage_percent}}
+Uyarı limiti: %{{warning_limit}}
+
+Yeni personel ekleyebilmek için lisans limitlerinizi artırmanız gerekebilir.`,
+      bodyHtml: wrapMailHtml(
+        "Kapasite Uyarısı",
+        htmlBlock([
+          "<strong>{{company_name}}</strong> için personel doluluk oranı uyarı limitine ulaştı.",
+          "Mevcut: <strong>{{current_count}}</strong> · Kapasite: <strong>{{max_capacity}}</strong>",
+          "Doluluk: <strong>%{{usage_percent}}</strong> · Limit: <strong>%{{warning_limit}}</strong>",
+        ]) + mailNotice("Lisans limitlerinizi kontrol edin ve gerekirse Sistem Yöneticinizle iletişime geçin.", "warn") + KVKK_HTML,
+        "#e11d48"
+      ),
+    },
   ]);
 }
 
@@ -637,6 +665,37 @@ Aksiyon maddeleri:
   ]);
 }
 
+function examsKvkkTemplates(): MailCatalogEntry[] {
+  return buildSimpleTemplates("exams", "Sınav", [
+    {
+      type: "EXAM_KVKK_CONSENT",
+      label: "Sınav KVKK onay bildirimi",
+      stage: "KVKK",
+      recipient: "Aday",
+      description: "Sınav başlangıcında KVKK onayı, cihaz bilgisi ve aydınlatma metni kaydı.",
+      variables: [
+        "exam_name",
+        "candidate_name",
+        "candidate_email",
+        "consent_date",
+        "ip_address",
+        "kvkk_consent_body",
+      ],
+      subject: "{{company_name}} — Sınav Girişi ve KVKK Onay Bildirimi",
+      body: `Sayın {{candidate_name}},
+
+{{exam_name}} sınavına başlamadan önce KVKK aydınlatma metnini onayladınız.
+
+Onay tarihi: {{consent_date}}
+IP: {{ip_address}}
+E-posta: {{candidate_email}}
+
+Bu e-posta yasal kayıt amacıyla gönderilmiştir. Sorularınız için hiipota@gmail.com`,
+      bodyHtml: wrapMailHtml("Sınav Katılımı ve KVKK Onay", "{{kvkk_consent_body}}" + KVKK_HTML, "#4f46e5"),
+    },
+  ]);
+}
+
 function cmaTemplates(): MailCatalogEntry[] {
   return buildSimpleTemplates("cma", "CMA", [
     {
@@ -671,6 +730,7 @@ export const ALL_MODULE_MAIL_CATALOG: MailCatalogEntry[] = [
   ...onboardingTemplates(),
   ...authTemplates(),
   ...meetingsTemplates(),
+  ...examsKvkkTemplates(),
   ...cmaTemplates(),
 ];
 

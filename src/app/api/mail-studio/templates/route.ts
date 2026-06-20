@@ -43,25 +43,39 @@ export async function GET(req: NextRequest) {
 
     if (!scope.ok) return NextResponse.json({ error: scope.error }, { status: scope.status });
 
-    await ensureSystemMailTemplates(module);
-    await ensureSystemTriggerRules(module);
+    try {
+      await ensureSystemMailTemplates(module);
+      await ensureSystemTriggerRules(module);
+    } catch (seedErr) {
+      console.error("[mail-studio/templates] seed warning:", seedErr);
+    }
+
     const templates = await listMailTemplatesForTenant(module, scope.tenantId);
     const mailSettings =
       scope.tenantId === SYSTEM_MAIL_TENANT_ID
         ? { automationPolicy: "CUSTOM" }
         : await getTenantMailSettings(scope.tenantId);
 
-    const withTriggers = await Promise.all(
-      templates.map(async (t) => ({
-        ...t,
-        trigger: await resolveTriggerRule(
-          module,
-          scope.tenantId,
-          t.type,
-          mailSettings.automationPolicy as "AUTO" | "MANUAL" | "CUSTOM"
-        ),
-      }))
-    );
+    const includeTriggers = url.searchParams.get("includeTriggers") !== "false";
+
+    const withTriggers = includeTriggers
+      ? await Promise.all(
+          templates.map(async (t) => {
+            try {
+              const trigger = await resolveTriggerRule(
+                module,
+                scope.tenantId,
+                t.type,
+                mailSettings.automationPolicy as "AUTO" | "MANUAL" | "CUSTOM"
+              );
+              return { ...t, trigger };
+            } catch (triggerErr) {
+              console.error("[mail-studio/templates] trigger resolve:", t.type, triggerErr);
+              return { ...t };
+            }
+          })
+        )
+      : templates;
 
     return NextResponse.json({
       module,
@@ -71,7 +85,25 @@ export async function GET(req: NextRequest) {
       isSystemScope: scope.tenantId === SYSTEM_MAIL_TENANT_ID,
     });
   } catch (error) {
-    console.error(error);
+    console.error("[mail-studio/templates]", error);
+    const module = getModule(req);
+    if (module && getMailModuleDef(module)) {
+      try {
+        const templates = await listMailTemplatesForTenant(module, SYSTEM_MAIL_TENANT_ID);
+        if (templates.length) {
+          return NextResponse.json({
+            module,
+            templates,
+            automationPolicy: "AUTO",
+            tenantId: SYSTEM_MAIL_TENANT_ID,
+            isSystemScope: true,
+            degraded: true,
+          });
+        }
+      } catch {
+        /* fall through */
+      }
+    }
     return NextResponse.json({ error: "Sunucu hatası" }, { status: 500 });
   }
 }

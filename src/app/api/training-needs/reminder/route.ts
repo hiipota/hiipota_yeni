@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { notifyTrainingNeedsReminder } from "@/lib/mail-studio/event-mail";
 
 export async function POST(request: Request) {
   try {
@@ -62,17 +63,13 @@ export async function POST(request: Request) {
         }
       });
 
-      // Mail Queue
+      // Mail Stüdyosu
       if (emp.email) {
-        await prisma.emailQueue.create({
-          data: {
-            tenantId: period.tenantId,
-            userId: emp.userId,
-            to: emp.email,
-            subject: "Eğitim İhtiyaç Analizi Hatırlatması",
-            body: `Merhaba ${emp.firstName} ${emp.lastName},\n\nHenüz Eğitim İhtiyaç Analizi formunu tamamlamadığınız görülmektedir.\n\nKatılımınız şirketimizin gelişim ve eğitim planlamaları açısından önemlidir.\n\nLütfen en kısa sürede formunuzu doldurarak gönderiniz.\n\nTeşekkür ederiz.`,
-            status: "PENDING"
-          }
+        void notifyTrainingNeedsReminder(period.tenantId, emp.email, {
+          employeeName: `${emp.firstName} ${emp.lastName}`.trim(),
+          periodName: period.name,
+          periodId: period.id,
+          endDate: period.endDate?.toLocaleDateString("tr-TR"),
         });
         sentCount++;
       }

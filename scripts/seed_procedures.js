@@ -1,3 +1,4 @@
+ï»¿const crypto = require('crypto');
 
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
@@ -18,240 +19,240 @@ async function main() {
   // Define Tenants with their configurations
   const seedData = [
     {
-      tenantId: "cmp2prmkk0000czmqnb8rjosq",
-      name: "Teknopark A.Þ.",
-      authorId: "cmp2pv1wo0001fz7eqb4h04ut", // sibel.dogan@teknopark.com
+      tenantId: "cmome3lpy0000mww1hv24hi5u",
+      name: "Teknopark A.Åž.",
+      authorId: "cmofk7llw00009p25x43lw2zk", // sibel.dogan@teknopark.com
       categories: [
-        { name: "Bilgi Güvenliði", slug: "bilgi-gvenlii" },
-        { name: "Finans & Satýn Alma", slug: "finans--satn-alma" },
+        { name: "Bilgi GÃ¼venliÄŸi", slug: "bilgi-gvenlii" },
+        { name: "Finans & SatÄ±n Alma", slug: "finans--satn-alma" },
         { name: "Genel Operasyon", slug: "genel-operasyon" },
-        { name: "Ýnsan Kaynaklarý", slug: "insan-kaynaklar" },
-        { name: "Yazýlým Ar-Ge", slug: "yazlm-ar-ge" },
+        { name: "Ä°nsan KaynaklarÄ±", slug: "insan-kaynaklar" },
+        { name: "YazÄ±lÄ±m Ar-Ge", slug: "yazlm-ar-ge" },
         { name: "KVKK", slug: "kvkk" }
       ],
       procedures: [
         {
-          title: "Temiz Masa ve Temiz Ekran Politikasý",
+          title: "Temiz Masa ve Temiz Ekran PolitikasÄ±",
           categorySlug: "bilgi-gvenlii",
-          content: "Bilgi güvenliðini korumak amacýyla çalýþma masalarý ve ekranlar kilitli tutulmalýdýr. Çalýþma alaný terk edilirken bilgisayar ekraný kilitlenmeli, masada þifre veya gizli bilgi içeren belgeler býrakýlmamalýdýr.",
+          content: "Bilgi gÃ¼venliÄŸini korumak amacÄ±yla Ã§alÄ±ÅŸma masalarÄ± ve ekranlar kilitli tutulmalÄ±dÄ±r. Ã‡alÄ±ÅŸma alanÄ± terk edilirken bilgisayar ekranÄ± kilitlenmeli, masada ÅŸifre veya gizli bilgi iÃ§eren belgeler bÄ±rakÄ±lmamalÄ±dÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Uzaktan Çalýþma ve VPN Kullaným Talimatý",
+          title: "Uzaktan Ã‡alÄ±ÅŸma ve VPN KullanÄ±m TalimatÄ±",
           categorySlug: "bilgi-gvenlii",
-          content: "Uzaktan çalýþýrken þirket aðlarýna eriþim yalnýzca resmi VPN kanalý üzerinden yapýlmalýdýr. Güvenli olmayan halka açýk Wi-Fi aðlarýndan doðrudan þirket kaynaklarýna baðlanmak yasaktýr.",
+          content: "Uzaktan Ã§alÄ±ÅŸÄ±rken ÅŸirket aÄŸlarÄ±na eriÅŸim yalnÄ±zca resmi VPN kanalÄ± Ã¼zerinden yapÄ±lmalÄ±dÄ±r. GÃ¼venli olmayan halka aÃ§Ä±k Wi-Fi aÄŸlarÄ±ndan doÄŸrudan ÅŸirket kaynaklarÄ±na baÄŸlanmak yasaktÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: { type: "DEPARTMENT", targetId: "Bilgi Teknolojileri" }
         },
         {
-          title: "Yazýlým Kod Gözden Geçirme (Code Review) Standardý",
+          title: "YazÄ±lÄ±m Kod GÃ¶zden GeÃ§irme (Code Review) StandardÄ±",
           categorySlug: "yazlm-ar-ge",
-          content: "Geliþtirilen tüm yazýlým kodlarý, ana dallara (main/master) birleþtirilmeden önce en az bir akran geliþtirici tarafýndan incelenmeli ve onaylanmalýdýr. Kalite güvencesi için bu adým zorunludur.",
+          content: "GeliÅŸtirilen tÃ¼m yazÄ±lÄ±m kodlarÄ±, ana dallara (main/master) birleÅŸtirilmeden Ã¶nce en az bir akran geliÅŸtirici tarafÄ±ndan incelenmeli ve onaylanmalÄ±dÄ±r. Kalite gÃ¼vencesi iÃ§in bu adÄ±m zorunludur.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "ROLE", targetId: "Yazýlým Geliþtirici" }
+          permission: { type: "ROLE", targetId: "YazÄ±lÄ±m GeliÅŸtirici" }
         },
         {
-          title: "Yeni Giriþimci Mentorluk Süreci ve Rol Daðýlýmý",
+          title: "Yeni GiriÅŸimci Mentorluk SÃ¼reci ve Rol DaÄŸÄ±lÄ±mÄ±",
           categorySlug: "genel-operasyon",
-          content: "Teknopark bünyesindeki kuluçka firmalarýna verilecek mentorluk desteði kapsamýnda uzmanlarýmýzýn uymasý gereken kurallar ve haftalýk raporlama þablonlarý bu belgede detaylandýrýlmýþtýr.",
+          content: "Teknopark bÃ¼nyesindeki kuluÃ§ka firmalarÄ±na verilecek mentorluk desteÄŸi kapsamÄ±nda uzmanlarÄ±mÄ±zÄ±n uymasÄ± gereken kurallar ve haftalÄ±k raporlama ÅŸablonlarÄ± bu belgede detaylandÄ±rÄ±lmÄ±ÅŸtÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Yýllýk Ýzin Talep ve Onay Akýþý",
+          title: "YÄ±llÄ±k Ä°zin Talep ve Onay AkÄ±ÅŸÄ±",
           categorySlug: "insan-kaynaklar",
-          content: "Yýllýk izin talepleri en az 5 iþ günü öncesinden portal üzerinden iletilmelidir. Birim yöneticisinin onayýnýn ardýndan ÝK departmaný izin sürecini kesinleþtirir.",
+          content: "YÄ±llÄ±k izin talepleri en az 5 iÅŸ gÃ¼nÃ¼ Ã¶ncesinden portal Ã¼zerinden iletilmelidir. Birim yÃ¶neticisinin onayÄ±nÄ±n ardÄ±ndan Ä°K departmanÄ± izin sÃ¼recini kesinleÅŸtirir.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Seyahat ve Harcýrah Yönetmeliði",
+          title: "Seyahat ve HarcÄ±rah YÃ¶netmeliÄŸi",
           categorySlug: "finans--satn-alma",
-          content: "Þirket dýþý iþ seyahatlerinde konaklama, ulaþým ve yemek harcamalarýnýn hangi limitler dahilinde faturalandýrýlacaðý ve geri ödeme talep formunun nasýl doldurulacaðý açýklanmýþtýr.",
+          content: "Åžirket dÄ±ÅŸÄ± iÅŸ seyahatlerinde konaklama, ulaÅŸÄ±m ve yemek harcamalarÄ±nÄ±n hangi limitler dahilinde faturalandÄ±rÄ±lacaÄŸÄ± ve geri Ã¶deme talep formunun nasÄ±l doldurulacaÄŸÄ± aÃ§Ä±klanmÄ±ÅŸtÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "ROLE", targetId: "Bölge Satýþ Müdürü" }
+          permission: { type: "ROLE", targetId: "BÃ¶lge SatÄ±ÅŸ MÃ¼dÃ¼rÃ¼" }
         },
         {
-          title: "Ar-Ge Teþvikleri ve Zaman Çizelgesi (Time-Sheet) Bildirimi",
+          title: "Ar-Ge TeÅŸvikleri ve Zaman Ã‡izelgesi (Time-Sheet) Bildirimi",
           categorySlug: "yazlm-ar-ge",
-          content: "5746 sayýlý kanun kapsamýndaki Ar-Ge personeli teþviklerinden yararlanmak için her ayýn son iþ gününe kadar time-sheet giriþlerinin eksiksiz yapýlmasý ve onaylanmasý gerekmektedir.",
+          content: "5746 sayÄ±lÄ± kanun kapsamÄ±ndaki Ar-Ge personeli teÅŸviklerinden yararlanmak iÃ§in her ayÄ±n son iÅŸ gÃ¼nÃ¼ne kadar time-sheet giriÅŸlerinin eksiksiz yapÄ±lmasÄ± ve onaylanmasÄ± gerekmektedir.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Ofis Ýçi Atýk Ayrýþtýrma ve Geri Dönüþüm Rehberi",
+          title: "Ofis Ä°Ã§i AtÄ±k AyrÄ±ÅŸtÄ±rma ve Geri DÃ¶nÃ¼ÅŸÃ¼m Rehberi",
           categorySlug: "genel-operasyon",
-          content: "Sürdürülebilirlik hedeflerimiz doðrultusunda ofisteki kaðýt, plastik, cam ve elektronik atýklarýn doðru kutulara atýlmasý ve çevre bilincinin yaygýnlaþtýrýlmasý esastýr.",
+          content: "SÃ¼rdÃ¼rÃ¼lebilirlik hedeflerimiz doÄŸrultusunda ofisteki kaÄŸÄ±t, plastik, cam ve elektronik atÄ±klarÄ±n doÄŸru kutulara atÄ±lmasÄ± ve Ã§evre bilincinin yaygÄ±nlaÅŸtÄ±rÄ±lmasÄ± esastÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Ziyaretçi Kabul ve Kartlý Geçiþ Sistemi Kurallarý",
+          title: "ZiyaretÃ§i Kabul ve KartlÄ± GeÃ§iÅŸ Sistemi KurallarÄ±",
           categorySlug: "genel-operasyon",
-          content: "Ofise gelen tüm ziyaretçiler resepsiyonda kayýt altýna alýnmalý ve kendilerine refakatçi kartý verilmelidir. Güvenli alanlara refakatsiz giriþ yasaktýr.",
+          content: "Ofise gelen tÃ¼m ziyaretÃ§iler resepsiyonda kayÄ±t altÄ±na alÄ±nmalÄ± ve kendilerine refakatÃ§i kartÄ± verilmelidir. GÃ¼venli alanlara refakatsiz giriÅŸ yasaktÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Kiþisel Verilerin Korunmasý (KVKK) Veri Saklama Politikasý",
+          title: "KiÅŸisel Verilerin KorunmasÄ± (KVKK) Veri Saklama PolitikasÄ±",
           categorySlug: "kvkk",
-          content: "Kullanýcý verilerinin güvenliði, imha periyotlarý ve departman bazlý veri saklama limitleri bu prosedürde belirlenmiþtir. Gizlilik derecesi yüksektir.",
+          content: "KullanÄ±cÄ± verilerinin gÃ¼venliÄŸi, imha periyotlarÄ± ve departman bazlÄ± veri saklama limitleri bu prosedÃ¼rde belirlenmiÅŸtir. Gizlilik derecesi yÃ¼ksektir.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "USER", targetId: "cmp2prmp90006czmq2o96nunb" } // Target: Melis Yýlmaz (User ID)
+          permission: { type: "USER", targetId: "cmp2prmp90006czmq2o96nunb" } // Target: Melis YÄ±lmaz (User ID)
         }
       ]
     },
     {
       tenantId: "cmp5fs5n9006f24tah4carq61",
       name: "Global Lojistik Ltd.",
-      authorId: "cmp5fs5p3006t24ta9v6dts0d", // ceyda.aslan@global-lojistik.com
+      authorId: "cmofk7llw00009p25x43lw2zk", // ceyda.aslan@global-lojistik.com
       categories: [
         { name: "Operasyon & Lojistik", slug: "operasyon-lojistik" },
-        { name: "ÝSG & Çevre", slug: "isg-cevre" },
-        { name: "ÝK & Ýdari Ýþler", slug: "ik-idari-isler" },
-        { name: "Müþteri Ýliþkileri", slug: "musteri-iliskileri" }
+        { name: "Ä°SG & Ã‡evre", slug: "isg-cevre" },
+        { name: "Ä°K & Ä°dari Ä°ÅŸler", slug: "ik-idari-isler" },
+        { name: "MÃ¼ÅŸteri Ä°liÅŸkileri", slug: "musteri-iliskileri" }
       ],
       procedures: [
         {
-          title: "Güvenli Sürüþ ve Hýz Sýnýrlarý Yönetmeliði",
+          title: "GÃ¼venli SÃ¼rÃ¼ÅŸ ve HÄ±z SÄ±nÄ±rlarÄ± YÃ¶netmeliÄŸi",
           categorySlug: "operasyon-lojistik",
-          content: "Þirket araçlarýný kullanan tüm sürücüler otoyol limitlerine uymakla yükümlüdür. Aðýr vasýtalar için maksimum hýz 80 km/s olarak sýnýrlandýrýlmýþtýr. Ýhlaller yaptýrýma tabidir.",
+          content: "Åžirket araÃ§larÄ±nÄ± kullanan tÃ¼m sÃ¼rÃ¼cÃ¼ler otoyol limitlerine uymakla yÃ¼kÃ¼mlÃ¼dÃ¼r. AÄŸÄ±r vasÄ±talar iÃ§in maksimum hÄ±z 80 km/s olarak sÄ±nÄ±rlandÄ±rÄ±lmÄ±ÅŸtÄ±r. Ä°hlaller yaptÄ±rÄ±ma tabidir.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Forklift ve Aðýr Ekipman Kullaným Talimatý",
+          title: "Forklift ve AÄŸÄ±r Ekipman KullanÄ±m TalimatÄ±",
           categorySlug: "isg-cevre",
-          content: "Depo alanýnda forklift ve benzeri aðýr iþ makineleri yalnýzca sertifikalý operatörler tarafýndan kullanýlabilir. Kullaným öncesi günlük checklist doldurulmalýdýr.",
+          content: "Depo alanÄ±nda forklift ve benzeri aÄŸÄ±r iÅŸ makineleri yalnÄ±zca sertifikalÄ± operatÃ¶rler tarafÄ±ndan kullanÄ±labilir. KullanÄ±m Ã¶ncesi gÃ¼nlÃ¼k checklist doldurulmalÄ±dÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "ROLE", targetId: "Operasyon Uzmaný" }
+          permission: { type: "ROLE", targetId: "Operasyon UzmanÄ±" }
         },
         {
-          title: "Depo Yangýn Güvenliði ve Tahliye Planý",
+          title: "Depo YangÄ±n GÃ¼venliÄŸi ve Tahliye PlanÄ±",
           categorySlug: "isg-cevre",
-          content: "Herhangi bir yangýn veya acil durumda depolarýn nasýl tahliye edileceði, acil toplanma noktalarý ve yangýn tüplerinin konumlarý bu planda açýklanmýþtýr.",
+          content: "Herhangi bir yangÄ±n veya acil durumda depolarÄ±n nasÄ±l tahliye edileceÄŸi, acil toplanma noktalarÄ± ve yangÄ±n tÃ¼plerinin konumlarÄ± bu planda aÃ§Ä±klanmÄ±ÅŸtÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Uluslararasý Taþýmacýlýkta Gümrük Beyan Süreçleri",
+          title: "UluslararasÄ± TaÅŸÄ±macÄ±lÄ±kta GÃ¼mrÃ¼k Beyan SÃ¼reÃ§leri",
           categorySlug: "operasyon-lojistik",
-          content: "Sýnýr kapýlarýndan geçiþlerde eksik evrak kalmamasý adýna çeki listesi, fatura ve gümrük beyannamesinin karþýlýklý kontrol akýþý prosedürü belirlenmiþtir.",
+          content: "SÄ±nÄ±r kapÄ±larÄ±ndan geÃ§iÅŸlerde eksik evrak kalmamasÄ± adÄ±na Ã§eki listesi, fatura ve gÃ¼mrÃ¼k beyannamesinin karÅŸÄ±lÄ±klÄ± kontrol akÄ±ÅŸÄ± prosedÃ¼rÃ¼ belirlenmiÅŸtir.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: { type: "DEPARTMENT", targetId: "Operasyon & Lojistik" }
         },
         {
-          title: "Lojistik Sevk ve Rota Optimizasyon Kýlavuzu",
+          title: "Lojistik Sevk ve Rota Optimizasyon KÄ±lavuzu",
           categorySlug: "operasyon-lojistik",
-          content: "Yakýt tasarrufu ve teslimat sürelerinin kýsaltýlmasý amacýyla planlama yazýlýmýnýn nasýl kullanýlacaðý ve alternatif rotalarýn belirlenme kriterleri anlatýlmýþtýr.",
+          content: "YakÄ±t tasarrufu ve teslimat sÃ¼relerinin kÄ±saltÄ±lmasÄ± amacÄ±yla planlama yazÄ±lÄ±mÄ±nÄ±n nasÄ±l kullanÄ±lacaÄŸÄ± ve alternatif rotalarÄ±n belirlenme kriterleri anlatÄ±lmÄ±ÅŸtÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Müþteri Þikayetleri Deðerlendirme ve Geri Dönüþ Süresi",
+          title: "MÃ¼ÅŸteri Åžikayetleri DeÄŸerlendirme ve Geri DÃ¶nÃ¼ÅŸ SÃ¼resi",
           categorySlug: "musteri-iliskileri",
-          content: "Müþterilerden gelen gecikme veya hasar bildirimlerine en geç 4 saat içinde yanýt verilmeli ve aksiyon planý müþteriye sunulmalýdýr.",
+          content: "MÃ¼ÅŸterilerden gelen gecikme veya hasar bildirimlerine en geÃ§ 4 saat iÃ§inde yanÄ±t verilmeli ve aksiyon planÄ± mÃ¼ÅŸteriye sunulmalÄ±dÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Hasarlý Ürün ve Fire Raporlama Prosedürü",
+          title: "HasarlÄ± ÃœrÃ¼n ve Fire Raporlama ProsedÃ¼rÃ¼",
           categorySlug: "operasyon-lojistik",
-          content: "Taþýma veya depolama sýrasýnda zarar gören ürünlerin fotoðraflanarak sisteme girilmesi ve sigorta sürecinin baþlatýlmasý için izlenmesi gereken adýmlardýr.",
+          content: "TaÅŸÄ±ma veya depolama sÄ±rasÄ±nda zarar gÃ¶ren Ã¼rÃ¼nlerin fotoÄŸraflanarak sisteme girilmesi ve sigorta sÃ¼recinin baÅŸlatÄ±lmasÄ± iÃ§in izlenmesi gereken adÄ±mlardÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "ROLE", targetId: "Operasyon Uzmaný" }
+          permission: { type: "ROLE", targetId: "Operasyon UzmanÄ±" }
         },
         {
-          title: "Yeni Sürücü Ýþe Uyum (Onboarding) Prosedürü",
+          title: "Yeni SÃ¼rÃ¼cÃ¼ Ä°ÅŸe Uyum (Onboarding) ProsedÃ¼rÃ¼",
           categorySlug: "ik-idari-isler",
-          content: "Ýþe yeni baþlayan lojistik personelinin alacaðý temel eðitimler, araç teslim alma kurallarý ve ilk hafta oryantasyon programýnýn detaylarý.",
+          content: "Ä°ÅŸe yeni baÅŸlayan lojistik personelinin alacaÄŸÄ± temel eÄŸitimler, araÃ§ teslim alma kurallarÄ± ve ilk hafta oryantasyon programÄ±nÄ±n detaylarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: { type: "USER", targetId: "cmp5fs5pw006z24tao1fdhwei" } // Zeynep Kara (User ID)
         },
         {
-          title: "Depo Düzeni ve 5S Metodolojisi Uygulama Rehberi",
+          title: "Depo DÃ¼zeni ve 5S Metodolojisi Uygulama Rehberi",
           categorySlug: "isg-cevre",
-          content: "Ayýkla, Düzenle, Temizle, Standartlaþtýr, Sürdür prensiplerine göre depo düzeninin korunmasý, kaza risklerini azaltmak için zorunludur.",
+          content: "AyÄ±kla, DÃ¼zenle, Temizle, StandartlaÅŸtÄ±r, SÃ¼rdÃ¼r prensiplerine gÃ¶re depo dÃ¼zeninin korunmasÄ±, kaza risklerini azaltmak iÃ§in zorunludur.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Sevkiyat Evraklarýnýn Arþivlenmesi ve KVKK Politikasý",
+          title: "Sevkiyat EvraklarÄ±nÄ±n ArÅŸivlenmesi ve KVKK PolitikasÄ±",
           categorySlug: "ik-idari-isler",
-          content: "Müþteri adresi ve iletiþim bilgileri içeren teslimat makbuzlarýnýn fiziksel ve dijital arþivlerde ne kadar süreyle saklanacaðý kurallarý.",
+          content: "MÃ¼ÅŸteri adresi ve iletiÅŸim bilgileri iÃ§eren teslimat makbuzlarÄ±nÄ±n fiziksel ve dijital arÅŸivlerde ne kadar sÃ¼reyle saklanacaÄŸÄ± kurallarÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "DEPARTMENT", targetId: "Ýnsan Kaynaklarý" }
+          permission: { type: "DEPARTMENT", targetId: "Ä°nsan KaynaklarÄ±" }
         }
       ]
     },
     {
       tenantId: "cmp5fs6kk00cu24ta5uslcny6",
-      name: "Ar-Ge Mühendislik Çözümleri",
-      authorId: "cmp5fs6n000d824taaqrfcr4n", // osman.kaya@arge-muh.com
+      name: "Ar-Ge MÃ¼hendislik Ã‡Ã¶zÃ¼mleri",
+      authorId: "cmofk7llw00009p25x43lw2zk", // osman.kaya@arge-muh.com
       categories: [
-        { name: "Mühendislik & Tasarým", slug: "muhendislik-tasarim" },
-        { name: "Fikri Mülkiyet & Patent", slug: "fikri-mulkiyet-patent" },
-        { name: "Finans & Satýn Alma", slug: "finans-satin-alma" },
-        { name: "Genel Yönetim", slug: "genel-yonetim" }
+        { name: "MÃ¼hendislik & TasarÄ±m", slug: "muhendislik-tasarim" },
+        { name: "Fikri MÃ¼lkiyet & Patent", slug: "fikri-mulkiyet-patent" },
+        { name: "Finans & SatÄ±n Alma", slug: "finans-satin-alma" },
+        { name: "Genel YÃ¶netim", slug: "genel-yonetim" }
       ],
       procedures: [
         {
-          title: "3D CAD Modelleme ve Tasarým Standartlarý",
+          title: "3D CAD Modelleme ve TasarÄ±m StandartlarÄ±",
           categorySlug: "muhendislik-tasarim",
-          content: "Tasarým dosyalarýnýn isimlendirilmesi, katman (layer) hiyerarþisi ve montaj (assembly) iliþkilerinde uyulmasý gereken standart metotlar bu rehberde yer alýr.",
+          content: "TasarÄ±m dosyalarÄ±nÄ±n isimlendirilmesi, katman (layer) hiyerarÅŸisi ve montaj (assembly) iliÅŸkilerinde uyulmasÄ± gereken standart metotlar bu rehberde yer alÄ±r.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Prototip Test Alaný Güvenlik ve Giriþ Kurallarý",
+          title: "Prototip Test AlanÄ± GÃ¼venlik ve GiriÅŸ KurallarÄ±",
           categorySlug: "muhendislik-tasarim",
-          content: "Üretilen prototiplerin mukavemet ve ýsýl testlerinin yapýldýðý test alanýna koruyucu gözlük ve çelik burunlu ayakkabý olmadan girmek kesinlikle yasaktýr.",
+          content: "Ãœretilen prototiplerin mukavemet ve Ä±sÄ±l testlerinin yapÄ±ldÄ±ÄŸÄ± test alanÄ±na koruyucu gÃ¶zlÃ¼k ve Ã§elik burunlu ayakkabÄ± olmadan girmek kesinlikle yasaktÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Fikri ve Sýnai Mülkiyet (Patent) Baþvuru Süreci",
+          title: "Fikri ve SÄ±nai MÃ¼lkiyet (Patent) BaÅŸvuru SÃ¼reci",
           categorySlug: "fikri-mulkiyet-patent",
-          content: "Yeni geliþtirilen özgün mekanizmalarýn ve yazýlýmlarýn patent/faydalý model baþvuru süreci, buluþ bildirim formunun doldurulmasý ve ödüllendirme kurallarý.",
+          content: "Yeni geliÅŸtirilen Ã¶zgÃ¼n mekanizmalarÄ±n ve yazÄ±lÄ±mlarÄ±n patent/faydalÄ± model baÅŸvuru sÃ¼reci, buluÅŸ bildirim formunun doldurulmasÄ± ve Ã¶dÃ¼llendirme kurallarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "DEPARTMENT", targetId: "Ýnsan Kaynaklarý" }
+          permission: { type: "DEPARTMENT", targetId: "Ä°nsan KaynaklarÄ±" }
         },
         {
-          title: "Malzeme Testleri Laboratuvar Kullaným Talimatý",
+          title: "Malzeme Testleri Laboratuvar KullanÄ±m TalimatÄ±",
           categorySlug: "muhendislik-tasarim",
-          content: "Çekme ve darbe testi cihazlarýnýn kalibrasyon süreçleri, test öncesi hazýrlýklar ve sonuç raporlarýnýn ortak sunucuda arþivlenmesi yöntemi.",
+          content: "Ã‡ekme ve darbe testi cihazlarÄ±nÄ±n kalibrasyon sÃ¼reÃ§leri, test Ã¶ncesi hazÄ±rlÄ±klar ve sonuÃ§ raporlarÄ±nÄ±n ortak sunucuda arÅŸivlenmesi yÃ¶ntemi.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Mühendislik Deðiþiklik Bildirimi (ECN) Akýþ Þemasý",
+          title: "MÃ¼hendislik DeÄŸiÅŸiklik Bildirimi (ECN) AkÄ±ÅŸ ÅžemasÄ±",
           categorySlug: "muhendislik-tasarim",
-          content: "Tasarýmý onaylanmýþ bir parçada yapýlacak revizyonlarýn üretime bildirilmesi, eski stoklarýn eritilmesi ve yeni tasarýma geçiþ onay mekanizmasý.",
+          content: "TasarÄ±mÄ± onaylanmÄ±ÅŸ bir parÃ§ada yapÄ±lacak revizyonlarÄ±n Ã¼retime bildirilmesi, eski stoklarÄ±n eritilmesi ve yeni tasarÄ±ma geÃ§iÅŸ onay mekanizmasÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
@@ -259,39 +260,39 @@ async function main() {
         {
           title: "Ar-Ge Projeleri Harcama Yetki Limitleri",
           categorySlug: "finans-satin-alma",
-          content: "Proje bütçesinden yapýlacak malzeme ve hizmet alýmlarýnda tasarým mühendisi, baþmühendis ve Ar-Ge direktörünün onay yetkisi limit tablosu.",
+          content: "Proje bÃ¼tÃ§esinden yapÄ±lacak malzeme ve hizmet alÄ±mlarÄ±nda tasarÄ±m mÃ¼hendisi, baÅŸmÃ¼hendis ve Ar-Ge direktÃ¶rÃ¼nÃ¼n onay yetkisi limit tablosu.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: { type: "ROLE", targetId: "Muhasebe Sorumlusu" }
         },
         {
-          title: "Tedarikçi Deðerlendirme ve Kalite Denetim Standardý",
+          title: "TedarikÃ§i DeÄŸerlendirme ve Kalite Denetim StandardÄ±",
           categorySlug: "finans-satin-alma",
-          content: "Dýþarýdan tedarik edilen döküm, talaþlý imalat ve elektronik parçalarýn giriþ kalite kontrol standartlarý ve tedarikçi karne deðerlendirme puanlamasý.",
+          content: "DÄ±ÅŸarÄ±dan tedarik edilen dÃ¶kÃ¼m, talaÅŸlÄ± imalat ve elektronik parÃ§alarÄ±n giriÅŸ kalite kontrol standartlarÄ± ve tedarikÃ§i karne deÄŸerlendirme puanlamasÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Gizlilik Sözleþmeleri (NDA) ve Bilgi Paylaþým Esaslarý",
+          title: "Gizlilik SÃ¶zleÅŸmeleri (NDA) ve Bilgi PaylaÅŸÄ±m EsaslarÄ±",
           categorySlug: "fikri-mulkiyet-patent",
-          content: "Dýþ ortaklar ve müþterilerle teknik veri paylaþýmý yapýlmadan önce imzalanmasý gereken NDA süreçleri ve imza yetkililerinin listesi.",
+          content: "DÄ±ÅŸ ortaklar ve mÃ¼ÅŸterilerle teknik veri paylaÅŸÄ±mÄ± yapÄ±lmadan Ã¶nce imzalanmasÄ± gereken NDA sÃ¼reÃ§leri ve imza yetkililerinin listesi.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "USER", targetId: "cmp5fs6o700de24tatorkhplq" } // Kübra Bayrak (User ID)
+          permission: { type: "USER", targetId: "cmp5fs6o700de24tatorkhplq" } // KÃ¼bra Bayrak (User ID)
         },
         {
-          title: "Proje Dokümantasyonu ve Sürüm Kontrolü Prosedürü",
+          title: "Proje DokÃ¼mantasyonu ve SÃ¼rÃ¼m KontrolÃ¼ ProsedÃ¼rÃ¼",
           categorySlug: "muhendislik-tasarim",
-          content: "Teknik resimlerin, ürün aðaçlarýnýn (BOM) ve analiz raporlarýnýn PLM sistemi üzerinde nasýl sürümlendirileceði ve onaylanacaðý.",
+          content: "Teknik resimlerin, Ã¼rÃ¼n aÄŸaÃ§larÄ±nÄ±n (BOM) ve analiz raporlarÄ±nÄ±n PLM sistemi Ã¼zerinde nasÄ±l sÃ¼rÃ¼mlendirileceÄŸi ve onaylanacaÄŸÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Ar-Ge Laboratuvarý Kimyasal Madde Depolama Kurallarý",
+          title: "Ar-Ge LaboratuvarÄ± Kimyasal Madde Depolama KurallarÄ±",
           categorySlug: "muhendislik-tasarim",
-          content: "Testlerde kullanýlan yapýþtýrýcý, solvent ve diðer kimyasallarýn malzeme güvenlik bilgi formlarýna (MSDS) göre depolanmasý kurallarý.",
+          content: "Testlerde kullanÄ±lan yapÄ±ÅŸtÄ±rÄ±cÄ±, solvent ve diÄŸer kimyasallarÄ±n malzeme gÃ¼venlik bilgi formlarÄ±na (MSDS) gÃ¶re depolanmasÄ± kurallarÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: { type: "DEPARTMENT", targetId: "Operasyon & Lojistik" }
@@ -301,90 +302,90 @@ async function main() {
     {
       tenantId: "cmp5fs87g00j924tav8nyskfe",
       name: "Akdeniz Enerji Sistemleri",
-      authorId: "cmp5fs8b100jn24taa7bvcdlj", // onur.aktas@akdeniz-enerji.com
+      authorId: "cmofk7llw00009p25x43lw2zk", // onur.aktas@akdeniz-enerji.com
       categories: [
-        { name: "Saha Operasyonlarý", slug: "saha-operasyonlari" },
-        { name: "ÝSG & Çevre", slug: "isg-cevre" },
-        { name: "BT & Altyapý", slug: "bt-altyapi" },
-        { name: "Kurumsal Ýletiþim", slug: "kurumsal-iletisim" }
+        { name: "Saha OperasyonlarÄ±", slug: "saha-operasyonlari" },
+        { name: "Ä°SG & Ã‡evre", slug: "isg-cevre" },
+        { name: "BT & AltyapÄ±", slug: "bt-altyapi" },
+        { name: "Kurumsal Ä°letiÅŸim", slug: "kurumsal-iletisim" }
       ],
       procedures: [
         {
-          title: "Yüksek Gerilim Altýnda Güvenli Çalýþma Talimatý",
+          title: "YÃ¼ksek Gerilim AltÄ±nda GÃ¼venli Ã‡alÄ±ÅŸma TalimatÄ±",
           categorySlug: "isg-cevre",
-          content: "Trafolarda ve yüksek gerilim hatlarýnda yapýlacak çalýþmalarda hattýn enerjisinin kesilmesi, topraklama yapýlmasý ve kilitme-etiketleme (LOTO) prosedürü.",
+          content: "Trafolarda ve yÃ¼ksek gerilim hatlarÄ±nda yapÄ±lacak Ã§alÄ±ÅŸmalarda hattÄ±n enerjisinin kesilmesi, topraklama yapÄ±lmasÄ± ve kilitme-etiketleme (LOTO) prosedÃ¼rÃ¼.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Rüzgar Türbinleri Bakým ve Kontrol Prosedürü",
+          title: "RÃ¼zgar TÃ¼rbinleri BakÄ±m ve Kontrol ProsedÃ¼rÃ¼",
           categorySlug: "saha-operasyonlari",
-          content: "Türbin kanatlarýnýn, jeneratör ve diþli kutularýnýn periyodik yað deðiþimi, mekanik tork kontrolleri ve aþýnma tespit yöntemleri.",
+          content: "TÃ¼rbin kanatlarÄ±nÄ±n, jeneratÃ¶r ve diÅŸli kutularÄ±nÄ±n periyodik yaÄŸ deÄŸiÅŸimi, mekanik tork kontrolleri ve aÅŸÄ±nma tespit yÃ¶ntemleri.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "SCADA Sistemi Eriþim Güvenliði ve Þifre Politikasý",
+          title: "SCADA Sistemi EriÅŸim GÃ¼venliÄŸi ve Åžifre PolitikasÄ±",
           categorySlug: "bt-altyapi",
-          content: "Elektrik daðýtým þebekesini izleyen SCADA bilgisayarlarýna dýþarýdan eriþim kurallarý, iki faktörlü kimlik doðrulama ve þifre deðiþtirme periyotlarý.",
+          content: "Elektrik daÄŸÄ±tÄ±m ÅŸebekesini izleyen SCADA bilgisayarlarÄ±na dÄ±ÅŸarÄ±dan eriÅŸim kurallarÄ±, iki faktÃ¶rlÃ¼ kimlik doÄŸrulama ve ÅŸifre deÄŸiÅŸtirme periyotlarÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "ROLE", targetId: "DevOps Mühendisi" }
+          permission: { type: "ROLE", targetId: "DevOps MÃ¼hendisi" }
         },
         {
-          title: "Saha Çalýþmalarýnda Kiþisel Koruyucu Donaným (KKD) Kullanýmý",
+          title: "Saha Ã‡alÄ±ÅŸmalarÄ±nda KiÅŸisel Koruyucu DonanÄ±m (KKD) KullanÄ±mÄ±",
           categorySlug: "isg-cevre",
-          content: "Yalýtkan eldiven, baret, yalýtkan ayakkabý ve ark korumalý tulumlarýn saha operasyonlarýnda kullanýlmasý can güvenliði açýsýndan mecburidir.",
+          content: "YalÄ±tkan eldiven, baret, yalÄ±tkan ayakkabÄ± ve ark korumalÄ± tulumlarÄ±n saha operasyonlarÄ±nda kullanÄ±lmasÄ± can gÃ¼venliÄŸi aÃ§Ä±sÄ±ndan mecburidir.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Güneþ Enerjisi Santralleri Panel Temizlik Talimatý",
+          title: "GÃ¼neÅŸ Enerjisi Santralleri Panel Temizlik TalimatÄ±",
           categorySlug: "saha-operasyonlari",
-          content: "Panellerin tozlanma kaynaklý verim kaybýný önlemek amacýyla saf su ve robotik temizleyiciler kullanýlarak yapýlacak temizlik sýklýðý ve yönergeleri.",
+          content: "Panellerin tozlanma kaynaklÄ± verim kaybÄ±nÄ± Ã¶nlemek amacÄ±yla saf su ve robotik temizleyiciler kullanÄ±larak yapÄ±lacak temizlik sÄ±klÄ±ÄŸÄ± ve yÃ¶nergeleri.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Sosyal Medya Paylaþýmlarý ve Kurumsal Ýletiþim Ýlkeleri",
+          title: "Sosyal Medya PaylaÅŸÄ±mlarÄ± ve Kurumsal Ä°letiÅŸim Ä°lkeleri",
           categorySlug: "kurumsal-iletisim",
-          content: "Çalýþanlarýmýzýn þirket projeleri ve tesisleri hakkýnda sosyal medyada paylaþým yaparken uymasý gereken gizlilik ve marka imajý kurallarý.",
+          content: "Ã‡alÄ±ÅŸanlarÄ±mÄ±zÄ±n ÅŸirket projeleri ve tesisleri hakkÄ±nda sosyal medyada paylaÅŸÄ±m yaparken uymasÄ± gereken gizlilik ve marka imajÄ± kurallarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: { type: "DEPARTMENT", targetId: "Pazarlama & PR" }
         },
         {
-          title: "Enerji Þebekesi Acil Durum Müdahale Planý",
+          title: "Enerji Åžebekesi Acil Durum MÃ¼dahale PlanÄ±",
           categorySlug: "saha-operasyonlari",
-          content: "Fýrtýna, deprem gibi afetlerde veya ani þebeke çökmelerinde jeneratörlerin devreye alýnmasý ve kritik abonelere enerji saðlama öncelik sýralamasý.",
+          content: "FÄ±rtÄ±na, deprem gibi afetlerde veya ani ÅŸebeke Ã§Ã¶kmelerinde jeneratÃ¶rlerin devreye alÄ±nmasÄ± ve kritik abonelere enerji saÄŸlama Ã¶ncelik sÄ±ralamasÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "BT Sunucu Odasý Sýcaklýk ve Nem Takip Prosedürü",
+          title: "BT Sunucu OdasÄ± SÄ±caklÄ±k ve Nem Takip ProsedÃ¼rÃ¼",
           categorySlug: "bt-altyapi",
-          content: "Sunucu odasýndaki klimalarýn arýza durumlarýnda sistem odasýnýn aþýrý ýsýnmasýný önlemek için alarm sistemlerinin kurulumu ve nöbetçi personele bildirim akýþý.",
+          content: "Sunucu odasÄ±ndaki klimalarÄ±n arÄ±za durumlarÄ±nda sistem odasÄ±nÄ±n aÅŸÄ±rÄ± Ä±sÄ±nmasÄ±nÄ± Ã¶nlemek iÃ§in alarm sistemlerinin kurulumu ve nÃ¶betÃ§i personele bildirim akÄ±ÅŸÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "USER", targetId: "cmp5fs8cd00jt24tasgmub63v" } // Merve Çetin (User ID)
+          permission: { type: "USER", targetId: "cmp5fs8cd00jt24tasgmub63v" } // Merve Ã‡etin (User ID)
         },
         {
-          title: "Atýk Yað ve Çevresel Kirlilik Kontrol Politikasý",
+          title: "AtÄ±k YaÄŸ ve Ã‡evresel Kirlilik Kontrol PolitikasÄ±",
           categorySlug: "isg-cevre",
-          content: "Trafolardan sýzabilecek yaðlarýn topraða karýþmasýný önlemek için kurulacak toplama havuzlarý ve atýk yaðlarýn geri dönüþüm tesislerine gönderim akýþý.",
+          content: "Trafolardan sÄ±zabilecek yaÄŸlarÄ±n topraÄŸa karÄ±ÅŸmasÄ±nÄ± Ã¶nlemek iÃ§in kurulacak toplama havuzlarÄ± ve atÄ±k yaÄŸlarÄ±n geri dÃ¶nÃ¼ÅŸÃ¼m tesislerine gÃ¶nderim akÄ±ÅŸÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Saha Araçlarý Zimmet ve Kullaným Yönetmeliði",
+          title: "Saha AraÃ§larÄ± Zimmet ve KullanÄ±m YÃ¶netmeliÄŸi",
           categorySlug: "saha-operasyonlari",
-          content: "Saha teknisyenlerine tahsis edilen 4x4 araçlarýn taþýt tanýma sistemleri, yakýt tasarrufu rehberi ve periyodik bakým takip sorumluluklarý.",
+          content: "Saha teknisyenlerine tahsis edilen 4x4 araÃ§larÄ±n taÅŸÄ±t tanÄ±ma sistemleri, yakÄ±t tasarrufu rehberi ve periyodik bakÄ±m takip sorumluluklarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
@@ -393,91 +394,91 @@ async function main() {
     },
     {
       tenantId: "cmp5fsa7c00po24taj5tatisa",
-      name: "Þehir Hastanesi Yönetim",
-      authorId: "cmp5fsaby00q224tat1v49et9", // Zeynep Yýldýz (User ID)
+      name: "Åžehir Hastanesi YÃ¶netim",
+      authorId: "cmofk7llw00009p25x43lw2zk", // Zeynep YÄ±ldÄ±z (User ID)
       categories: [
         { name: "Hasta Hizmetleri", slug: "hasta-hizmetleri" },
-        { name: "Týbbi Süreçler & ÝSG", slug: "tibbi-surecler-isg" },
-        { name: "Finans & Satýn Alma", slug: "finans-satin-alma" },
+        { name: "TÄ±bbi SÃ¼reÃ§ler & Ä°SG", slug: "tibbi-surecler-isg" },
+        { name: "Finans & SatÄ±n Alma", slug: "finans-satin-alma" },
         { name: "Bilgi Sistemleri", slug: "bilgi-sistemleri" }
       ],
       procedures: [
         {
-          title: "Hasta Haklarý ve Mahremiyeti (KVKK) Politikasý",
+          title: "Hasta HaklarÄ± ve Mahremiyeti (KVKK) PolitikasÄ±",
           categorySlug: "hasta-hizmetleri",
-          content: "Hastalarýn tedavi, taný ve kiþisel saðlýk verilerinin gizliliði esastýr. Hasta yakýnlarýna bilgi verilmesi süreçleri ve hekim-hasta gizliliði sýnýrlarý.",
+          content: "HastalarÄ±n tedavi, tanÄ± ve kiÅŸisel saÄŸlÄ±k verilerinin gizliliÄŸi esastÄ±r. Hasta yakÄ±nlarÄ±na bilgi verilmesi sÃ¼reÃ§leri ve hekim-hasta gizliliÄŸi sÄ±nÄ±rlarÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Týbbi Atýklarýn Güvenli Ýmhasý ve Ayrýþtýrýlmasý",
+          title: "TÄ±bbi AtÄ±klarÄ±n GÃ¼venli Ä°mhasÄ± ve AyrÄ±ÅŸtÄ±rÄ±lmasÄ±",
           categorySlug: "tibbi-surecler-isg",
-          content: "Enjektör, bistüri gibi kesici-delici aletlerin kýrmýzý atýk kutularýna, evsel atýklarýn ise siyah poþetlere atýlmasý enfeksiyon riskini önlemek için hayati önem taþýr.",
+          content: "EnjektÃ¶r, bistÃ¼ri gibi kesici-delici aletlerin kÄ±rmÄ±zÄ± atÄ±k kutularÄ±na, evsel atÄ±klarÄ±n ise siyah poÅŸetlere atÄ±lmasÄ± enfeksiyon riskini Ã¶nlemek iÃ§in hayati Ã¶nem taÅŸÄ±r.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Sterilizasyon ve Dezenfeksiyon Cihazlarý Kullaným Talimatý",
+          title: "Sterilizasyon ve Dezenfeksiyon CihazlarÄ± KullanÄ±m TalimatÄ±",
           categorySlug: "tibbi-surecler-isg",
-          content: "Ameliyathane aletlerinin otoklav cihazlarýnda steril edilmesi süreçleri, indikatör testleri ve sterilizasyon geçerlilik sürelerinin takibi.",
+          content: "Ameliyathane aletlerinin otoklav cihazlarÄ±nda steril edilmesi sÃ¼reÃ§leri, indikatÃ¶r testleri ve sterilizasyon geÃ§erlilik sÃ¼relerinin takibi.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Hastane Bilgi Yönetim Sistemi (HBYS) Güvenliði",
+          title: "Hastane Bilgi YÃ¶netim Sistemi (HBYS) GÃ¼venliÄŸi",
           categorySlug: "bilgi-sistemleri",
-          content: "HBYS terminallerinin açýk býrakýlmamasý, her personelin kendi þifresiyle iþlem yapmasý ve yetkisiz reçete giriþi yapýlmasýnýn engellenmesi kurallarý.",
+          content: "HBYS terminallerinin aÃ§Ä±k bÄ±rakÄ±lmamasÄ±, her personelin kendi ÅŸifresiyle iÅŸlem yapmasÄ± ve yetkisiz reÃ§ete giriÅŸi yapÄ±lmasÄ±nÄ±n engellenmesi kurallarÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
-          permission: { type: "ROLE", targetId: "BT Destek Uzmaný" }
+          permission: { type: "ROLE", targetId: "BT Destek UzmanÄ±" }
         },
         {
-          title: "Týbbi Cihaz ve Sarf Malzeme Satýn Alma Süreci",
+          title: "TÄ±bbi Cihaz ve Sarf Malzeme SatÄ±n Alma SÃ¼reci",
           categorySlug: "finans-satin-alma",
-          content: "Hastanenin acil sarf malzeme ihtiyaçlarýnýn ihale ve doðrudan temin yöntemleriyle alýmý, teknik þartname hazýrlama komisyonu çalýþma ilkeleri.",
+          content: "Hastanenin acil sarf malzeme ihtiyaÃ§larÄ±nÄ±n ihale ve doÄŸrudan temin yÃ¶ntemleriyle alÄ±mÄ±, teknik ÅŸartname hazÄ±rlama komisyonu Ã§alÄ±ÅŸma ilkeleri.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: { type: "DEPARTMENT", targetId: "Finans & Muhasebe" }
         },
         {
-          title: "Acil Durum ve Kýrmýzý Kod (Yangýn) Müdahale Planý",
+          title: "Acil Durum ve KÄ±rmÄ±zÄ± Kod (YangÄ±n) MÃ¼dahale PlanÄ±",
           categorySlug: "tibbi-surecler-isg",
-          content: "Yangýn durumunda kýrmýzý kod verildiðinde hastalarýn tahliye öncelikleri, acil çýkýþ kapýlarýnýn yönlendirilmesi ve yangýn söndürme ekiplerinin görevleri.",
+          content: "YangÄ±n durumunda kÄ±rmÄ±zÄ± kod verildiÄŸinde hastalarÄ±n tahliye Ã¶ncelikleri, acil Ã§Ä±kÄ±ÅŸ kapÄ±larÄ±nÄ±n yÃ¶nlendirilmesi ve yangÄ±n sÃ¶ndÃ¼rme ekiplerinin gÃ¶revleri.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Soðuk Zincir Ýlaç Muhafaza ve Takip Talimatý",
+          title: "SoÄŸuk Zincir Ä°laÃ§ Muhafaza ve Takip TalimatÄ±",
           categorySlug: "tibbi-surecler-isg",
-          content: "Aþýlar, insülinler ve bazý serumlarýn 2-8 derece arasýndaki dolaplarda saklanmasý, dolap sýcaklýk kartlarýnýn günde iki kez kontrol edilip imzalanmasý.",
+          content: "AÅŸÄ±lar, insÃ¼linler ve bazÄ± serumlarÄ±n 2-8 derece arasÄ±ndaki dolaplarda saklanmasÄ±, dolap sÄ±caklÄ±k kartlarÄ±nÄ±n gÃ¼nde iki kez kontrol edilip imzalanmasÄ±.",
           status: "PUBLISHED",
           isMandatory: true,
           permission: null // Public
         },
         {
-          title: "Tedarik Zinciri ve Stok Seviyesi Raporlama Prosedürü",
+          title: "Tedarik Zinciri ve Stok Seviyesi Raporlama ProsedÃ¼rÃ¼",
           categorySlug: "finans-satin-alma",
-          content: "Kritik ilaç ve sarf malzeme stoklarýnýn minimum seviyeye inmeden önce tedarik birimine bildirilmesi ve sipariþ aþamalarýnýn izlenmesi yöntemi.",
+          content: "Kritik ilaÃ§ ve sarf malzeme stoklarÄ±nÄ±n minimum seviyeye inmeden Ã¶nce tedarik birimine bildirilmesi ve sipariÅŸ aÅŸamalarÄ±nÄ±n izlenmesi yÃ¶ntemi.",
           status: "PUBLISHED",
           isMandatory: false,
-          permission: { type: "USER", targetId: "cmp5fsadf00q824tackpl0mqj" } // Nil Çakýr (User ID)
+          permission: { type: "USER", targetId: "cmp5fsadf00q824tackpl0mqj" } // Nil Ã‡akÄ±r (User ID)
         },
         {
-          title: "Yoðun Bakým Ünitesi Ziyaretçi Kabul Kurallarý",
+          title: "YoÄŸun BakÄ±m Ãœnitesi ZiyaretÃ§i Kabul KurallarÄ±",
           categorySlug: "hasta-hizmetleri",
-          content: "Yoðun bakým hastalarýnýn enfeksiyon kapmasýný önlemek için ziyaret saatleri, koruyucu önlük/galoþ giyilmesi mecburiyeti ve ziyaretçi sýnýrlarý.",
+          content: "YoÄŸun bakÄ±m hastalarÄ±nÄ±n enfeksiyon kapmasÄ±nÄ± Ã¶nlemek iÃ§in ziyaret saatleri, koruyucu Ã¶nlÃ¼k/galoÅŸ giyilmesi mecburiyeti ve ziyaretÃ§i sÄ±nÄ±rlarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
         },
         {
-          title: "Hastane Personeli Nöbet Deðiþim ve Devir Prosedürü",
+          title: "Hastane Personeli NÃ¶bet DeÄŸiÅŸim ve Devir ProsedÃ¼rÃ¼",
           categorySlug: "hasta-hizmetleri",
-          content: "Nöbetçi hemþire ve hekimlerin hasta dosyalarýný, yatan hasta durumlarýný ve kritik olaylarý nöbeti devralan ekibe yazýlý ve sözlü devretme esaslarý.",
+          content: "NÃ¶betÃ§i hemÅŸire ve hekimlerin hasta dosyalarÄ±nÄ±, yatan hasta durumlarÄ±nÄ± ve kritik olaylarÄ± nÃ¶beti devralan ekibe yazÄ±lÄ± ve sÃ¶zlÃ¼ devretme esaslarÄ±.",
           status: "PUBLISHED",
           isMandatory: false,
           permission: null // Public
@@ -503,7 +504,7 @@ async function main() {
 
       if (!existingCat) {
         existingCat = await prisma.procedureCategory.create({
-          data: {
+          data: { id: crypto.randomUUID(),
             tenantId: data.tenantId,
             name: cat.name,
             slug: cat.slug
@@ -568,7 +569,7 @@ async function main() {
         .replace(/\-\-+/g, "-");
 
       const procedure = await prisma.procedure.create({
-        data: {
+        data: { id: crypto.randomUUID(),
           tenantId: data.tenantId,
           categoryId,
           authorId: data.authorId,
@@ -586,7 +587,7 @@ async function main() {
       // Add permission if specified
       if (proc.permission) {
         await prisma.procedurePermission.create({
-          data: {
+          data: { id: crypto.randomUUID(),
             procedureId: procedure.id,
             type: proc.permission.type,
             targetId: proc.permission.targetId
@@ -597,7 +598,7 @@ async function main() {
 
       // Create an audit log
       await prisma.procedureLog.create({
-        data: {
+        data: { id: crypto.randomUUID(),
           tenantId: data.tenantId,
           procedureId: procedure.id,
           userId: data.authorId,
@@ -623,4 +624,5 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+
 

@@ -6,6 +6,7 @@ import {
 } from "@/lib/mail-catalog";
 import { renderTemplateVariables } from "@/lib/mail-render";
 import { sendMail, SmtpSettings } from "@/lib/mailer";
+import { ensureSystemMailTenant } from "@/lib/mail-studio/system-tenant";
 
 export type ResolvedMailTemplate = {
   module: string;
@@ -108,20 +109,29 @@ export async function resolveMailTemplate(
 
 export async function listMailTemplatesForTenant(module: string, tenantId: string) {
   const catalog = getModuleMailCatalog(module);
+  if (!catalog.length) return [];
 
-  const [tenantRows, systemRows] = await Promise.all([
-    prisma.unifiedMailTemplate.findMany({ where: { module, tenantId } }),
-    tenantId === SYSTEM_MAIL_TENANT_ID
-      ? []
-      : prisma.unifiedMailTemplate.findMany({
-          where: { module, tenantId: SYSTEM_MAIL_TENANT_ID },
-        }),
-  ]);
+  let tenantRows: Awaited<ReturnType<typeof prisma.unifiedMailTemplate.findMany>> = [];
+  let systemRows: Awaited<ReturnType<typeof prisma.unifiedMailTemplate.findMany>> = [];
+  let legacyRows: Awaited<ReturnType<typeof prisma.leaveMailTemplate.findMany>> = [];
 
-  const legacyRows =
-    module === "leave" && tenantId !== SYSTEM_MAIL_TENANT_ID
-      ? await prisma.leaveMailTemplate.findMany({ where: { tenantId } })
-      : [];
+  try {
+    [tenantRows, systemRows] = await Promise.all([
+      prisma.unifiedMailTemplate.findMany({ where: { module, tenantId } }),
+      tenantId === SYSTEM_MAIL_TENANT_ID
+        ? []
+        : prisma.unifiedMailTemplate.findMany({
+            where: { module, tenantId: SYSTEM_MAIL_TENANT_ID },
+          }),
+    ]);
+
+    legacyRows =
+      module === "leave" && tenantId !== SYSTEM_MAIL_TENANT_ID
+        ? await prisma.leaveMailTemplate.findMany({ where: { tenantId } })
+        : [];
+  } catch (err) {
+    console.error("[mail-studio] template DB read failed, using catalog only:", err);
+  }
 
   return catalog.map((entry) => {
     const tenantOverride = tenantRows.find((r) => r.type === entry.type);
@@ -143,7 +153,7 @@ export async function listMailTemplatesForTenant(module: string, tenantId: strin
       variables: entry.variables,
       subject: effective?.subject ?? entry.subject,
       body: effective?.body ?? entry.body,
-      bodyHtml: effective?.bodyHtml ?? entry.bodyHtml,
+      bodyHtml: effective?.bodyHtml ?? entry.bodyHtml ?? "",
       isActive: effective?.isActive ?? true,
       source,
       isCustomized: !!tenantOverride || !!legacyOverride,
@@ -179,6 +189,7 @@ export function renderMailContent(
 }
 
 export async function ensureSystemMailTemplates(module?: string) {
+  await ensureSystemMailTenant();
   const { ALL_MODULE_MAIL_CATALOG } = await import("@/lib/mail-catalog/all-modules");
   const entries = module
     ? ALL_MODULE_MAIL_CATALOG.filter((e) => e.module === module)
@@ -268,6 +279,7 @@ export type SendModuleMailOptions = {
   forceRealSend?: boolean;
   bypassAutomation?: boolean;
   referenceId?: string;
+  cc?: string;
 };
 
 export async function sendModuleMail(
@@ -321,7 +333,7 @@ export async function sendModuleMail(
   }
 
   const smtp = parseSmtp(tenant?.smtpSettings);
-  const result = await sendMail(recipient, subject, bodyHtml, smtp);
+  const result = await sendMail(recipient, subject, bodyHtml, smtp, options?.cc);
 
   await prisma.mailDeliveryLog.create({
     data: {

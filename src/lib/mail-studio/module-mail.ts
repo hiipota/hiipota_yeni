@@ -5,6 +5,7 @@ export type ModuleMailOptions = {
   forceRealSend?: boolean;
   bypassAutomation?: boolean;
   referenceId?: string;
+  cc?: string;
 };
 
 /** Mail Stüdyosu şablonları + otomasyon kuralları ile modül bildirimi gönderir */
@@ -20,6 +21,7 @@ export async function sendModuleNotification(
     return sendModuleMail(module, tenantId, type, recipient, variables, {
       forceRealSend: options.forceRealSend,
       referenceId: options.referenceId,
+      cc: options.cc,
     });
   }
 

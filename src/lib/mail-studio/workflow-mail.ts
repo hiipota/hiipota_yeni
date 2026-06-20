@@ -104,3 +104,40 @@ export const fireWorkflowsMail = {
   rejected: fireWorkflowRejected,
   cancelled: fireWorkflowCancelled,
 };
+
+const WORKFLOW_MODULE = "workflows";
+
+export async function fireWorkflowSlaReminder(
+  ctx: WorkflowMailContext & { assigneeName?: string; actionUrl?: string; daysOverdue?: string },
+  assigneeEmail: string | null | undefined
+) {
+  if (!assigneeEmail) return;
+  const companyName = await getCompanyName(ctx.tenantId);
+  const v = buildApprovalMailVars({
+    companyName,
+    employee: ctx.employee,
+    manager: ctx.assigneeName
+      ? { firstName: ctx.assigneeName, lastName: "", email: assigneeEmail }
+      : undefined,
+    referenceNo: `WF-${ctx.instanceId.slice(-8).toUpperCase()}`,
+    details: `${ctx.workflowName} · ${ctx.stepName || "Görev"}`,
+    portalPath: ctx.actionUrl || ctx.portalPath || "/panel/workflows",
+    extra: {
+      workflow_name: ctx.workflowName,
+      step_name: ctx.stepName || "",
+      step_order: ctx.daysOverdue || "3+",
+      ...(ctx.extra || {}),
+    },
+  });
+  fireModuleMail(WORKFLOW_MODULE, ctx.tenantId, "REMINDER", assigneeEmail, v, {
+    referenceId: ctx.instanceId,
+  });
+}
+
+export async function fireWorkflowIntervalReminder(
+  ctx: WorkflowMailContext & { assigneeName?: string; actionUrl?: string },
+  assigneeEmail: string | null | undefined
+) {
+  if (!assigneeEmail) return;
+  await fireWorkflowSlaReminder(ctx, assigneeEmail);
+}

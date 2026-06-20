@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url);
     const requestedTenant = url.searchParams.get("tenantId");
     const scope = isSuperAdmin(session)
-      ? resolveScopedTenantId(session, requestedTenant ?? session.user.tenantId)
+      ? resolveScopedTenantId(session, requestedTenant ?? SYSTEM_MAIL_TENANT_ID)
       : resolveScopedTenantId(session, session.user.tenantId);
 
     if (!scope.ok) return NextResponse.json({ error: scope.error }, { status: scope.status });

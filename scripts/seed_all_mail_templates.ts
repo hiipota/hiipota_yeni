@@ -9,7 +9,23 @@ import { getCatalogTriggerDefaults } from "../src/lib/mail-studio/trigger-defaul
 const SYSTEM_TENANT_ID = "SYSTEM";
 const prisma = new PrismaClient();
 
+async function ensureSystemTenant() {
+  const existing = await prisma.tenant.findUnique({ where: { id: SYSTEM_TENANT_ID } });
+  if (existing) return existing;
+  return prisma.tenant.create({
+    data: {
+      id: SYSTEM_TENANT_ID,
+      slug: "system-mail-defaults",
+      name: "Sistem Varsayılanları",
+      isActive: true,
+      activeModules: "[]",
+      settingsJson: "{}",
+    },
+  });
+}
+
 async function main() {
+  await ensureSystemTenant();
   console.log(`Seeding ${ALL_MODULE_MAIL_CATALOG.length} mail templates + triggers…`);
 
   for (const entry of ALL_MODULE_MAIL_CATALOG) {

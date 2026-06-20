@@ -7,6 +7,7 @@ import {
   getCatalogTriggerDefaults,
 } from "@/lib/mail-studio/trigger-defaults";
 import { sendModuleMail, getTenantMailSettings } from "@/lib/mail-studio/service";
+import { ensureSystemMailTenant } from "@/lib/mail-studio/system-tenant";
 
 export type ResolvedTriggerRule = {
   autoSend: boolean;
@@ -61,6 +62,7 @@ export async function resolveTriggerRule(
 }
 
 export async function ensureSystemTriggerRules(module?: string) {
+  await ensureSystemMailTenant();
   const entries = module
     ? ALL_MODULE_MAIL_CATALOG.filter((e) => e.module === module)
     : ALL_MODULE_MAIL_CATALOG;

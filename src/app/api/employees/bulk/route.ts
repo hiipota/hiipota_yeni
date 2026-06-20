@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
-import { sendMail } from "@/lib/mailer";
+import { notifyEmployeeCapacityWarning } from "@/lib/mail-studio/event-mail";
 import { initializeOnboardingDocuments } from "@/lib/onboarding";
 
 function parseDate(val: any): Date | null {
@@ -244,35 +244,13 @@ export async function POST(req: NextRequest) {
           adminEmails.push(session.user.email);
         }
         if (adminEmails.length > 0) {
-          const mailSubject = `Hiipota - Personel Kapasite Uyarısı (%${Math.round(usagePercent)})`;
-          const mailBody = `
-            <div style="font-family:sans-serif;color:#334155;line-height:1.6;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
-              <div style="background:linear-gradient(135deg,#e11d48,#be123c);color:#ffffff;padding:24px;text-align:center;">
-                <h1 style="margin:0;font-size:24px;">Hiipota</h1>
-                <p style="margin:4px 0 0;font-size:14px;opacity:0.9;">Kapasite Uyarı Bildirimi</p>
-              </div>
-              <div style="padding:24px;">
-                <h2 style="margin:0 0 16px;font-size:18px;color:#1e293b;">Merhaba,</h2>
-                <p><b>${tenant?.name}</b> şirketi için personel doluluk oranı belirlenen uyarı limitine ulaşmıştır veya bu limiti aşmıştır.</p>
-                <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:16px;margin:20px 0;">
-                  <p style="margin:0 0 8px;"><strong>Mevcut Personel Sayısı:</strong> ${totalNewCount}</p>
-                  <p style="margin:0 0 8px;"><strong>Maksimum Kapasite:</strong> ${maxEmployees}</p>
-                  <p style="margin:0 0 8px;"><strong>Doluluk Oranı:</strong> %${Math.round(usagePercent)}</p>
-                  <p style="margin:0;"><strong>Belirlenen Uyarı Limiti:</strong> %${warningLimit}</p>
-                </div>
-                <p style="font-size:13px;color:#64748b;">Yeni personel ekleyebilmek için lisans limitlerinizi artırmanız gerekebilir. Lütfen Sistem Yöneticinizle iletişime geçin.</p>
-              </div>
-              <div style="background:#f1f5f9;padding:16px;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;">
-                Bu e-posta otomatik olarak gönderilmiştir. Lütfen yanıtlamayınız.
-              </div>
-            </div>
-          `;
           for (const email of adminEmails) {
-            try {
-              await sendMail(email, mailSubject, mailBody);
-            } catch (err) {
-              console.error(`Kapasite uyarı maili gönderilemedi (${email}):`, err);
-            }
+            void notifyEmployeeCapacityWarning(tenantId, email, {
+              currentCount: totalNewCount,
+              maxEmployees,
+              usagePercent,
+              warningLimit,
+            });
           }
         }
       }
