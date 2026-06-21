@@ -39,6 +39,17 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local database & runtime (asla repoya gitmesin)
+/prisma/dev.db
+/prisma/dev.db-shm
+/prisma/dev.db-wal
+/prisma/prisma/
+*.db-shm
+*.db-wal
+
+# yedek arsivleri (buyuk zip / db dump)
+/backups/
+
 /src/generated/prisma
 
 # Geçici kök scriptler (Faz D)
